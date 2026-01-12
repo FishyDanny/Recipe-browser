@@ -1,0 +1,44 @@
+'use client'
+
+import { useState } from 'react'
+import { ChevronDown, ChevronUp, HelpCircle } from 'lucide-react'
+import { FAQ } from './FAQEditor'
+
+export function FAQViewer({ faqs }: { faqs: FAQ[] }) {
+  const [openIndex, setOpenIndex] = useState<number | null>(null)
+
+  if (!faqs || faqs.length === 0) return null
+
+  return (
+    <div className="mt-12 pt-8 border-t border-stone-100">
+      <div className="flex items-center gap-2 mb-6">
+        <HelpCircle className="text-emerald-600" size={24} />
+        <h3 className="text-2xl font-bold text-stone-800">Recipe FAQs</h3>
+      </div>
+      
+      <div className="space-y-2">
+        {faqs.map((faq, index) => (
+          <div key={index} className="border border-stone-200 rounded-xl overflow-hidden bg-white">
+            <button
+              onClick={() => setOpenIndex(openIndex === index ? null : index)}
+              className="w-full flex justify-between items-center p-4 text-left hover:bg-stone-50 transition-colors"
+            >
+              <span className="font-semibold text-stone-700">{faq.question}</span>
+              {openIndex === index ? (
+                <ChevronUp className="text-stone-400" size={20} />
+              ) : (
+                <ChevronDown className="text-stone-400" size={20} />
+              )}
+            </button>
+            
+            {openIndex === index && (
+              <div className="p-4 pt-0 text-stone-600 text-sm leading-relaxed border-t border-stone-100 bg-stone-50/30">
+                {faq.answer}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}

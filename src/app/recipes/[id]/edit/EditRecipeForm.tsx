@@ -1,0 +1,366 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Plus, Minus, Loader2, Upload, X } from 'lucide-react'
+import { RichTextEditor } from '@/components/RichTextEditor'
+import { FAQEditor, FAQ } from '@/components/FAQEditor'
+
+export default function EditRecipeForm({ recipe }: { recipe: any }) {
+  const router = useRouter()
+  const [loading, setLoading] = useState(false)
+  const [showImageModal, setShowImageModal] = useState(false)
+  
+  // Initial State from Recipe Data
+  const [formData, setFormData] = useState({
+    title: recipe.title,
+    description: recipe.description,
+    story: recipe.story || '',
+    imageUrl: recipe.photos ? JSON.parse(recipe.photos)[0] : '',
+    prepTime: recipe.prepTime?.toString() || '',
+    cookTime: recipe.cookTime?.toString() || '',
+    tags: recipe.tags.map((t: any) => t.name) as string[],
+  })
+
+  const [ingredients, setIngredients] = useState(JSON.parse(recipe.ingredients as string))
+  const [instructions, setInstructions] = useState(JSON.parse(recipe.instructions as string))
+  const [faqs, setFaqs] = useState<FAQ[]>(recipe.faqs ? JSON.parse(recipe.faqs) : [])
+
+  // ... (Reusing handlers from Create page - could be refactored to a shared hook/component later)
+  const handleAddIngredient = () => setIngredients([...ingredients, { name: '', quantity: '' }])
+  const handleRemoveIngredient = (index: number) => setIngredients(ingredients.filter((_: any, i: number) => i !== index))
+  const handleIngredientChange = (index: number, field: string, value: string) => {
+    const newIngredients = [...ingredients]
+    newIngredients[index][field] = value
+    setIngredients(newIngredients)
+  }
+
+  const handleAddInstruction = () => setInstructions([...instructions, ''])
+  const handleRemoveInstruction = (index: number) => setInstructions(instructions.filter((_: any, i: number) => i !== index))
+  const handleInstructionChange = (index: number, value: string) => {
+    const newInstructions = [...instructions]
+    newInstructions[index] = value
+    setInstructions(newInstructions)
+  }
+
+  const [tagQuery, setTagQuery] = useState('')
+  const [suggestedTags, setSuggestedTags] = useState<{ id: string; name: string }[]>([])
+
+  const handleTagSearch = async (query: string) => {
+    setTagQuery(query)
+    if (query.length > 1) {
+      const res = await fetch(`/api/tags?query=${query}`)
+      if (res.ok) setSuggestedTags(await res.json())
+    } else {
+      setSuggestedTags([])
+    }
+  }
+
+  const addTag = (tag: string) => {
+    if (tag && !formData.tags.includes(tag)) {
+      setFormData({ ...formData, tags: [...formData.tags, tag] })
+    }
+    setTagQuery('')
+    setSuggestedTags([])
+  }
+
+  const removeTag = (tagToRemove: string) => {
+    setFormData({ ...formData, tags: formData.tags.filter(t => t !== tagToRemove) })
+  }
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        setFormData({ ...formData, imageUrl: reader.result as string })
+        setShowImageModal(false)
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+
+    try {
+      const res = await fetch(`/api/recipes/${recipe.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...formData,
+          ingredients,
+          instructions,
+          photos: formData.imageUrl ? JSON.stringify([formData.imageUrl]) : null,
+          faqs: faqs.length > 0 ? faqs : undefined,
+        }),
+      })
+
+      if (!res.ok) throw new Error('Failed to update')
+      
+      router.push(`/recipes/${recipe.id}`)
+      router.refresh()
+    } catch (error) {
+      alert('Error updating recipe')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Prevent accidental submission on Enter key
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
+      e.preventDefault()
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="space-y-8">
+       {/* Same form layout as Create Page, just populated */}
+       <div className="space-y-4 bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+          <h2 className="text-xl font-semibold text-stone-700">Basic Info</h2>
+          <div>
+            <label className="block text-sm font-medium text-stone-600 mb-1">Title</label>
+            <input
+              type="text"
+              required
+              className="w-full px-4 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500"
+              value={formData.title}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-stone-600 mb-1">Description</label>
+            <textarea
+              required
+              rows={3}
+              className="w-full px-4 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500"
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            />
+          </div>
+
+          {/* ... Image Field ... */}
+          <div>
+            <label className="block text-sm font-medium text-stone-600 mb-1">Cover Image</label>
+            {formData.imageUrl ? (
+              <div className="relative w-full h-48 rounded-lg overflow-hidden border border-stone-300 group">
+                <img src={formData.imageUrl} alt="Cover" className="w-full h-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setFormData({ ...formData, imageUrl: '' })}
+                  className="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowImageModal(true)}
+                className="w-full h-32 rounded-lg border border-dashed border-stone-300 flex flex-col items-center justify-center text-stone-500 hover:bg-stone-50 hover:border-emerald-500 transition-colors"
+              >
+                <Upload size={24} className="mb-2" />
+                <span>Add Cover Image</span>
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-stone-600 mb-1">Prep Time (min)</label>
+              <input
+                type="number"
+                className="w-full px-4 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500"
+                value={formData.prepTime}
+                onChange={(e) => setFormData({ ...formData, prepTime: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-stone-600 mb-1">Cook Time (min)</label>
+              <input
+                type="number"
+                className="w-full px-4 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500"
+                value={formData.cookTime}
+                onChange={(e) => setFormData({ ...formData, cookTime: e.target.value })}
+              />
+            </div>
+          </div>
+
+          {/* Tags */}
+          <div>
+            <label className="block text-sm font-medium text-stone-600 mb-1">Tags</label>
+            <div className="flex flex-wrap gap-2 mb-2">
+              {formData.tags.map(tag => (
+                <span key={tag} className="px-2 py-1 bg-emerald-100 text-emerald-800 rounded-full text-sm flex items-center gap-1">
+                  #{tag}
+                  <button type="button" onClick={() => removeTag(tag)} className="hover:text-emerald-900"><X size={14} /></button>
+                </span>
+              ))}
+            </div>
+            <div className="relative">
+              <input
+                type="text"
+                className="w-full px-4 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500"
+                placeholder="Search tags..."
+                value={tagQuery}
+                onChange={(e) => handleTagSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    addTag(tagQuery)
+                  }
+                }}
+              />
+              {suggestedTags.length > 0 && (
+                <div className="absolute z-10 w-full mt-1 bg-white border border-stone-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                  {suggestedTags.map(tag => (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      className="w-full text-left px-4 py-2 hover:bg-stone-50"
+                      onClick={() => addTag(tag.name)}
+                    >
+                      {tag.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Story - REPLACED with RichTextEditor */}
+        <div className="space-y-4 bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+          <h2 className="text-xl font-semibold text-stone-700">The Story</h2>
+          <label className="block text-sm font-medium text-stone-600 mb-1">What inspired this recipe?</label>
+          <RichTextEditor 
+            content={formData.story} 
+            onChange={(content) => setFormData({ ...formData, story: content })} 
+          />
+        </div>
+
+        {/* Ingredients */}
+        <div className="space-y-4 bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-semibold text-stone-700">Ingredients</h2>
+            <button type="button" onClick={handleAddIngredient} className="text-emerald-600 hover:text-emerald-700 btn-bounce">
+              <Plus size={20} />
+            </button>
+          </div>
+          {ingredients.map((ing: any, i: number) => (
+            <div key={i} className="flex gap-2">
+              <input
+                placeholder="Qty"
+                className="w-24 px-4 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500"
+                value={ing.quantity}
+                onChange={(e) => handleIngredientChange(i, 'quantity', e.target.value)}
+              />
+              <input
+                placeholder="Item name"
+                className="flex-1 px-4 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500"
+                value={ing.name}
+                onChange={(e) => handleIngredientChange(i, 'name', e.target.value)}
+              />
+              {ingredients.length > 1 && (
+                <button type="button" onClick={() => handleRemoveIngredient(i)} className="text-red-400 hover:text-red-500 btn-bounce">
+                  <Minus size={20} />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* Instructions */}
+        <div className="space-y-4 bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-semibold text-stone-700">Instructions</h2>
+            <button type="button" onClick={handleAddInstruction} className="text-emerald-600 hover:text-emerald-700 btn-bounce">
+              <Plus size={20} />
+            </button>
+          </div>
+          {instructions.map((inst: string, i: number) => (
+            <div key={i} className="flex gap-2">
+              <span className="py-2 text-stone-400 font-mono text-sm">{i + 1}.</span>
+              <textarea
+                rows={2}
+                className="flex-1 px-4 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500"
+                value={inst}
+                onChange={(e) => handleInstructionChange(i, e.target.value)}
+              />
+              {instructions.length > 1 && (
+                <button type="button" onClick={() => handleRemoveInstruction(i)} className="text-red-400 hover:text-red-500 btn-bounce">
+                  <Minus size={20} />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* FAQs */}
+        <div className="space-y-4 bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+          <FAQEditor faqs={faqs} onChange={setFaqs} />
+        </div>
+
+        <div className="flex justify-end gap-4">
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="px-6 py-2 text-stone-600 hover:bg-stone-100 rounded-lg transition-colors btn-bounce"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors flex items-center gap-2 btn-bounce"
+          >
+            {loading && <Loader2 className="animate-spin" size={18} />}
+            Save Changes
+          </button>
+        </div>
+
+        {/* Image Modal */}
+        {showImageModal && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-stone-900/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl w-full max-w-sm overflow-hidden shadow-xl p-6 space-y-4">
+            <div className="flex justify-between items-center">
+              <h3 className="font-bold text-lg text-stone-800">Add Image</h3>
+              <button onClick={() => setShowImageModal(false)} className="text-stone-400 hover:text-stone-600">
+                <X size={20} />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-sm font-medium text-stone-600 mb-1">From Link</label>
+                <div className="flex gap-2">
+                  <input 
+                    type="url" 
+                    placeholder="https://..." 
+                    className="flex-1 px-3 py-2 rounded-lg border border-stone-300 text-sm"
+                    value={formData.imageUrl}
+                    onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
+                  />
+                  <button 
+                    onClick={() => setShowImageModal(false)}
+                    className="bg-emerald-600 text-white px-3 py-2 rounded-lg text-sm"
+                  >
+                    Use
+                  </button>
+                </div>
+              </div>
+              <div className="text-center text-xs text-stone-400 font-medium">OR</div>
+              <label className="flex items-center justify-center gap-2 w-full py-3 border border-stone-300 rounded-lg cursor-pointer hover:bg-stone-50 transition-colors">
+                <Upload size={18} className="text-emerald-600" />
+                <span className="text-sm font-medium text-stone-600">Upload from Computer</span>
+                <input type="file" className="hidden" accept="image/*" onChange={handleImageUpload} />
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
+    </form>
+  )
+}
