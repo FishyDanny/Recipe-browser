@@ -12,6 +12,8 @@ export const auth = betterAuth({
   trustedOrigins: [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
-    "http://172.29.112.1:3000", // Whitelist the specific WSL/Network IP
+    // Whitelist specific local network IPs
+    "http://172.29.112.1:3000",
+    "http://192.168.0.179:3000",
   ],
 });

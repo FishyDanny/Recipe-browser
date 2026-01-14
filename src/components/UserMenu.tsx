@@ -81,10 +81,15 @@ export function UserMenu({ user }: UserMenuProps) {
           <div className="border-t border-stone-100 my-2 pt-2">
             <button
               onClick={async () => {
-                await signOut()
-                router.push('/')
-                router.refresh()
-                setIsOpen(false)
+                await signOut({
+                  fetchOptions: {
+                    onSuccess: () => {
+                      router.push('/login')
+                      router.refresh()
+                      setIsOpen(false)
+                    }
+                  }
+                })
               }}
               className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors text-left"
             >

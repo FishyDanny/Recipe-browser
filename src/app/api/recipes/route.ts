@@ -49,6 +49,7 @@ export async function POST(req: Request) {
       instructions,
       prepTime,
       cookTime,
+      servings,
       tags, // Array of strings
       imageUrl, // Single URL for now
       story,
@@ -73,6 +74,7 @@ export async function POST(req: Request) {
         faqs: faqs ? JSON.stringify(faqs) : null,
         prepTime: prepTime ? parseInt(prepTime) : null,
         cookTime: cookTime ? parseInt(cookTime) : null,
+        servings: servings ? parseInt(servings) : 4,
         importCode,
         authorId: session.user.id,
         tags: {

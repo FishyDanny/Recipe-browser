@@ -14,6 +14,8 @@ model User {
   emailVerified Boolean
   image         String?
   password      String?
+  bio           String?   // New: User biography
+  isPublicSaved Boolean   @default(true) // New: Visibility of saved recipes
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   
@@ -24,9 +26,21 @@ model User {
   comments      Comment[]
   likes         Like[]
   favorites     Favorite[]
-  ratings       Rating[]  // New relation
+  ratings       Rating[]
+  followedBy    Follows[] @relation("followedBy")
+  following     Follows[] @relation("following")
 
   @@map("user")
+}
+
+model Follows {
+  follower    User @relation("following", fields: [followerId], references: [id])
+  followerId  String
+  following   User @relation("followedBy", fields: [followingId], references: [id])
+  followingId String
+
+  @@id([followerId, followingId])
+  @@map("follows")
 }
 
 model Session {
@@ -81,6 +95,7 @@ model Recipe {
   description String
   prepTime    Int?     // in minutes
   cookTime    Int?     // in minutes
+  servings    Int      @default(4) // Base number of servings
   ingredients String   // JSON stringified array of { name: string, quantity: string }
   instructions String  // JSON stringified array of strings
   photos      String?  // JSON stringified array of strings (URLs)

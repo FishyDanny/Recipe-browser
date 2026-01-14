@@ -1,12 +1,16 @@
 import prisma from '@/lib/prisma'
 import { notFound } from 'next/navigation'
+import Link from 'next/link'
 import { Clock, ChefHat, User, ArrowDown } from 'lucide-react'
 import { getSession } from '@/lib/auth-utils'
 import { RecipeInteractions } from '@/components/RecipeInteractions'
 import { CommentsSection } from '@/components/CommentsSection'
 import { RecipeOwnerActions } from '@/components/RecipeOwnerActions'
 import { FAQViewer } from '@/components/FAQViewer'
+import { RecipeIngredients } from '@/components/RecipeIngredients'
+import { CookMode } from '@/components/CookMode'
 import parse from 'html-react-parser'
+import DOMPurify from 'isomorphic-dompurify'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -16,7 +20,7 @@ async function getRecipe(id: string) {
   const recipe = await prisma.recipe.findUnique({
     where: { id },
     include: {
-      author: { select: { name: true, image: true } },
+      author: { select: { id: true, name: true, image: true } },
       tags: true,
       comments: {
         include: {
@@ -93,18 +97,31 @@ export default async function RecipeDetailPage({ params }: PageProps) {
 
           <div className="flex justify-between items-start mb-4">
              <h1 className="text-4xl font-bold text-stone-900 flex-1">{recipe.title}</h1>
-             <RecipeOwnerActions 
-               recipeId={recipe.id} 
-               isOwner={session?.user?.id === recipe.authorId}
-               initialImportCode={recipe.importCode} 
-             />
+             <div className="flex items-center gap-3">
+               {session?.user?.image && (
+                 <Link href="/profile" className="w-10 h-10 rounded-full overflow-hidden border-2 border-white shadow-sm hover:scale-105 transition-transform" title="Your Profile">
+                   <img src={session.user.image} alt="Me" className="w-full h-full object-cover" />
+                 </Link>
+               )}
+               <RecipeOwnerActions 
+                 recipeId={recipe.id} 
+                 isOwner={session?.user?.id === recipe.authorId}
+                 initialImportCode={recipe.importCode} 
+               />
+             </div>
           </div>
-          
+        
           <div className="flex items-center gap-6 text-stone-500 mb-8 pb-8 border-b border-stone-100 flex-wrap">
-            <div className="flex items-center gap-2">
-              <User size={18} />
-              <span>{recipe.author.name || 'Anonymous'}</span>
-            </div>
+            <Link href={`/user/${recipe.author.id}`} className="flex items-center gap-2 hover:text-emerald-600 transition-colors">
+              {recipe.author.image ? (
+                <img src={recipe.author.image} alt={recipe.author.name || ''} className="w-6 h-6 rounded-full object-cover" />
+              ) : (
+                <div className="w-6 h-6 bg-stone-200 rounded-full flex items-center justify-center">
+                  <User size={14} />
+                </div>
+              )}
+              <span className="font-medium text-stone-800">{recipe.author.name || 'Anonymous'}</span>
+            </Link>
             {recipe.prepTime && (
               <div className="flex items-center gap-2">
                 <Clock size={18} />
@@ -130,16 +147,23 @@ export default async function RecipeDetailPage({ params }: PageProps) {
                  isAuthenticated={!!session}
                />
              </div>
-             <a href="#recipe-content" className="self-start md:self-auto px-4 py-2 bg-stone-100 text-stone-600 rounded-full text-sm font-medium flex items-center gap-2 hover:bg-stone-200 transition-colors">
-               <ArrowDown size={16} /> Skip to Recipe
-             </a>
+             <div className="flex gap-2">
+               <CookMode recipe={{ 
+                 title: recipe.title, 
+                 ingredients: ingredients, 
+                 instructions: instructions 
+               }} />
+               <a href="#recipe-content" className="self-center px-4 py-3 bg-stone-100 text-stone-600 rounded-xl text-sm font-medium flex items-center gap-2 hover:bg-stone-200 transition-colors h-full">
+                 <ArrowDown size={16} /> Skip to Recipe
+               </a>
+             </div>
           </div>
 
           {recipe.story && (
             <div className="mb-12 prose prose-stone max-w-none">
               <h2 className="text-2xl font-bold text-stone-800 mb-4">The Story</h2>
               <div className="text-stone-600 leading-relaxed space-y-4">
-                {parse(recipe.story)}
+                {parse(DOMPurify.sanitize(recipe.story))}
               </div>
             </div>
           )}
@@ -147,19 +171,10 @@ export default async function RecipeDetailPage({ params }: PageProps) {
           <FAQViewer faqs={faqs} />
 
           <div id="recipe-content" className="grid md:grid-cols-[1fr_2fr] gap-12 mt-12 pt-12 border-t border-stone-100 scroll-mt-24">
-            <div>
-              <h3 className="text-xl font-bold text-stone-800 mb-4">Ingredients</h3>
-              <ul className="space-y-3">
-                {Array.isArray(ingredients) && ingredients.map((ing: any, i: number) => (
-                  <li key={i} className="flex items-start gap-3 p-3 bg-stone-50 rounded-lg text-stone-700">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2 shrink-0" />
-                    <span>
-                      <span className="font-semibold">{ing.quantity}</span> {ing.name}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <RecipeIngredients 
+              initialIngredients={ingredients} 
+              baseServings={recipe.servings || 4} 
+            />
 
             <div>
               <h3 className="text-xl font-bold text-stone-800 mb-4">Instructions</h3>

@@ -5,11 +5,14 @@ import { useRouter } from 'next/navigation'
 import { Plus, Minus, Loader2, Upload, X } from 'lucide-react'
 import { RichTextEditor } from '@/components/RichTextEditor'
 import { FAQEditor, FAQ } from '@/components/FAQEditor'
+import { METRIC_UNITS, IMPERIAL_UNITS } from '@/lib/units'
 
 export default function EditRecipeForm({ recipe }: { recipe: any }) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [showImageModal, setShowImageModal] = useState(false)
+  const [measurementSystem, setMeasurementSystem] = useState<'metric' | 'imperial'>('metric')
+  const activeUnits = measurementSystem === 'metric' ? METRIC_UNITS : IMPERIAL_UNITS
   
   // Initial State from Recipe Data
   const [formData, setFormData] = useState({
@@ -19,18 +22,29 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
     imageUrl: recipe.photos ? JSON.parse(recipe.photos)[0] : '',
     prepTime: recipe.prepTime?.toString() || '',
     cookTime: recipe.cookTime?.toString() || '',
+    servings: recipe.servings?.toString() || '4',
     tags: recipe.tags.map((t: any) => t.name) as string[],
   })
 
-  const [ingredients, setIngredients] = useState(JSON.parse(recipe.ingredients as string))
+  // Handle migration of old ingredients format
+  const parseIngredients = (ingStr: string) => {
+    const raw = JSON.parse(ingStr)
+    return raw.map((i: any) => ({
+      name: i.name,
+      quantity: i.quantity,
+      unit: i.unit || 'piece' // Default for existing data
+    }))
+  }
+
+  const [ingredients, setIngredients] = useState(parseIngredients(recipe.ingredients as string))
   const [instructions, setInstructions] = useState(JSON.parse(recipe.instructions as string))
   const [faqs, setFaqs] = useState<FAQ[]>(recipe.faqs ? JSON.parse(recipe.faqs) : [])
 
-  // ... (Reusing handlers from Create page - could be refactored to a shared hook/component later)
-  const handleAddIngredient = () => setIngredients([...ingredients, { name: '', quantity: '' }])
+  const handleAddIngredient = () => setIngredients([...ingredients, { name: '', quantity: '', unit: 'piece' }])
   const handleRemoveIngredient = (index: number) => setIngredients(ingredients.filter((_: any, i: number) => i !== index))
   const handleIngredientChange = (index: number, field: string, value: string) => {
     const newIngredients = [...ingredients]
+    // @ts-ignore
     newIngredients[index][field] = value
     setIngredients(newIngredients)
   }
@@ -94,6 +108,7 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
           instructions,
           photos: formData.imageUrl ? JSON.stringify([formData.imageUrl]) : null,
           faqs: faqs.length > 0 ? faqs : undefined,
+          servings: formData.servings,
         }),
       })
 
@@ -108,7 +123,6 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
     }
   }
 
-  // Prevent accidental submission on Enter key
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
       e.preventDefault()
@@ -142,7 +156,6 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
             />
           </div>
 
-          {/* ... Image Field ... */}
           <div>
             <label className="block text-sm font-medium text-stone-600 mb-1">Cover Image</label>
             {formData.imageUrl ? (
@@ -168,7 +181,7 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-stone-600 mb-1">Prep Time (min)</label>
               <input
@@ -185,6 +198,15 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
                 className="w-full px-4 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500"
                 value={formData.cookTime}
                 onChange={(e) => setFormData({ ...formData, cookTime: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-stone-600 mb-1">Servings</label>
+              <input
+                type="number"
+                className="w-full px-4 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500"
+                value={formData.servings}
+                onChange={(e) => setFormData({ ...formData, servings: e.target.value })}
               />
             </div>
           </div>
@@ -232,7 +254,73 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
           </div>
         </div>
 
-        {/* Story - REPLACED with RichTextEditor */}
+        {/* Ingredients */}
+        <div className="space-y-4 bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-semibold text-stone-700">Ingredients</h2>
+            <div className="flex items-center bg-stone-100 rounded-lg p-1">
+              <button
+                type="button"
+                onClick={() => setMeasurementSystem('metric')}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
+                  measurementSystem === 'metric' ? 'bg-white text-emerald-700 shadow-sm' : 'text-stone-500'
+                }`}
+              >
+                Metric
+              </button>
+              <button
+                type="button"
+                onClick={() => setMeasurementSystem('imperial')}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
+                  measurementSystem === 'imperial' ? 'bg-white text-emerald-700 shadow-sm' : 'text-stone-500'
+                }`}
+              >
+                Imperial
+              </button>
+            </div>
+          </div>
+
+          {ingredients.map((ing: any, i: number) => (
+            <div key={i} className="flex gap-2 items-center">
+              <input
+                placeholder="Qty"
+                type="number"
+                step="any"
+                className="w-20 px-3 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500 text-sm"
+                value={ing.quantity}
+                onChange={(e) => handleIngredientChange(i, 'quantity', e.target.value)}
+              />
+              <div className="w-32">
+                <select
+                  className="w-full px-3 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500 text-sm bg-white"
+                  value={ing.unit}
+                  onChange={(e) => handleIngredientChange(i, 'unit', e.target.value)}
+                >
+                  {activeUnits.map(u => (
+                    <option key={u.value} value={u.value}>{u.label}</option>
+                  ))}
+                </select>
+              </div>
+              <input
+                placeholder="Item name"
+                className="flex-1 px-3 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500 text-sm"
+                value={ing.name}
+                onChange={(e) => handleIngredientChange(i, 'name', e.target.value)}
+              />
+              {ingredients.length > 1 && (
+                <button type="button" onClick={() => handleRemoveIngredient(i)} className="text-red-400 hover:text-red-500 p-2">
+                  <Minus size={18} />
+                </button>
+              )}
+            </div>
+          ))}
+          
+          <button type="button" onClick={handleAddIngredient} className="mt-2 text-emerald-600 hover:text-emerald-700 btn-bounce flex items-center gap-1 text-sm font-medium">
+            <Plus size={16} /> Add Ingredient
+          </button>
+        </div>
+
+        {/* Story */}
         <div className="space-y-4 bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
           <h2 className="text-xl font-semibold text-stone-700">The Story</h2>
           <label className="block text-sm font-medium text-stone-600 mb-1">What inspired this recipe?</label>
@@ -240,37 +328,6 @@ export default function EditRecipeForm({ recipe }: { recipe: any }) {
             content={formData.story} 
             onChange={(content) => setFormData({ ...formData, story: content })} 
           />
-        </div>
-
-        {/* Ingredients */}
-        <div className="space-y-4 bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
-          <div className="flex justify-between items-center">
-            <h2 className="text-xl font-semibold text-stone-700">Ingredients</h2>
-            <button type="button" onClick={handleAddIngredient} className="text-emerald-600 hover:text-emerald-700 btn-bounce">
-              <Plus size={20} />
-            </button>
-          </div>
-          {ingredients.map((ing: any, i: number) => (
-            <div key={i} className="flex gap-2">
-              <input
-                placeholder="Qty"
-                className="w-24 px-4 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500"
-                value={ing.quantity}
-                onChange={(e) => handleIngredientChange(i, 'quantity', e.target.value)}
-              />
-              <input
-                placeholder="Item name"
-                className="flex-1 px-4 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500"
-                value={ing.name}
-                onChange={(e) => handleIngredientChange(i, 'name', e.target.value)}
-              />
-              {ingredients.length > 1 && (
-                <button type="button" onClick={() => handleRemoveIngredient(i)} className="text-red-400 hover:text-red-500 btn-bounce">
-                  <Minus size={20} />
-                </button>
-              )}
-            </div>
-          ))}
         </div>
 
         {/* Instructions */}

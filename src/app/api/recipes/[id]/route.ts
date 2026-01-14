@@ -45,7 +45,7 @@ export async function PUT(req: Request, { params }: Params) {
 
     const { id } = await params
     const body = await req.json()
-    const { title, description, ingredients, instructions, prepTime, cookTime, tags, story, photos, faqs } = body
+    const { title, description, ingredients, instructions, prepTime, cookTime, servings, tags, story, photos, faqs } = body
 
     const existingRecipe = await prisma.recipe.findUnique({
       where: { id },
@@ -65,6 +65,7 @@ export async function PUT(req: Request, { params }: Params) {
         instructions: instructions ? JSON.stringify(instructions) : undefined,
         prepTime: prepTime ? parseInt(prepTime) : undefined,
         cookTime: cookTime ? parseInt(cookTime) : undefined,
+        servings: servings ? parseInt(servings) : undefined,
         story,
         photos, // Already JSON string or null
         faqs: faqs ? JSON.stringify(faqs) : undefined,
