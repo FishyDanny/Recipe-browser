@@ -57,16 +57,22 @@ export function RecipeOwnerActions({ recipeId, isOwner, initialImportCode }: Rec
         await navigator.clipboard.writeText(window.location.href)
         setCopySuccess(true)
       } else {
+        // Fallback for non-secure contexts (HTTP/IP)
         const textArea = document.createElement("textarea")
         textArea.value = window.location.href
+        
+        // Ensure it's not visible but part of the DOM
         textArea.style.position = "fixed"
         textArea.style.left = "-9999px"
         textArea.style.top = "0"
         document.body.appendChild(textArea)
+        
         textArea.focus()
         textArea.select()
+        
         const successful = document.execCommand('copy')
         document.body.removeChild(textArea)
+        
         if (successful) {
           setCopySuccess(true)
         } else {
@@ -115,18 +121,21 @@ export function RecipeOwnerActions({ recipeId, isOwner, initialImportCode }: Rec
     const newCtx = newCanvas.getContext('2d')
     if (!newCtx) return
 
+    // Background
     newCtx.fillStyle = '#FFFFFF'
     newCtx.fillRect(0, 0, newCanvas.width, newCanvas.height)
 
+    // Draw QR
     newCtx.drawImage(canvas, 0, 0)
 
-    newCtx.fillStyle = '#1c1917'
+    // Draw Text
+    newCtx.fillStyle = '#1c1917' // stone-900
     newCtx.font = 'bold 24px monospace'
     newCtx.textAlign = 'center'
     newCtx.fillText(importCode, size / 2, size + 35)
     
     newCtx.font = '14px sans-serif'
-    newCtx.fillStyle = '#78716c'
+    newCtx.fillStyle = '#78716c' // stone-500
     newCtx.fillText('Scan in RecipeBrowser', size / 2, size + 60)
 
     const url = newCanvas.toDataURL("image/png")
@@ -191,6 +200,7 @@ export function RecipeOwnerActions({ recipeId, isOwner, initialImportCode }: Rec
         )}
       </div>
 
+      {/* Share Link Modal */}
       {showShareModal && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl relative">
@@ -200,7 +210,4 @@ export function RecipeOwnerActions({ recipeId, isOwner, initialImportCode }: Rec
             <div className="grid grid-cols-4 gap-4 mb-6">
               <a href={`mailto:?subject=${encodeURIComponent(getShareText())}&body=${encodeURIComponent(getShareUrl())}`} className="flex flex-col items-center gap-2 text-stone-600 hover:text-emerald-600 transition-colors group">
                 <div className="p-3 bg-stone-100 rounded-full group-hover:bg-emerald-100 transition-colors"><Mail size={24} /></div>
-                <span className="text-xs font-medium">Email</span>
-              </a>
-              <button onClick={handleCopyLink} className="flex flex-col items-center gap-2 text-stone-600 hover:text-emerald-600 transition-colors group">
-                <div className="p-3 b
+                <span className="t
