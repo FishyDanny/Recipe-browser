@@ -210,4 +210,92 @@ export function RecipeOwnerActions({ recipeId, isOwner, initialImportCode }: Rec
             <div className="grid grid-cols-4 gap-4 mb-6">
               <a href={`mailto:?subject=${encodeURIComponent(getShareText())}&body=${encodeURIComponent(getShareUrl())}`} className="flex flex-col items-center gap-2 text-stone-600 hover:text-emerald-600 transition-colors group">
                 <div className="p-3 bg-stone-100 rounded-full group-hover:bg-emerald-100 transition-colors"><Mail size={24} /></div>
-                <span className="t
+                <span className=
+      {/* Share Code Modal */}
+      {showCodeModal && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl relative text-center">
+            <button onClick={() => setShowCodeModal(false)} className="absolute top-4 right-4 text-stone-400 hover:text-stone-600"><XIcon size={20} /></button>
+            <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4 text-emerald-600"><Hash size={32} /></div>
+            <h3 className="text-xl font-bold text-stone-800 mb-2">Import Code</h3>
+            <p className="text-stone-500 text-sm mb-6">Share this code with friends to import this recipe instantly.</p>
+            
+            <div className="bg-stone-100 p-4 rounded-xl mb-6">
+              <div className="text-3xl font-mono font-bold text-stone-800 tracking-widest">{importCode}</div>
+            </div>
+
+            {isOwner && (
+              <button 
+                onClick={handleRegenerateCode} 
+                disabled={regenerating}
+                className="flex items-center justify-center gap-2 w-full py-3 bg-white border border-stone-200 rounded-xl hover:bg-stone-50 transition-colors text-stone-600 font-medium"
+              >
+                <RefreshCw size={18} className={regenerating ? 'animate-spin' : ''} />
+                Generate New Code
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Share QR Modal */}
+      {showQRModal && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl relative text-center">
+            <button onClick={() => setShowQRModal(false)} className="absolute top-4 right-4 text-stone-400 hover:text-stone-600"><XIcon size={20} /></button>
+            <h3 className="text-xl font-bold text-stone-800 mb-6">Recipe QR Code</h3>
+            
+            <div className="bg-white p-4 rounded-xl border border-stone-200 inline-block mb-6">
+              <QRCodeCanvas 
+                ref={qrRef}
+                value={`https://recipe-browser.app/import/${importCode}`}
+                size={200}
+                level="H"
+                includeMargin={true}
+              />
+            </div>
+            <p className="text-stone-500 text-sm mb-4">Scan with the RecipeBrowser app to import.</p>
+            
+            <div className="flex gap-3 justify-center">
+                <button 
+                  onClick={() => downloadQR(false)}
+                  className="flex flex-1 items-center justify-center gap-2 py-2 px-4 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl transition-colors text-sm font-medium"
+                >
+                  <Download size={16} /> Save QR
+                </button>
+                <button 
+                  onClick={() => downloadQR(true)}
+                  className="flex flex-1 items-center justify-center gap-2 py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition-colors text-sm font-medium"
+                >
+                  <ImageIcon size={16} /> With Code
+                </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl">
+            <div className="flex items-center gap-3 text-red-600 mb-4">
+              <div className="p-2 bg-red-100 rounded-full">
+                <AlertTriangle size={24} />
+              </div>
+              <h3 className="text-lg font-bold">Delete Recipe?</h3>
+            </div>
+            <p className="text-stone-500 text-sm mb-6">
+              This action cannot be undone. This will permanently remove your recipe.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button onClick={() => setShowDeleteConfirm(false)} className="px-4 py-2 text-stone-600 font-medium hover:bg-stone-100 rounded-lg">Cancel</button>
+              <button onClick={handleDelete} className="px-4 py-2 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700" disabled={deleting}>
+                {deleting ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
