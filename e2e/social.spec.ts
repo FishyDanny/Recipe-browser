@@ -1,0 +1,70 @@
+import { test, expect } from '@playwright/test';
+
+test.describe('Social Features', () => {
+    test.beforeEach(async ({ page }) => {
+        const uniqueId = Date.now().toString();
+        await page.goto('/register');
+        await page.fill('input[placeholder="Gordon Ramsay"]', 'Social User ' + uniqueId);
+        await page.fill('input[placeholder="chef@kitchen.com"]', `social${uniqueId}@test.com`);
+        await page.fill('input[type="password"]', 'password123');
+        await page.click('button[type="submit"]');
+        await page.waitForURL(/login/);
+        
+        // Login
+        await page.fill('input[type="email"]', `social${uniqueId}@test.com`);
+        await page.fill('input[type="password"]', 'password123');
+        await page.click('button[type="submit"]');
+        await page.waitForURL(/recipes/);
+    });
+
+    test('share and import flow', async ({ page }) => {
+        // 1. Create a recipe to share
+        const recipeTitle = `Shareable Dish ${Date.now()}`;
+        await page.goto('/recipes/create');
+        await page.locator('input[type="text"]').first().fill(recipeTitle);
+        await page.locator('textarea').first().fill('Share me');
+        await page.locator('.ProseMirror').fill('Story');
+        await page.click('button:has-text("Post Recipe")');
+        
+        // 2. Get Import Code
+        // Open menu
+        await page.locator('button.rounded-full.hover\:bg-stone-100').first().click(); // MoreVertical
+        await page.getByText('Share Code').click();
+        
+        // Extract code
+        const codeElement = page.locator('.font-mono.tracking-widest');
+        const importCode = await codeElement.textContent();
+        expect(importCode).toBeTruthy();
+        
+        // Close modal
+        await page.locator('button:has(.lucide-x)').last().click(); // X is usually last in modal
+
+        // 3. Import (Simulate friend)
+        // Logout
+        await page.goto('/api/auth/signout'); 
+        await page.waitForURL('/');
+        
+        // New user
+        const friendEmail = `friend${Date.now()}@test.com`;
+        await page.goto('/register');
+        await page.fill('input[placeholder="Gordon Ramsay"]', 'Friend');
+        await page.fill('input[placeholder="chef@kitchen.com"]', friendEmail);
+        await page.fill('input[type="password"]', 'password123');
+        await page.click('button[type="submit"]');
+        await page.waitForURL(/login/);
+        
+        // Login friend
+        await page.fill('input[type="email"]', friendEmail);
+        await page.fill('input[type="password"]', 'password123');
+        await page.click('button[type="submit"]');
+        await page.waitForURL(/recipes/);
+        
+        // Go to import
+        await page.goto('/import');
+        await page.fill('input[placeholder="e.g. A1B2C3D4"]', importCode!.trim());
+        await page.click('button:has(.lucide-arrow-right)'); // Submit button
+        
+        // Verify redirect to recipe
+        await expect(page.getByText(recipeTitle)).toBeVisible();
+    });
+});

@@ -1,0 +1,120 @@
+# Project Master Task List
+
+This document aggregates all user stories, backlog items, and competitive analysis features into a single actionable plan.
+
+## Phase 1: Foundation & Utility (High Priority)
+
+### Core Recipe Experience
+
+- [ ] **[RB-01] Import via Short Code**
+  - [ ] Implement alphanumeric code generation (NanoID, 8 chars) on recipe creation.
+  - [ ] Create API endpoint `GET /api/import/{code}` to resolve ID.
+  - [ ] Create UI input for 8-char code in Navbar or Home.
+  - [ ] **AC**: User enters code -> Redirects to correct recipe page.
+
+- [ ] **[RB-02] QR Code Sharing**
+  - [ ] Add "Share" button to Recipe Detail page.
+  - [ ] Implement `html5-qrcode` or `qrcode.react` to render code dynamically.
+  - [ ] Add "Download Image" functionality for printing menus.
+  - [ ] **AC**: QR Code scans successfully to the correct mobile URL.
+
+- [ ] **[RB-03] Recipe FAQs**
+  - [ ] Update Prisma Schema: Add `faqs` field (JSON type) to `Recipe`.
+  - [ ] Update Recipe Form: Add dynamic input list for Question/Answer pairs.
+  - [ ] Update Recipe View: Render FAQs in a collapsible accordion component.
+  - [ ] **AC**: Authors can add multiple Q&As; Readers can toggle visibility.
+
+- [ ] **[RB-04] Ingredient Scaling**
+  - [ ] Parse ingredient strings to separate Quantity, Unit, and Name.
+  - [ ] Add "Servings" selector (e.g., -, +, or specific number) to Recipe View.
+  - [ ] Implement frontend logic to multiply quantities dynamically.
+  - [ ] **AC**: Changing servings from 4 to 8 doubles all numeric quantities immediately.
+
+- [ ] **[RB-05] "Surprise Me" Randomizer**
+  - [ ] Create API endpoint `GET /api/recipes/random`.
+  - [ ] Add "Surprise Me" button to global navigation or 404 page.
+  - [ ] **AC**: Clicking button redirects user to a valid, random recipe ID.
+
+### Advanced Cook Mode
+
+- [ ] **[RB-09] Cook Mode: Wake Lock**
+  - [ ] Implement [Screen Wake Lock API](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API).
+  - [ ] Add toggle switch "Keep Screen On" in Cook Mode view.
+  - [ ] **AC**: Phone screen does not dim while toggle is active.
+
+- [ ] **[New] Interactive Timers (Paprika Feature)**
+  - [ ] Create regex utility to detect time strings (e.g., "20 mins", "1 hour") in instructions.
+  - [ ] Convert detected strings into clickable buttons.
+  - [ ] Build floating "Timer" component that persists across steps.
+  - [ ] **AC**: Clicking "30 mins" in text starts a countdown; plays sound when finished.
+
+- [ ] **[RB-08] Smart Import (Scraper)**
+  - [ ] Build/Integrate a scraping service (or use Cheerio) to parse structured data (LD+JSON) from external URLs.
+  - [ ] Map external fields (image, ingredients, instructions) to internal schema.
+  - [ ] **AC**: Pasting an AllRecipes URL populates the "Create Recipe" form automatically.
+
+---
+
+## Phase 2: Social & Visuals (Engagement)
+
+### Visual Richness
+
+- [ ] **[New] Step-by-Step Photos (RecipeTin Eats Feature)**
+  - [ ] Update Prisma Schema: Allow images per instruction step.
+  - [ ] Update Recipe Form: Add image upload dropzone next to each instruction step.
+  - [ ] **AC**: Users can upload a photo for "Step 3: Folding the dough".
+
+- [ ] **[New] "I Made It" Photo Reviews (AllRecipes Feature)**
+  - [ ] Update `Comment` model to support image attachments.
+  - [ ] Create UI for uploading photos when leaving a review.
+  - [ ] **AC**: Comments section displays user-generated photos alongside text.
+
+### Community Interaction
+
+- [ ] **[RB-10] Remix / Fork System**
+  - [ ] Add "Remix" button to existing recipes.
+  - [ ] Create "Fork" logic: specific recipe duplicates data to new owner, maintains `parentRecipeId` reference.
+  - [ ] **AC**: User B can edit a copy of User A's recipe; User A sees "Remixed by User B".
+
+---
+
+## Phase 3: Intelligence & Search
+
+- [ ] **[RB-11] Pantry Search**
+  - [ ] Create UI for users to input list of available ingredients.
+  - [ ] Implement search logic to find recipes containing matching keywords.
+  - [ ] Sort results by "match percentage" (e.g., "You have 80% of ingredients").
+  - [ ] **AC**: Searching "chicken, rice, broccoli" returns relevant stir-fry recipes.
+
+- [ ] **[RB-06] Meal Plan Optimizer (AI)**
+  - [ ] Design Prompt Engineering for meal planning (DeepSeek/OpenAI).
+  - [ ] Create "Preferences" form (Budget, Calories, Diet).
+  - [ ] Build logic to select 7 days of recipes satisfying constraints.
+  - [ ] **AC**: System outputs a valid 7-day schedule + aggregated grocery list.
+
+---
+
+## Phase 4: Monetization
+
+- [ ] **[RB-07] Pro Tier Infrastructure**
+  - [ ] Integrate Stripe or LemonSqueezy.
+  - [ ] Create `Subscription` model in Prisma.
+  - [ ] Implement "Gatekeeper" component to lock features (AI Planner, Unlimited Imports).
+  - [ ] **AC**: Non-paying users seeing "Upgrade to Pro" when accessing AI features.
+
+---
+
+## Phase 5: Native Expansion (Ubiquity)
+
+- [ ] **[RB-12] Mobile Native Wrappers (Capacitor)**
+  - [ ] Initialize Capacitor in Next.js project.
+  - [ ] Configure Android Studio project (Gradle, Permissions).
+  - [ ] Configure Xcode project (Info.plist, Signing).
+  - [ ] Implement native-only features (Haptic feedback, Deep linking schemes).
+  - [ ] **AC**: App installs on physical Android/iOS device and launches successfully.
+
+- [ ] **[RB-13] Desktop Standalone (Tauri)**
+  - [ ] Initialize Tauri (Rust-based) wrapper for lightweight executable.
+  - [ ] Configure GitHub Actions to build .exe and .dmg installers.
+  - [ ] Implement global system tray icon for quick recipe search.
+  - [ ] **AC**: User can launch "RecipeBrowser.exe" independent of Chrome/Edge.
