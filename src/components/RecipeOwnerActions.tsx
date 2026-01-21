@@ -210,7 +210,17 @@ export function RecipeOwnerActions({ recipeId, isOwner, initialImportCode }: Rec
             <div className="grid grid-cols-4 gap-4 mb-6">
               <a href={`mailto:?subject=${encodeURIComponent(getShareText())}&body=${encodeURIComponent(getShareUrl())}`} className="flex flex-col items-center gap-2 text-stone-600 hover:text-emerald-600 transition-colors group">
                 <div className="p-3 bg-stone-100 rounded-full group-hover:bg-emerald-100 transition-colors"><Mail size={24} /></div>
-                <span className=
+                <span className="text-xs font-medium">Email</span>
+              </a>
+              <button onClick={handleCopyLink} className="flex flex-col items-center gap-2 text-stone-600 hover:text-emerald-600 transition-colors group">
+                <div className="p-3 bg-stone-100 rounded-full group-hover:bg-emerald-100 transition-colors"><LinkIcon size={24} /></div>
+                <span className="text-xs font-medium">{copySuccess ? 'Copied!' : 'Copy'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Share Code Modal */}
       {showCodeModal && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm">
