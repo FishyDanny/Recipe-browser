@@ -24,11 +24,11 @@ This document aggregates all user stories, backlog items, and competitive analys
   - [x] Update Recipe View: Render FAQs in a collapsible accordion component.
   - [x] **AC**: Authors can add multiple Q&As; Readers can toggle visibility.
 
-- [ ] **[RB-04] Ingredient Scaling**
-  - [ ] Parse ingredient strings to separate Quantity, Unit, and Name.
-  - [ ] Add "Servings" selector (e.g., -, +, or specific number) to Recipe View.
-  - [ ] Implement frontend logic to multiply quantities dynamically.
-  - [ ] **AC**: Changing servings from 4 to 8 doubles all numeric quantities immediately.
+- [x] **[RB-04] Ingredient Scaling**
+  - [x] Parse ingredient strings to separate Quantity, Unit, and Name.
+  - [x] Add "Servings" selector (e.g., -, +, or specific number) to Recipe View.
+  - [x] Implement frontend logic to multiply quantities dynamically.
+  - [x] **AC**: Changing servings from 4 to 8 doubles all numeric quantities immediately.
 
 - [ ] **[RB-05] "Surprise Me" Randomizer**
   - [ ] Create API endpoint `GET /api/recipes/random`.
