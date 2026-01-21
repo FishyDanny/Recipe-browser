@@ -1,36 +1,36 @@
-import prisma from '@/lib/prisma'
-import Link from 'next/link'
-import { Plus, User, Globe } from 'lucide-react'
-import { RecipeCard } from '@/components/RecipeCard'
-import { getSession } from '@/lib/auth-utils'
+import prisma from '@/lib/prisma';
+import Link from 'next/link';
+import { Plus, User, Globe } from 'lucide-react';
+import { RecipeCard } from '@/components/RecipeCard';
+import { getSession } from '@/lib/auth-utils';
 
 interface SearchParams {
-  search?: string
-  filter?: 'community' | 'own' | 'saved'
+  search?: string;
+  filter?: 'community' | 'own' | 'saved';
 }
 
 interface PageProps {
-  searchParams: Promise<SearchParams>
+  searchParams: Promise<SearchParams>;
 }
 
 async function getRecipes(search?: string, filter?: string, userId?: string) {
-  let where: any = {}
+  let where: any = {};
 
   if (search) {
     where.OR = [
       { title: { contains: search } },
       { description: { contains: search } },
-      { tags: { some: { name: { contains: search } } } }
-    ]
+      { tags: { some: { name: { contains: search } } } },
+    ];
   }
 
   if (userId) {
     if (filter === 'own') {
-      where.authorId = userId
+      where.authorId = userId;
     } else if (filter === 'saved') {
       where.favorites = {
-        some: { userId: userId }
-      }
+        some: { userId: userId },
+      };
     }
   }
 
@@ -43,20 +43,23 @@ async function getRecipes(search?: string, filter?: string, userId?: string) {
       ratings: { select: { value: true } },
       _count: { select: { likes: true, favorites: true, comments: true } }, // Added comments count
     },
-  })
-  
-  return recipes.map(r => {
-    const ratings = r.ratings.map(c => c.value)
-    const avgRating = ratings.length > 0 ? (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1) : null
-    return { ...r, avgRating }
-  })
+  });
+
+  return recipes.map((r) => {
+    const ratings = r.ratings.map((c) => c.value);
+    const avgRating =
+      ratings.length > 0
+        ? (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1)
+        : null;
+    return { ...r, avgRating };
+  });
 }
 
 export default async function RecipesPage({ searchParams }: PageProps) {
-  const { search, filter } = await searchParams
-  const session = await getSession()
-  const recipes = await getRecipes(search, filter, session?.user?.id)
-  const currentFilter = filter || 'community'
+  const { search, filter } = await searchParams;
+  const session = await getSession();
+  const recipes = await getRecipes(search, filter, session?.user?.id);
+  const currentFilter = filter || 'community';
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -64,36 +67,36 @@ export default async function RecipesPage({ searchParams }: PageProps) {
         <h1 className="text-3xl font-bold text-stone-800">
           {search ? `Results for "${search}"` : 'Explore Recipes'}
         </h1>
-        
+
         <div className="flex items-center gap-2">
           {/* Toggle Filter */}
           {session && (
             <div className="bg-stone-100 p-1 rounded-full flex">
               <Link
-                href={`/recipes?filter=community${search ? `&search=${search}` : ''}`}
+                href={`/recipes?filter=community${search ? `&search=${encodeURIComponent(search)}` : ''}`}
                 className={`px-4 py-2 rounded-full text-sm font-medium flex items-center gap-2 transition-all ${
-                  currentFilter === 'community' 
-                    ? 'bg-white text-emerald-700 shadow-sm' 
+                  currentFilter === 'community'
+                    ? 'bg-white text-emerald-700 shadow-sm'
                     : 'text-stone-500 hover:text-stone-700'
                 }`}
               >
                 <Globe size={16} /> Community
               </Link>
               <Link
-                href={`/recipes?filter=own${search ? `&search=${search}` : ''}`}
+                href={`/recipes?filter=own${search ? `&search=${encodeURIComponent(search)}` : ''}`}
                 className={`px-4 py-2 rounded-full text-sm font-medium flex items-center gap-2 transition-all ${
-                  currentFilter === 'own' 
-                    ? 'bg-white text-emerald-700 shadow-sm' 
+                  currentFilter === 'own'
+                    ? 'bg-white text-emerald-700 shadow-sm'
                     : 'text-stone-500 hover:text-stone-700'
                 }`}
               >
                 <User size={16} /> My Recipes
               </Link>
               <Link
-                href={`/recipes?filter=saved${search ? `&search=${search}` : ''}`}
+                href={`/recipes?filter=saved${search ? `&search=${encodeURIComponent(search)}` : ''}`}
                 className={`px-4 py-2 rounded-full text-sm font-medium flex items-center gap-2 transition-all ${
-                  currentFilter === 'saved' 
-                    ? 'bg-white text-emerald-700 shadow-sm' 
+                  currentFilter === 'saved'
+                    ? 'bg-white text-emerald-700 shadow-sm'
                     : 'text-stone-500 hover:text-stone-700'
                 }`}
               >
@@ -115,7 +118,7 @@ export default async function RecipesPage({ searchParams }: PageProps) {
       <div className="recipe-grid">
         {recipes.map((recipe) => (
           <div key={recipe.id} className="h-full">
-             <RecipeCard recipe={recipe as any} />
+            <RecipeCard recipe={recipe as any} />
           </div>
         ))}
       </div>
@@ -124,15 +127,20 @@ export default async function RecipesPage({ searchParams }: PageProps) {
         <div className="text-center py-20 bg-stone-50 rounded-3xl border border-stone-100">
           <p className="text-stone-500 text-lg">No recipes found.</p>
           {filter === 'own' && (
-             <p className="text-stone-400 text-sm mt-2">You haven't shared any recipes yet.</p>
+            <p className="text-stone-400 text-sm mt-2">
+              You haven't shared any recipes yet.
+            </p>
           )}
           {search && (
-            <Link href="/recipes" className="text-emerald-600 font-bold hover:underline mt-2 inline-block">
+            <Link
+              href="/recipes"
+              className="text-emerald-600 font-bold hover:underline mt-2 inline-block"
+            >
               Clear Search
             </Link>
           )}
         </div>
       )}
     </div>
-  )
+  );
 }

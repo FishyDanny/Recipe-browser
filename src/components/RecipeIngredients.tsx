@@ -1,94 +1,121 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Users, Scale } from 'lucide-react'
 import convert from 'convert-units'
+import { fraction } from 'mathjs'
 
 interface Ingredient {
   name: string
   quantity: string
-  unit?: string // Now optional as legacy data might not have it
+  unit?: string
 }
 
 interface RecipeIngredientsProps {
   initialIngredients: Ingredient[]
   baseServings: number
+  onServingsChange?: (newServings: number) => void
 }
 
-export function RecipeIngredients({ initialIngredients, baseServings }: RecipeIngredientsProps) {
+export function RecipeIngredients({ initialIngredients, baseServings, onServingsChange }: RecipeIngredientsProps) {
   const [servings, setServings] = useState(baseServings)
   const [system, setSystem] = useState<'metric' | 'imperial'>('metric')
 
+  useEffect(() => {
+    if (onServingsChange) {
+      onServingsChange(servings)
+    }
+  }, [servings, onServingsChange])
+
   const toggleSystem = () => setSystem(prev => prev === 'metric' ? 'imperial' : 'metric')
 
-  const processIngredient = (ing: Ingredient) => {
-    // 1. Scale Quantity
-    const match = ing.quantity.match(/^(\d+(?:\.\d+)?|\d+\/\d+)(.*)$/)
+  const formatQuantity = (val: number): string => {
+    // Try to format as fraction if it's close to common cooking fractions
+    const tolerance = 0.05
+    const whole = Math.floor(val)
+    const remainder = val - whole
+
+    if (remainder < tolerance) return whole.toString()
+    if (Math.abs(remainder - 0.25) < tolerance) return whole > 0 ? `${whole} 1/4` : '1/4'
+    if (Math.abs(remainder - 0.33) < tolerance) return whole > 0 ? `${whole} 1/3` : '1/3'
+    if (Math.abs(remainder - 0.5) < tolerance) return whole > 0 ? `${whole} 1/2` : '1/2'
+    if (Math.abs(remainder - 0.66) < tolerance) return whole > 0 ? `${whole} 2/3` : '2/3'
+    if (Math.abs(remainder - 0.75) < tolerance) return whole > 0 ? `${whole} 3/4` : '3/4'
     
+    // Fallback to decimal
+    return parseFloat(val.toFixed(2)).toString()
+  }
+
+  const processIngredient = (ing: Ingredient) => {
     let scaledValue = 0
-    let textPart = ''
+    let value = 0
 
-    if (match) {
-      const numberPart = match[1]
-      textPart = match[2]
-
-      let value = 0
-      if (numberPart.includes('/')) {
-        const [num, den] = numberPart.split('/').map(Number)
-        value = num / den
+    // Improved parsing for "1 1/2" or "1/2" or "1.5"
+    try {
+      if (ing.quantity.includes('/')) {
+        // Handle fractions like "1 1/2" or "1/2"
+        const parts = ing.quantity.split(' ')
+        if (parts.length === 2) {
+           value = parseFloat(parts[0]) + (fraction(parts[1]) as number)
+        } else {
+           value = fraction(ing.quantity) as number
+        }
       } else {
-        value = parseFloat(numberPart)
+        value = parseFloat(ing.quantity)
       }
-
-      scaledValue = (value * (servings / baseServings))
+    } catch (e) {
+      value = parseFloat(ing.quantity) || 0
     }
 
-    // 2. Convert Unit (if applicable)
+    if (isNaN(value)) value = 0
+    scaledValue = (value * (servings / baseServings))
+
+    // Unit Conversion
     let displayValue = scaledValue
     let displayUnit = ing.unit
 
     if (ing.unit && scaledValue > 0) {
       try {
-        // Check if unit is convertible
-        // convert-units throws if unit is unknown
-        const currentUnit = ing.unit as any
-        
-        // Define target unit based on system and type
-        // This is a simplified heuristic. Ideally, we map specific units to their counterparts.
-        // e.g. g -> oz, kg -> lb, ml -> fl-oz, l -> gal
+        const currentUnit = ing.unit.toLowerCase()
         let targetUnit = currentUnit
 
         if (system === 'imperial') {
-           if (currentUnit === 'g') targetUnit = 'oz'
+           if (currentUnit === 'g' || currentUnit === 'gram') targetUnit = 'oz'
            if (currentUnit === 'kg') targetUnit = 'lb'
            if (currentUnit === 'ml') targetUnit = 'fl-oz'
-           if (currentUnit === 'l') targetUnit = 'gal'
+           if (currentUnit === 'l' || currentUnit === 'liter') targetUnit = 'gal'
         } else {
-           if (currentUnit === 'oz') targetUnit = 'g'
-           if (currentUnit === 'lb') targetUnit = 'kg'
+           if (currentUnit === 'oz' || currentUnit === 'ounce') targetUnit = 'g'
+           if (currentUnit === 'lb' || currentUnit === 'pound') targetUnit = 'kg'
            if (currentUnit === 'fl-oz') targetUnit = 'ml'
-           if (currentUnit === 'gal') targetUnit = 'l'
+           if (currentUnit === 'gal' || currentUnit === 'gallon') targetUnit = 'l'
         }
 
         if (targetUnit !== currentUnit) {
-          const result = convert(scaledValue).from(currentUnit).to(targetUnit)
+          // Map common cooking unit names to convert-units standard
+          const unitMap: Record<string, string> = {
+            'fl-oz': 'fl-oz',
+            'ounce': 'oz',
+            'pound': 'lb',
+            'gram': 'g',
+            'liter': 'l',
+            'gallon': 'gal'
+          }
+          const fromU = unitMap[currentUnit] || currentUnit
+          const toU = unitMap[targetUnit] || targetUnit
+
+          const result = convert(scaledValue).from(fromU as any).to(toU as any)
           displayValue = result
           displayUnit = targetUnit
         }
       } catch (e) {
-        // Unit not supported by library or custom unit (e.g. 'piece'), ignore conversion
+        // Conversion failed, keep original
       }
     }
 
-    // Format
-    const formattedValue = displayValue > 0 
-      ? parseFloat(displayValue.toFixed(2)).toString() 
-      : ing.quantity // Fallback if no number found originally
-
-    return { 
-      quantity: formattedValue, 
-      unit: displayUnit !== 'piece' && displayUnit !== 'universal' ? displayUnit : '', 
-      originalText: textPart 
+    return {
+      quantity: displayValue > 0 ? formatQuantity(displayValue) : ing.quantity,
+      unit: displayUnit !== 'piece' && displayUnit !== 'universal' ? displayUnit : '',
     }
   }
 
@@ -99,13 +126,15 @@ export function RecipeIngredients({ initialIngredients, baseServings }: RecipeIn
         
         <div className="flex gap-3">
           {/* Unit Toggle */}
-          <button
-            onClick={toggleSystem}
-            className="flex items-center gap-2 bg-stone-100 px-3 py-1.5 rounded-full text-stone-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors text-sm font-medium"
-          >
-            <Scale size={16} />
-            {system === 'metric' ? 'Metric' : 'Imperial'}
-          </button>
+          <div className="w-28"> {/* Fixed width container to prevent layout jump */}
+            <button
+              onClick={toggleSystem}
+              className="w-full flex items-center justify-center gap-2 bg-stone-100 px-3 py-1.5 rounded-full text-stone-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors text-sm font-medium"
+            >
+              <Scale size={16} />
+              {system === 'metric' ? 'Metric' : 'Imperial'}
+            </button>
+          </div>
 
           {/* Servings Scaler */}
           <div className="flex items-center gap-2 bg-stone-100 px-3 py-1.5 rounded-full">
@@ -124,7 +153,7 @@ export function RecipeIngredients({ initialIngredients, baseServings }: RecipeIn
 
       <ul className="space-y-3">
         {initialIngredients.map((ing, i) => {
-          const { quantity, unit, originalText } = processIngredient(ing)
+          const { quantity, unit } = processIngredient(ing)
           return (
             <li key={i} className="flex items-start gap-3 p-3 bg-stone-50 rounded-lg text-stone-700">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2 shrink-0" />

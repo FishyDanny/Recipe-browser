@@ -18,11 +18,11 @@ This document aggregates all user stories, backlog items, and competitive analys
   - [x] Add "Download Image" functionality for printing menus.
   - [x] **AC**: QR Code scans successfully to the correct mobile URL.
 
-- [ ] **[RB-03] Recipe FAQs**
-  - [ ] Update Prisma Schema: Add `faqs` field (JSON type) to `Recipe`.
-  - [ ] Update Recipe Form: Add dynamic input list for Question/Answer pairs.
-  - [ ] Update Recipe View: Render FAQs in a collapsible accordion component.
-  - [ ] **AC**: Authors can add multiple Q&As; Readers can toggle visibility.
+- [x] **[RB-03] Recipe FAQs**
+  - [x] Update Prisma Schema: Add `faqs` field (JSON type) to `Recipe`.
+  - [x] Update Recipe Form: Add dynamic input list for Question/Answer pairs.
+  - [x] Update Recipe View: Render FAQs in a collapsible accordion component.
+  - [x] **AC**: Authors can add multiple Q&As; Readers can toggle visibility.
 
 - [ ] **[RB-04] Ingredient Scaling**
   - [ ] Parse ingredient strings to separate Quantity, Unit, and Name.
