@@ -1,19 +1,19 @@
-import prisma from '@/lib/prisma'
-import { notFound } from 'next/navigation'
-import Link from 'next/link'
-import { Clock, ChefHat, User, ArrowDown } from 'lucide-react'
-import { getSession } from '@/lib/auth-utils'
-import { RecipeInteractions } from '@/components/RecipeInteractions'
-import { CommentsSection } from '@/components/CommentsSection'
-import { RecipeOwnerActions } from '@/components/RecipeOwnerActions'
-import { FAQViewer } from '@/components/FAQViewer'
-import { RecipeIngredients } from '@/components/RecipeIngredients'
-import { CookMode } from '@/components/CookMode'
-import parse from 'html-react-parser'
-import DOMPurify from 'isomorphic-dompurify'
+import prisma from '@/lib/prisma';
+import { notFound } from 'next/navigation';
+import Link from 'next/link';
+import { Clock, ChefHat, User, ArrowDown } from 'lucide-react';
+import { getSession } from '@/lib/auth-utils';
+import { RecipeInteractions } from '@/components/RecipeInteractions';
+import { CommentsSection } from '@/components/CommentsSection';
+import { RecipeOwnerActions } from '@/components/RecipeOwnerActions';
+import { FAQViewer } from '@/components/FAQViewer';
+import { RecipeIngredients } from '@/components/RecipeIngredients';
+import { CookMode } from '@/components/CookMode';
+import parse from 'html-react-parser';
+import DOMPurify from 'isomorphic-dompurify';
 
 interface PageProps {
-  params: Promise<{ id: string }>
+  params: Promise<{ id: string }>;
 }
 
 async function getRecipe(id: string) {
@@ -24,61 +24,74 @@ async function getRecipe(id: string) {
       tags: true,
       comments: {
         include: {
-          author: { 
-            select: { 
-              name: true, 
+          author: {
+            select: {
+              name: true,
               image: true,
               ratings: {
                 where: { recipeId: id },
-                select: { value: true }
-              }
-            } 
-          }
+                select: { value: true },
+              },
+            },
+          },
         },
-        orderBy: { createdAt: 'desc' }
+        orderBy: { createdAt: 'desc' },
       },
       _count: { select: { likes: true, favorites: true } },
     },
-  })
-  if (!recipe) return null
-  return recipe
+  });
+  if (!recipe) return null;
+  return recipe;
 }
 
 async function getUserInteractions(recipeId: string, userId?: string) {
-  if (!userId) return { liked: false, favorited: false, userRating: null }
-  
-  const [like, favorite, rating] = await Promise.all([
-    prisma.like.findUnique({ where: { userId_recipeId: { userId, recipeId } } }),
-    prisma.favorite.findUnique({ where: { userId_recipeId: { userId, recipeId } } }),
-    prisma.rating.findUnique({ where: { userId_recipeId: { userId, recipeId } } })
-  ])
+  if (!userId) return { liked: false, favorited: false, userRating: null };
 
-  return { liked: !!like, favorited: !!favorite, userRating: rating?.value ?? null }
+  const [like, favorite, rating] = await Promise.all([
+    prisma.like.findUnique({
+      where: { userId_recipeId: { userId, recipeId } },
+    }),
+    prisma.favorite.findUnique({
+      where: { userId_recipeId: { userId, recipeId } },
+    }),
+    prisma.rating.findUnique({
+      where: { userId_recipeId: { userId, recipeId } },
+    }),
+  ]);
+
+  return {
+    liked: !!like,
+    favorited: !!favorite,
+    userRating: rating?.value ?? null,
+  };
 }
 
 export default async function RecipeDetailPage({ params }: PageProps) {
-  const { id } = await params
-  const session = await getSession()
-  const recipe = await getRecipe(id)
+  const { id } = await params;
+  const session = await getSession();
+  const recipe = await getRecipe(id);
 
-  if (!recipe) notFound()
+  if (!recipe) notFound();
 
-  const { liked, favorited, userRating } = await getUserInteractions(id, session?.user?.id)
+  const { liked, favorited, userRating } = await getUserInteractions(
+    id,
+    session?.user?.id
+  );
 
-  const ingredients = JSON.parse(recipe.ingredients as string)
-  const instructions = JSON.parse(recipe.instructions as string)
-  const faqs = recipe.faqs ? JSON.parse(recipe.faqs as string) : []
+  const ingredients = JSON.parse(recipe.ingredients as string);
+  const instructions = JSON.parse(recipe.instructions as string);
+  const faqs = recipe.faqs ? JSON.parse(recipe.faqs as string) : [];
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl pb-24">
       <div className="bg-white rounded-3xl overflow-hidden shadow-sm border border-stone-100">
         <div className="h-64 md:h-80 bg-stone-200 relative">
           {recipe.photos ? (
-             <img 
-               src={JSON.parse(recipe.photos)[0]} 
-               alt={recipe.title}
-               className="w-full h-full object-cover"
-             />
+            <img
+              src={JSON.parse(recipe.photos)[0]}
+              alt={recipe.title}
+              className="w-full h-full object-cover"
+            />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center text-stone-400">
               [Recipe Image]
@@ -89,38 +102,60 @@ export default async function RecipeDetailPage({ params }: PageProps) {
         <div className="p-8">
           <div className="flex flex-wrap gap-2 mb-4">
             {recipe.tags.map((tag) => (
-              <span key={tag.id} className="px-3 py-1 bg-emerald-50 text-emerald-700 rounded-full text-xs font-medium">
+              <span
+                key={tag.id}
+                className="px-3 py-1 bg-emerald-50 text-emerald-700 rounded-full text-xs font-medium"
+              >
                 #{tag.name}
               </span>
             ))}
           </div>
 
           <div className="flex justify-between items-start mb-4">
-             <h1 className="text-4xl font-bold text-stone-900 flex-1">{recipe.title}</h1>
-             <div className="flex items-center gap-3">
-               {session?.user?.image && (
-                 <Link href="/profile" className="w-10 h-10 rounded-full overflow-hidden border-2 border-white shadow-sm hover:scale-105 transition-transform" title="Your Profile">
-                   <img src={session.user.image} alt="Me" className="w-full h-full object-cover" />
-                 </Link>
-               )}
-               <RecipeOwnerActions 
-                 recipeId={recipe.id} 
-                 isOwner={session?.user?.id === recipe.authorId}
-                 initialImportCode={recipe.importCode} 
-               />
-             </div>
+            <h1 className="text-4xl font-bold text-stone-900 flex-1">
+              {recipe.title}
+            </h1>
+            <div className="flex items-center gap-3">
+              {session?.user?.image && (
+                <Link
+                  href="/profile"
+                  className="w-10 h-10 rounded-full overflow-hidden border-2 border-white shadow-sm hover:scale-105 transition-transform"
+                  title="Your Profile"
+                >
+                  <img
+                    src={session.user.image}
+                    alt="Me"
+                    className="w-full h-full object-cover"
+                  />
+                </Link>
+              )}
+              <RecipeOwnerActions
+                recipeId={recipe.id}
+                isOwner={session?.user?.id === recipe.authorId}
+                initialImportCode={recipe.importCode}
+              />
+            </div>
           </div>
-        
+
           <div className="flex items-center gap-6 text-stone-500 mb-8 pb-8 border-b border-stone-100 flex-wrap">
-            <Link href={`/user/${recipe.author.id}`} className="flex items-center gap-2 hover:text-emerald-600 transition-colors">
+            <Link
+              href={`/user/${recipe.author.id}`}
+              className="flex items-center gap-2 hover:text-emerald-600 transition-colors"
+            >
               {recipe.author.image ? (
-                <img src={recipe.author.image} alt={recipe.author.name || ''} className="w-6 h-6 rounded-full object-cover" />
+                <img
+                  src={recipe.author.image}
+                  alt={recipe.author.name || ''}
+                  className="w-6 h-6 rounded-full object-cover"
+                />
               ) : (
                 <div className="w-6 h-6 bg-stone-200 rounded-full flex items-center justify-center">
                   <User size={14} />
                 </div>
               )}
-              <span className="font-medium text-stone-800">{recipe.author.name || 'Anonymous'}</span>
+              <span className="font-medium text-stone-800">
+                {recipe.author.name || 'Anonymous'}
+              </span>
             </Link>
             {recipe.prepTime && (
               <div className="flex items-center gap-2">
@@ -137,31 +172,38 @@ export default async function RecipeDetailPage({ params }: PageProps) {
           </div>
 
           <div className="flex flex-col md:flex-row gap-8 mb-8">
-             <div className="flex-1">
-               <RecipeInteractions 
-                 recipeId={recipe.id}
-                 initialLikes={recipe._count.likes}
-                 initialFavorites={recipe._count.favorites}
-                 isLiked={liked}
-                 isFavorited={favorited}
-                 isAuthenticated={!!session}
-               />
-             </div>
-             <div className="flex gap-2">
-               <CookMode recipe={{ 
-                 title: recipe.title, 
-                 ingredients: ingredients, 
-                 instructions: instructions 
-               }} />
-               <a href="#recipe-content" className="self-center px-4 py-3 bg-stone-100 text-stone-600 rounded-xl text-sm font-medium flex items-center gap-2 hover:bg-stone-200 transition-colors h-full">
-                 <ArrowDown size={16} /> Skip to Recipe
-               </a>
-             </div>
+            <div className="flex-1">
+              <RecipeInteractions
+                recipeId={recipe.id}
+                initialLikes={recipe._count.likes}
+                initialFavorites={recipe._count.favorites}
+                isLiked={liked}
+                isFavorited={favorited}
+                isAuthenticated={!!session}
+              />
+            </div>
+            <div className="flex gap-2">
+              <CookMode
+                recipe={{
+                  title: recipe.title,
+                  ingredients: ingredients,
+                  instructions: instructions,
+                }}
+              />
+              <a
+                href="#recipe-content"
+                className="self-center px-4 py-3 bg-stone-100 text-stone-600 rounded-xl text-sm font-medium flex items-center gap-2 hover:bg-stone-200 transition-colors h-full"
+              >
+                <ArrowDown size={16} /> Skip to Recipe
+              </a>
+            </div>
           </div>
 
           {recipe.story && (
             <div className="mb-12 prose prose-stone max-w-none">
-              <h2 className="text-2xl font-bold text-stone-800 mb-4">The Story</h2>
+              <h2 className="text-2xl font-bold text-stone-800 mb-4">
+                The Story
+              </h2>
               <div className="text-stone-600 leading-relaxed space-y-4">
                 {parse(DOMPurify.sanitize(recipe.story))}
               </div>
@@ -170,28 +212,41 @@ export default async function RecipeDetailPage({ params }: PageProps) {
 
           <FAQViewer faqs={faqs} />
 
-          <div id="recipe-content" className="grid md:grid-cols-[1fr_2fr] gap-12 mt-12 pt-12 border-t border-stone-100 scroll-mt-24">
-            <RecipeIngredients 
-              initialIngredients={ingredients} 
-              baseServings={recipe.servings || 4} 
+          <div
+            id="recipe-content"
+            className="grid md:grid-cols-[1fr_2fr] gap-12 mt-12 pt-12 border-t border-stone-100 scroll-mt-24"
+          >
+            <RecipeIngredients
+              initialIngredients={ingredients}
+              baseServings={recipe.servings || 4}
             />
 
             <div>
-              <h3 className="text-xl font-bold text-stone-800 mb-4">Instructions</h3>
+              <h3 className="text-xl font-bold text-stone-800 mb-4">
+                Instructions
+              </h3>
+              <p className="text-sm text-stone-400 italic mb-4">
+                * Instructions are written for the original recipe size (
+                {recipe.servings} servings). Please use your best judgment if
+                you have scaled the ingredients significantly.
+              </p>
               <ol className="space-y-6">
-                {Array.isArray(instructions) && instructions.map((step: string, i: number) => (
-                  <li key={i} className="flex gap-4">
-                    <span className="flex items-center justify-center w-8 h-8 rounded-full bg-stone-100 text-stone-600 font-bold text-sm shrink-0">
-                      {i + 1}
-                    </span>
-                    <p className="text-stone-600 leading-relaxed mt-1">{step}</p>
-                  </li>
-                ))}
+                {Array.isArray(instructions) &&
+                  instructions.map((step: string, i: number) => (
+                    <li key={i} className="flex gap-4">
+                      <span className="flex items-center justify-center w-8 h-8 rounded-full bg-stone-100 text-stone-600 font-bold text-sm shrink-0">
+                        {i + 1}
+                      </span>
+                      <p className="text-stone-600 leading-relaxed mt-1">
+                        {step}
+                      </p>
+                    </li>
+                  ))}
               </ol>
             </div>
           </div>
 
-          <CommentsSection 
+          <CommentsSection
             recipeId={recipe.id}
             initialComments={recipe.comments}
             isAuthenticated={!!session}
@@ -201,5 +256,5 @@ export default async function RecipeDetailPage({ params }: PageProps) {
         </div>
       </div>
     </div>
-  )
+  );
 }

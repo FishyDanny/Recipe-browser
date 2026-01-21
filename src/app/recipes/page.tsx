@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
-import { Plus, User, Globe } from 'lucide-react';
+import { Plus, User, Globe, Sparkles } from 'lucide-react';
 import { RecipeCard } from '@/components/RecipeCard';
 import { getSession } from '@/lib/auth-utils';
 
@@ -69,6 +69,15 @@ export default async function RecipesPage({ searchParams }: PageProps) {
         </h1>
 
         <div className="flex items-center gap-2">
+          <a
+            href="/api/recipes/random"
+            className="flex items-center gap-2 px-4 py-2 rounded-full bg-purple-100 text-purple-700 hover:bg-purple-200 transition-colors font-medium text-sm"
+            title="Surprise Me!"
+          >
+            <Sparkles size={16} />
+            <span className="hidden sm:inline">Surprise Me</span>
+          </a>
+
           {/* Toggle Filter */}
           {session && (
             <div className="bg-stone-100 p-1 rounded-full flex">
