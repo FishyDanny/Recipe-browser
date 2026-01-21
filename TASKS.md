@@ -6,17 +6,17 @@ This document aggregates all user stories, backlog items, and competitive analys
 
 ### Core Recipe Experience
 
-- [ ] **[RB-01] Import via Short Code**
-  - [ ] Implement alphanumeric code generation (NanoID, 8 chars) on recipe creation.
-  - [ ] Create API endpoint `GET /api/import/{code}` to resolve ID.
-  - [ ] Create UI input for 8-char code in Navbar or Home.
-  - [ ] **AC**: User enters code -> Redirects to correct recipe page.
+- [x] **[RB-01] Import via Short Code**
+  - [x] Implement alphanumeric code generation (NanoID, 8 chars) on recipe creation.
+  - [x] Create API endpoint `GET /api/import/{code}` to resolve ID.
+  - [x] Create UI input for 8-char code in Navbar or Home.
+  - [x] **AC**: User enters code -> Redirects to correct recipe page.
 
-- [ ] **[RB-02] QR Code Sharing**
-  - [ ] Add "Share" button to Recipe Detail page.
-  - [ ] Implement `html5-qrcode` or `qrcode.react` to render code dynamically.
-  - [ ] Add "Download Image" functionality for printing menus.
-  - [ ] **AC**: QR Code scans successfully to the correct mobile URL.
+- [x] **[RB-02] QR Code Sharing**
+  - [x] Add "Share" button to Recipe Detail page.
+  - [x] Implement `html5-qrcode` or `qrcode.react` to render code dynamically.
+  - [x] Add "Download Image" functionality for printing menus.
+  - [x] **AC**: QR Code scans successfully to the correct mobile URL.
 
 - [ ] **[RB-03] Recipe FAQs**
   - [ ] Update Prisma Schema: Add `faqs` field (JSON type) to `Recipe`.
