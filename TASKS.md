@@ -30,10 +30,10 @@ This document aggregates all user stories, backlog items, and competitive analys
   - [x] Implement frontend logic to multiply quantities dynamically.
   - [x] **AC**: Changing servings from 4 to 8 doubles all numeric quantities immediately.
 
-- [ ] **[RB-05] "Surprise Me" Randomizer**
-  - [ ] Create API endpoint `GET /api/recipes/random`.
-  - [ ] Add "Surprise Me" button to global navigation or 404 page.
-  - [ ] **AC**: Clicking button redirects user to a valid, random recipe ID.
+- [x] **[RB-05] "Surprise Me" Randomizer**
+  - [x] Create API endpoint `GET /api/recipes/random`.
+  - [x] Add "Surprise Me" button to global navigation or 404 page.
+  - [x] **AC**: Clicking button redirects user to a valid, random recipe ID.
 
 ### Advanced Cook Mode
 
@@ -75,6 +75,12 @@ This document aggregates all user stories, backlog items, and competitive analys
   - [ ] Add "Remix" button to existing recipes.
   - [ ] Create "Fork" logic: specific recipe duplicates data to new owner, maintains `parentRecipeId` reference.
   - [ ] **AC**: User B can edit a copy of User A's recipe; User A sees "Remixed by User B".
+
+- [ ] **[RB-14] Enhanced Discovery & Sorting**
+  - [ ] **Homepage**: "Community Favourites" -> Top 5 by weekly likes (falling back to total).
+  - [ ] **Explore**: Add "Popular" filter with dropdown (Day, Week, Month, All Time).
+  - [ ] **Explore**: "Saved" tab -> Sort by saved date desc.
+  - [ ] **AC**: Homepage shows trending content; Explore page allows granular filtering.
 
 ---
 
