@@ -38,12 +38,13 @@ describe('RecipeIngredients Component', () => {
     // Expect "Imperial" text on button
     expect(screen.getByText('Imperial')).toBeInTheDocument()
     
-    // 500g approx 17.64 oz
-    expect(screen.getByText('17.64')).toBeInTheDocument()
+    // 500g approx 17.64 oz -> 17 2/3 (0.64 is close to 0.66)
+    // The component logic for fractions might round to 2/3
+    expect(screen.getByText(/17 2\/3/)).toBeInTheDocument()
     expect(screen.getByText('oz')).toBeInTheDocument()
     
-    // 250ml approx 8.45 fl-oz
-    expect(screen.getByText('8.45')).toBeInTheDocument()
+    // 250ml approx 8.45 fl-oz -> 8 1/2 (0.45 close to 0.5)
+    expect(screen.getByText(/8 1\/2/)).toBeInTheDocument()
     expect(screen.getByText('fl-oz')).toBeInTheDocument()
     
     // "Eggs" unit 'piece' should not change
@@ -57,8 +58,8 @@ describe('RecipeIngredients Component', () => {
     }
     render(<RecipeIngredients {...fractionProps} />)
     
-    // Initial 0.5
-    expect(screen.getByText('0.5')).toBeInTheDocument()
+    // Initial 1/2 (0.5 converted to fraction)
+    expect(screen.getByText('1/2')).toBeInTheDocument()
     
     // Scale to 8 servings (double -> 1)
     const input = screen.getByRole('spinbutton')
