@@ -122,6 +122,7 @@ export default function CreateRecipePage() {
           ...formData,
           ingredients, // Now sends [{name, quantity, unit}]
           instructions,
+          faqs,
           // We could send the preferred system if needed, but it's implicit in the units used
         }),
       });
@@ -239,6 +240,7 @@ export default function CreateRecipePage() {
               </label>
               <input
                 type="number"
+      
                 className="w-full px-4 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500"
                 value={formData.servings}
                 onChange={(e) =>
@@ -447,7 +449,8 @@ export default function CreateRecipePage() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="px-6 py-2 text-stone-600 hover:bg-stone-100 rounded-lg transition-colors btn-bounce"
+            className="px-6 py-2 text-stone-600 hover:bg-stone-100 rounded-lg transition-colors b
+tn-bounce"
           >
             Cancel
           </button>

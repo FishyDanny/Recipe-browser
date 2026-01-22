@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Users, Scale } from 'lucide-react'
 import convert from 'convert-units'
-import { fraction } from 'mathjs'
+import * as math from 'mathjs'
 
 interface Ingredient {
   name: string
@@ -56,9 +56,9 @@ export function RecipeIngredients({ initialIngredients, baseServings, onServings
         // Handle fractions like "1 1/2" or "1/2"
         const parts = ing.quantity.split(' ')
         if (parts.length === 2) {
-           value = parseFloat(parts[0]) + (fraction(parts[1]) as number)
+           value = parseFloat(parts[0]) + math.number(math.fraction(parts[1]))
         } else {
-           value = fraction(ing.quantity) as number
+           value = math.number(math.fraction(ing.quantity))
         }
       } else {
         value = parseFloat(ing.quantity)
