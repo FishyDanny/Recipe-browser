@@ -59,9 +59,11 @@ function CookModeModal({
     const saved = localStorage.getItem(`cook-progress-${recipe.title}`);
     if (saved) {
       const { ingredients, steps } = JSON.parse(saved);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       setCheckedIngredients(new Set(ingredients));
       setCheckedSteps(new Set(steps));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recipe.title]);
 
   const saveProgress = (ingredients: Set<number>, steps: Set<number>) => {

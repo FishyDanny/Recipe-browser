@@ -89,7 +89,6 @@ export default async function ProfilePage({
       <ProfileHeader
         user={{
           ...userData,
-          // @ts-expect-error - XP might not be in the initial schema
           xp: userData.xp, // Pass XP
           _count: {
             recipes: userData._count.recipes,
