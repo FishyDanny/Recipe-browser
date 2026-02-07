@@ -1,40 +1,42 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import { QrCode, Hash, ArrowRight, Loader2 } from 'lucide-react'
-import { QRScanner } from '@/components/QRScanner'
-import { useRouter } from 'next/navigation'
+import { useState } from 'react';
+import { QrCode, Hash, ArrowRight, Loader2 } from 'lucide-react';
+import { QRScanner } from '@/components/QRScanner';
+import { useRouter } from 'next/navigation';
 
 export default function ImportPage() {
-  const router = useRouter()
-  const [code, setCode] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [showScanner, setShowScanner] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const router = useRouter();
+  const [code, setCode] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleImport = async (importCode: string) => {
-    setLoading(true)
-    setError(null)
+    setLoading(true);
+    setError(null);
     try {
-      const res = await fetch(`/api/import/${importCode}`)
+      const res = await fetch(`/api/import/${importCode}`);
       if (!res.ok) {
-        throw new Error(res.status === 404 ? 'Recipe not found' : 'Failed to import')
+        throw new Error(
+          res.status === 404 ? 'Recipe not found' : 'Failed to import'
+        );
       }
-      const data = await res.json()
-      router.push(`/recipes/${data.id}`)
-    } catch (err: any) {
-      setError(err.message)
-      setLoading(false)
+      const data = await res.json();
+      router.push(`/recipes/${data.id}`);
+    } catch (err: unknown) {
+      setError((err as Error).message);
+      setLoading(false);
     }
-  }
+  };
 
   const onScanSuccess = (decodedText: string) => {
-    setShowScanner(false)
+    setShowScanner(false);
     // Handle cases where the QR might be a URL or just the code
-    const parts = decodedText.split('/')
-    const code = parts[parts.length - 1]
-    handleImport(code)
-  }
+    const parts = decodedText.split('/');
+    const code = parts[parts.length - 1];
+    handleImport(code);
+  };
 
   return (
     <div className="container mx-auto px-4 py-12 max-w-xl">
@@ -42,8 +44,12 @@ export default function ImportPage() {
         <div className="inline-flex p-4 bg-emerald-100 text-emerald-700 rounded-3xl mb-6">
           <QrCode size={40} />
         </div>
-        <h1 className="text-4xl font-bold text-stone-900 mb-4">Import Recipe</h1>
-        <p className="text-stone-500">Scan a QR code or enter a recipe code to add it to your collection.</p>
+        <h1 className="text-4xl font-bold text-stone-900 mb-4">
+          Import Recipe
+        </h1>
+        <p className="text-stone-500">
+          Scan a QR code or enter a recipe code to add it to your collection.
+        </p>
       </div>
 
       <div className="space-y-6">
@@ -53,10 +59,18 @@ export default function ImportPage() {
             <div className="p-2 bg-stone-100 rounded-lg text-stone-600">
               <Hash size={20} />
             </div>
-            <h2 className="text-xl font-bold text-stone-800">Alphanumeric Code</h2>
+            <h2 className="text-xl font-bold text-stone-800">
+              Alphanumeric Code
+            </h2>
           </div>
-          
-          <form onSubmit={(e) => { e.preventDefault(); handleImport(code); }} className="flex gap-2">
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleImport(code);
+            }}
+            className="flex gap-2"
+          >
             <input
               type="text"
               placeholder="e.g. A1B2C3D4"
@@ -70,10 +84,18 @@ export default function ImportPage() {
               disabled={loading || !code}
               className="bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-200 text-white p-3 rounded-2xl transition-all"
             >
-              {loading ? <Loader2 className="animate-spin" size={24} /> : <ArrowRight size={24} />}
+              {loading ? (
+                <Loader2 className="animate-spin" size={24} />
+              ) : (
+                <ArrowRight size={24} />
+              )}
             </button>
           </form>
-          {error && <p className="mt-3 text-red-500 text-sm text-center font-medium">{error}</p>}
+          {error && (
+            <p className="mt-3 text-red-500 text-sm text-center font-medium">
+              {error}
+            </p>
+          )}
         </div>
 
         {/* QR Scanner Trigger */}
@@ -87,11 +109,18 @@ export default function ImportPage() {
                 <QrCode size={20} />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-stone-800">Scan QR Code</h2>
-                <p className="text-sm text-stone-400">Use your camera or upload a photo</p>
+                <h2 className="text-xl font-bold text-stone-800">
+                  Scan QR Code
+                </h2>
+                <p className="text-sm text-stone-400">
+                  Use your camera or upload a photo
+                </p>
               </div>
             </div>
-            <ArrowRight size={20} className="text-stone-300 group-hover:text-emerald-600 transition-colors" />
+            <ArrowRight
+              size={20}
+              className="text-stone-300 group-hover:text-emerald-600 transition-colors"
+            />
           </div>
         </button>
       </div>
@@ -104,8 +133,10 @@ export default function ImportPage() {
       )}
 
       <div className="mt-12 text-center">
-        <p className="text-xs text-stone-400 uppercase tracking-widest font-bold">Safe & Secure Sharing</p>
+        <p className="text-xs text-stone-400 uppercase tracking-widest font-bold">
+          Safe & Secure Sharing
+        </p>
       </div>
     </div>
-  )
+  );
 }

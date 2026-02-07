@@ -1,14 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2, LogIn } from 'lucide-react';
 import { Suspense } from 'react';
 import { signIn } from '@/lib/auth-client';
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,12 +17,7 @@ function LoginForm() {
     password: '',
   });
 
-  const [registered, setRegistered] = useState(false);
-  useEffect(() => {
-    if (searchParams.get('registered')) {
-      setRegistered(true);
-    }
-  }, [searchParams]);
+  const registered = !!searchParams.get('registered');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,7 +106,7 @@ function LoginForm() {
       </form>
 
       <div className="mt-6 text-center text-sm text-stone-500">
-        Don't have an account?{' '}
+        Don&apos;t have an account?{' '}
         <Link
           href="/register"
           className="text-emerald-600 font-semibold hover:underline"
