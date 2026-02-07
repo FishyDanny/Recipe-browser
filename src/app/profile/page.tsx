@@ -1,7 +1,8 @@
+import Link from 'next/link';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth-utils';
 import { redirect } from 'next/navigation';
-import { RecipeCard } from '@/components/RecipeCard';
+import { RecipeCard, RecipeWithDetails } from '@/components/RecipeCard';
 import { ProfileHeader } from '@/components/ProfileHeader';
 import { SignOutButton } from '@/components/SignOutButton';
 
@@ -88,6 +89,7 @@ export default async function ProfilePage({
       <ProfileHeader
         user={{
           ...userData,
+          // @ts-expect-error - XP might not be in the initial schema
           xp: userData.xp, // Pass XP
           _count: {
             recipes: userData._count.recipes,
@@ -100,7 +102,7 @@ export default async function ProfilePage({
 
       {/* Tabs */}
       <div className="flex gap-8 border-b border-stone-200 mb-8">
-        <a
+        <Link
           href="/profile?tab=recipes"
           className={`pb-4 px-2 font-bold text-lg transition-colors border-b-2 ${
             activeTab === 'recipes'
@@ -109,8 +111,8 @@ export default async function ProfilePage({
           }`}
         >
           Created Recipes
-        </a>
-        <a
+        </Link>
+        <Link
           href="/profile?tab=saved"
           className={`pb-4 px-2 font-bold text-lg transition-colors border-b-2 ${
             activeTab === 'saved'
@@ -119,13 +121,13 @@ export default async function ProfilePage({
           }`}
         >
           Saved Collection
-        </a>
+        </Link>
       </div>
 
       <div className="recipe-grid">
         {displayRecipes.map((recipe) => (
           <div key={recipe.id} className="h-full">
-            <RecipeCard recipe={recipe as any} />
+            <RecipeCard recipe={recipe as RecipeWithDetails} />
           </div>
         ))}
       </div>

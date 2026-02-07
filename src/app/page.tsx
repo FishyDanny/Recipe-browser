@@ -1,6 +1,7 @@
+import React from 'react';
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
-import { RecipeCard } from '@/components/RecipeCard';
+import { RecipeCard, RecipeWithDetails } from '@/components/RecipeCard';
 import {
   ArrowRight,
   Flame,
@@ -126,10 +127,10 @@ export default async function HomePage() {
     getTrendingRecipes(),
   ]);
 
-  let savedRecipes: Awaited<ReturnType<typeof getSavedRecipes>> = [];
-  if (isAuthenticated && session?.user?.id) {
-    savedRecipes = await getSavedRecipes(session.user.id);
-  }
+  const savedRecipes =
+    isAuthenticated && session?.user?.id
+      ? await getSavedRecipes(session.user.id)
+      : [];
 
   const showTrending = trending.length > 0;
 
@@ -218,7 +219,7 @@ export default async function HomePage() {
                 <div className="recipe-grid">
                   {savedRecipes.map((recipe) => (
                     <div key={recipe.id} className="h-full">
-                      <RecipeCard recipe={recipe as any} />
+                      <RecipeCard recipe={recipe as RecipeWithDetails} />
                     </div>
                   ))}
                 </div>
@@ -371,5 +372,3 @@ function PlusIcon() {
     </svg>
   );
 }
-
-import React from 'react';
