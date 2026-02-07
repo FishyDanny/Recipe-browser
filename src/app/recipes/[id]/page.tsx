@@ -145,6 +145,7 @@ export default async function RecipeDetailPage({ params }: PageProps) {
               )}
               <RecipeOwnerActions
                 recipeId={recipe.id}
+                recipeTitle={recipe.title}
                 isOwner={session?.user?.id === recipe.authorId}
                 initialImportCode={recipe.importCode}
               />

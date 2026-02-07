@@ -1,19 +1,19 @@
-import prisma from '@/lib/prisma'
-import { getSession } from '@/lib/auth-utils'
-import { redirect } from 'next/navigation'
-import { RecipeCard } from '@/components/RecipeCard'
-import { ProfileHeader } from '@/components/ProfileHeader'
-import { SignOutButton } from '@/components/SignOutButton'
+import prisma from '@/lib/prisma';
+import { getSession } from '@/lib/auth-utils';
+import { redirect } from 'next/navigation';
+import { RecipeCard } from '@/components/RecipeCard';
+import { ProfileHeader } from '@/components/ProfileHeader';
+import { SignOutButton } from '@/components/SignOutButton';
 
 async function getUserData(userId: string) {
   return await prisma.user.findUnique({
     where: { id: userId },
     include: {
       _count: {
-        select: { recipes: true, followedBy: true, following: true }
-      }
-    }
-  })
+        select: { recipes: true, followedBy: true, following: true },
+      },
+    },
+  });
 }
 
 async function getUserRecipes(userId: string) {
@@ -26,7 +26,7 @@ async function getUserRecipes(userId: string) {
       ratings: { select: { value: true } },
       _count: { select: { likes: true, favorites: true, comments: true } },
     },
-  })
+  });
 }
 
 async function getSavedRecipes(userId: string) {
@@ -39,76 +39,82 @@ async function getSavedRecipes(userId: string) {
           tags: true,
           ratings: { select: { value: true } },
           _count: { select: { likes: true, favorites: true, comments: true } },
-        }
-      }
-    }
-  })
-  return favorites.map(f => f.recipe)
+        },
+      },
+    },
+  });
+  return favorites.map((f) => f.recipe);
 }
 
 function calculateAverage(ratings: { value: number }[]) {
-  if (ratings.length === 0) return null
-  const sum = ratings.reduce((a, b) => a + b.value, 0)
-  return (sum / ratings.length).toFixed(1)
+  if (ratings.length === 0) return null;
+  const sum = ratings.reduce((a, b) => a + b.value, 0);
+  return (sum / ratings.length).toFixed(1);
 }
 
-export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const session = await getSession()
-  if (!session) redirect('/login')
+export default async function ProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const session = await getSession();
+  if (!session) redirect('/login');
 
-  const { tab } = await searchParams
-  const activeTab = tab === 'saved' ? 'saved' : 'recipes'
+  const { tab } = await searchParams;
+  const activeTab = tab === 'saved' ? 'saved' : 'recipes';
 
   const [userData, createdRecipes, savedRecipes] = await Promise.all([
     getUserData(session.user.id),
     getUserRecipes(session.user.id),
-    getSavedRecipes(session.user.id)
-  ])
+    getSavedRecipes(session.user.id),
+  ]);
 
-  if (!userData) redirect('/')
+  if (!userData) redirect('/');
 
-  const recipesToDisplay = activeTab === 'saved' ? savedRecipes : createdRecipes
+  const recipesToDisplay =
+    activeTab === 'saved' ? savedRecipes : createdRecipes;
 
-  const displayRecipes = recipesToDisplay.map(r => ({
+  const displayRecipes = recipesToDisplay.map((r) => ({
     ...r,
-    avgRating: calculateAverage(r.ratings)
-  }))
+    avgRating: calculateAverage(r.ratings),
+  }));
 
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="flex justify-end mb-4">
-         <SignOutButton />
+        <SignOutButton />
       </div>
-      
-      <ProfileHeader 
+
+      <ProfileHeader
         user={{
           ...userData,
+          xp: userData.xp, // Pass XP
           _count: {
             recipes: userData._count.recipes,
             followers: userData._count.followedBy,
-            following: userData._count.following
-          }
-        }} 
-        isCurrentUser={true} 
+            following: userData._count.following,
+          },
+        }}
+        isCurrentUser={true}
       />
 
       {/* Tabs */}
       <div className="flex gap-8 border-b border-stone-200 mb-8">
-        <a 
+        <a
           href="/profile?tab=recipes"
           className={`pb-4 px-2 font-bold text-lg transition-colors border-b-2 ${
-            activeTab === 'recipes' 
-              ? 'border-emerald-600 text-emerald-800' 
+            activeTab === 'recipes'
+              ? 'border-emerald-600 text-emerald-800'
               : 'border-transparent text-stone-400 hover:text-stone-600'
           }`}
         >
           Created Recipes
         </a>
-        <a 
+        <a
           href="/profile?tab=saved"
           className={`pb-4 px-2 font-bold text-lg transition-colors border-b-2 ${
-            activeTab === 'saved' 
-              ? 'border-emerald-600 text-emerald-800' 
+            activeTab === 'saved'
+              ? 'border-emerald-600 text-emerald-800'
               : 'border-transparent text-stone-400 hover:text-stone-600'
           }`}
         >
@@ -117,7 +123,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       </div>
 
       <div className="recipe-grid">
-        {displayRecipes.map(recipe => (
+        {displayRecipes.map((recipe) => (
           <div key={recipe.id} className="h-full">
             <RecipeCard recipe={recipe as any} />
           </div>
@@ -127,10 +133,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       {displayRecipes.length === 0 && (
         <div className="text-center py-20 bg-stone-50 rounded-3xl border border-stone-100">
           <p className="text-stone-500 text-lg">
-            {activeTab === 'saved' ? "You haven't saved any recipes yet." : "You haven't created any recipes yet."}
+            {activeTab === 'saved'
+              ? "You haven't saved any recipes yet."
+              : "You haven't created any recipes yet."}
           </p>
         </div>
       )}
     </div>
-  )
+  );
 }

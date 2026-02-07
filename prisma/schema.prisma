@@ -16,6 +16,8 @@ model User {
   password      String?
   bio           String?   // New: User biography
   isPublicSaved Boolean   @default(true) // New: Visibility of saved recipes
+  xp            Int       @default(0) // Gamification: Experience Points
+  achievements  String?   // Gamification: JSON stringified array of unlocked achievements
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   

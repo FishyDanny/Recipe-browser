@@ -297,10 +297,16 @@ function FeatureBox({
   desc: string;
 }) {
   return (
-    <div className="bg-emerald-950/20 backdrop-blur-md p-8 rounded-3xl border border-white/10 hover:bg-emerald-950/30 transition-colors">
-      <div className="text-emerald-300 mb-6 scale-125 origin-left">{icon}</div>
-      <h3 className="text-xl font-bold text-white mb-3">{title}</h3>
-      <p className="text-emerald-100/70 leading-relaxed">{desc}</p>
+    <div className="bg-emerald-950/40 backdrop-blur-md p-8 rounded-3xl border border-white/10 hover:bg-emerald-950/50 transition-colors shadow-lg">
+      <div className="text-emerald-300 mb-6 scale-125 origin-left drop-shadow-sm">
+        {icon}
+      </div>
+      <h3 className="text-xl font-bold text-white mb-3 drop-shadow-md">
+        {title}
+      </h3>
+      <p className="text-emerald-50/80 leading-relaxed font-medium drop-shadow-sm">
+        {desc}
+      </p>
     </div>
   );
 }
