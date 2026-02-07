@@ -19,10 +19,31 @@ export async function createRecipeAction(formData: unknown) {
   }
 
   try {
-    const recipe = await RecipeService.createRecipe(result.data, session.user.id);
+    const recipe = await RecipeService.createRecipe(
+      result.data,
+      session.user.id
+    );
     revalidatePath('/recipes');
     redirect(`/recipes/${recipe.id}`);
   } catch (error) {
     return { error: 'Failed to create recipe' };
+  }
+}
+
+export async function remixRecipeAction(originalId: string) {
+  const session = await getSession();
+  if (!session?.user) {
+    return { error: 'Unauthorized' };
+  }
+
+  try {
+    const newRecipe = await RecipeService.remixRecipe(
+      originalId,
+      session.user.id
+    );
+    revalidatePath('/recipes');
+    return { success: true, newRecipeId: newRecipe.id };
+  } catch (error) {
+    return { error: 'Failed to remix recipe' };
   }
 }

@@ -37,10 +37,10 @@ This document aggregates all user stories, backlog items, and competitive analys
 
 ### Advanced Cook Mode
 
-- [ ] **[RB-09] Cook Mode: Wake Lock**
-  - [ ] Implement [Screen Wake Lock API](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API).
-  - [ ] Add toggle switch "Keep Screen On" in Cook Mode view.
-  - [ ] **AC**: Phone screen does not dim while toggle is active.
+- [x] **[RB-09] Cook Mode: Wake Lock**
+  - [x] Implement [Screen Wake Lock API](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API).
+  - [x] Add toggle switch "Keep Screen On" in Cook Mode view.
+  - [x] **AC**: Phone screen does not dim while toggle is active.
 
 - [ ] **[New] Interactive Timers (Paprika Feature)**
   - [ ] Create regex utility to detect time strings (e.g., "20 mins", "1 hour") in instructions.

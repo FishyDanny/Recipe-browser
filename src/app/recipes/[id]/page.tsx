@@ -1,7 +1,14 @@
 import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { Clock, ChefHat, User, ArrowDown } from 'lucide-react';
+import {
+  Clock,
+  ChefHat,
+  User,
+  ArrowDown,
+  GitBranch,
+  ArrowRight,
+} from 'lucide-react';
 import { getSession } from '@/lib/auth-utils';
 import { RecipeInteractions } from '@/components/RecipeInteractions';
 import { CommentsSection } from '@/components/CommentsSection';
@@ -22,6 +29,13 @@ async function getRecipe(id: string) {
     include: {
       author: { select: { id: true, name: true, image: true } },
       tags: true,
+      parentRecipe: {
+        select: { id: true, title: true, author: { select: { name: true } } },
+      },
+      remixes: {
+        select: { id: true, title: true, author: { select: { name: true } } },
+        take: 5,
+      },
       comments: {
         include: {
           author: {
@@ -157,6 +171,69 @@ export default async function RecipeDetailPage({ params }: PageProps) {
                 {recipe.author.name || 'Anonymous'}
               </span>
             </Link>
+
+            {/* Lineage / History */}
+            {(recipe.parentRecipe ||
+              (recipe.remixes && recipe.remixes.length > 0)) && (
+              <div className="relative group z-10">
+                <button className="flex items-center gap-2 hover:text-purple-600 transition-colors">
+                  <GitBranch size={18} />
+                  <span>Recipe History</span>
+                </button>
+                <div className="absolute top-full left-0 mt-2 w-64 bg-white rounded-xl shadow-xl border border-stone-100 p-4 opacity-0 group-hover:opacity-100 transition-opacity invisible group-hover:visible">
+                  {recipe.parentRecipe && (
+                    <div className="mb-4">
+                      <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider mb-2">
+                        Remixed From
+                      </h4>
+                      <Link
+                        href={`/recipes/${recipe.parentRecipe.id}`}
+                        className="block group/link"
+                      >
+                        <div className="text-sm font-medium text-stone-800 group-hover/link:text-emerald-600 truncate">
+                          {recipe.parentRecipe.title}
+                        </div>
+                        <div className="text-xs text-stone-500">
+                          by {recipe.parentRecipe.author.name}
+                        </div>
+                      </Link>
+                    </div>
+                  )}
+                  {recipe.remixes && recipe.remixes.length > 0 && (
+                    <div>
+                      <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider mb-2">
+                        Remixes
+                      </h4>
+                      <div className="space-y-2">
+                        {recipe.remixes.map((remix) => (
+                          <Link
+                            key={remix.id}
+                            href={`/recipes/${remix.id}`}
+                            className="block group/link"
+                          >
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1 min-w-0">
+                                <div className="text-sm font-medium text-stone-800 group-hover/link:text-emerald-600 truncate">
+                                  {remix.title}
+                                </div>
+                                <div className="text-xs text-stone-500">
+                                  by {remix.author.name}
+                                </div>
+                              </div>
+                              <ArrowRight
+                                size={12}
+                                className="text-stone-300 group-hover/link:text-emerald-500"
+                              />
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             {recipe.prepTime && (
               <div className="flex items-center gap-2">
                 <Clock size={18} />
@@ -232,16 +309,38 @@ export default async function RecipeDetailPage({ params }: PageProps) {
               </p>
               <ol className="space-y-6">
                 {Array.isArray(instructions) &&
-                  instructions.map((step: string, i: number) => (
-                    <li key={i} className="flex gap-4">
-                      <span className="flex items-center justify-center w-8 h-8 rounded-full bg-stone-100 text-stone-600 font-bold text-sm shrink-0">
-                        {i + 1}
-                      </span>
-                      <p className="text-stone-600 leading-relaxed mt-1">
-                        {step}
-                      </p>
-                    </li>
-                  ))}
+                  instructions.map(
+                    (
+                      step: string | { text: string; image?: string },
+                      i: number
+                    ) => {
+                      const text = typeof step === 'string' ? step : step.text;
+                      const image =
+                        typeof step === 'string' ? null : step.image;
+
+                      return (
+                        <li key={i} className="flex gap-4 flex-col">
+                          <div className="flex gap-4">
+                            <span className="flex items-center justify-center w-8 h-8 rounded-full bg-stone-100 text-stone-600 font-bold text-sm shrink-0">
+                              {i + 1}
+                            </span>
+                            <p className="text-stone-600 leading-relaxed mt-1">
+                              {text}
+                            </p>
+                          </div>
+                          {image && (
+                            <div className="ml-12">
+                              <img
+                                src={image}
+                                alt={`Step ${i + 1}`}
+                                className="rounded-lg shadow-sm max-w-md w-full object-cover max-h-64"
+                              />
+                            </div>
+                          )}
+                        </li>
+                      );
+                    }
+                  )}
               </ol>
             </div>
           </div>

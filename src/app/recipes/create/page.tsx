@@ -45,7 +45,12 @@ export default function CreateRecipePage() {
   const [ingredients, setIngredients] = useState([
     { name: '', quantity: '', unit: 'piece' },
   ]);
-  const [instructions, setInstructions] = useState(['']);
+  const [instructions, setInstructions] = useState<
+    { text: string; image?: string }[]
+  >([{ text: '' }]);
+  const [activeInstructionIndex, setActiveInstructionIndex] = useState<
+    number | null
+  >(null);
   const [faqs, setFaqs] = useState<FAQ[]>([]);
 
   const handleAddIngredient = () =>
@@ -64,12 +69,19 @@ export default function CreateRecipePage() {
     setIngredients(newIngredients);
   };
 
-  const handleAddInstruction = () => setInstructions([...instructions, '']);
+  const handleAddInstruction = () =>
+    setInstructions([...instructions, { text: '' }]);
   const handleRemoveInstruction = (index: number) =>
     setInstructions(instructions.filter((_, i) => i !== index));
   const handleInstructionChange = (index: number, value: string) => {
     const newInstructions = [...instructions];
-    newInstructions[index] = value;
+    newInstructions[index].text = value;
+    setInstructions(newInstructions);
+  };
+
+  const handleInstructionImageRemove = (index: number) => {
+    const newInstructions = [...instructions];
+    newInstructions[index].image = undefined;
     setInstructions(newInstructions);
   };
 
@@ -103,7 +115,15 @@ export default function CreateRecipePage() {
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        setFormData({ ...formData, imageUrl: reader.result as string });
+        if (activeInstructionIndex !== null) {
+          const newInstructions = [...instructions];
+          newInstructions[activeInstructionIndex].image =
+            reader.result as string;
+          setInstructions(newInstructions);
+          setActiveInstructionIndex(null);
+        } else {
+          setFormData({ ...formData, imageUrl: reader.result as string });
+        }
         setShowImageModal(false);
       };
       reader.readAsDataURL(file);
@@ -240,7 +260,6 @@ export default function CreateRecipePage() {
               </label>
               <input
                 type="number"
-      
                 className="w-full px-4 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500"
                 value={formData.servings}
                 onChange={(e) =>
@@ -417,24 +436,55 @@ export default function CreateRecipePage() {
             </button>
           </div>
           {instructions.map((inst, i) => (
-            <div key={i} className="flex gap-2">
-              <span className="py-2 text-stone-400 font-mono text-sm">
-                {i + 1}.
-              </span>
-              <textarea
-                rows={2}
-                className="flex-1 px-4 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500"
-                value={inst}
-                onChange={(e) => handleInstructionChange(i, e.target.value)}
-              />
-              {instructions.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => handleRemoveInstruction(i)}
-                  className="text-red-400 hover:text-red-500 btn-bounce"
-                >
-                  <Minus size={20} />
-                </button>
+            <div key={i} className="flex gap-2 flex-col">
+              <div className="flex gap-2">
+                <span className="py-2 text-stone-400 font-mono text-sm">
+                  {i + 1}.
+                </span>
+                <textarea
+                  rows={2}
+                  className="flex-1 px-4 py-2 rounded-lg border border-stone-300 focus:ring-emerald-500 focus:border-emerald-500"
+                  value={inst.text}
+                  onChange={(e) => handleInstructionChange(i, e.target.value)}
+                />
+                <div className="flex flex-col gap-2">
+                  {instructions.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveInstruction(i)}
+                      className="text-red-400 hover:text-red-500 btn-bounce p-1"
+                    >
+                      <Minus size={20} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveInstructionIndex(i);
+                      setShowImageModal(true);
+                    }}
+                    className="text-stone-400 hover:text-emerald-500 btn-bounce p-1"
+                    title="Add step photo"
+                  >
+                    <Upload size={20} />
+                  </button>
+                </div>
+              </div>
+              {inst.image && (
+                <div className="ml-8 relative w-32 h-32 rounded-lg overflow-hidden border border-stone-200 group">
+                  <img
+                    src={inst.image}
+                    alt={`Step ${i + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleInstructionImageRemove(i)}
+                    className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
               )}
             </div>
           ))}
@@ -449,8 +499,7 @@ export default function CreateRecipePage() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="px-6 py-2 text-stone-600 hover:bg-stone-100 rounded-lg transition-colors b
-tn-bounce"
+            className="px-6 py-2 text-stone-600 hover:bg-stone-100 rounded-lg transition-colors btn-bounce"
           >
             Cancel
           </button>
@@ -487,12 +536,20 @@ tn-bounce"
                       type="url"
                       placeholder="https://..."
                       className="flex-1 px-3 py-2 rounded-lg border border-stone-300 text-sm"
-                      value={formData.imageUrl}
+                      value={
+                        activeInstructionIndex !== null ? '' : formData.imageUrl
+                      }
                       onChange={(e) =>
-                        setFormData({ ...formData, imageUrl: e.target.value })
+                        activeInstructionIndex !== null
+                          ? null
+                          : setFormData({
+                              ...formData,
+                              imageUrl: e.target.value,
+                            })
                       }
                     />
                     <button
+                      type="button"
                       onClick={() => setShowImageModal(false)}
                       className="bg-emerald-600 text-white px-3 py-2 rounded-lg text-sm"
                     >
