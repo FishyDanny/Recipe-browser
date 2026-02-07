@@ -1,8 +1,9 @@
 import prisma from '@/lib/prisma';
+import { Prisma } from '@prisma/client';
 import Link from 'next/link';
 import { RecipeService } from '@/services/recipe-service';
 import { Sparkles, Globe, User, Plus, TrendingUp, Trophy } from 'lucide-react';
-import { RecipeCard } from '@/components/RecipeCard';
+import { RecipeCard, RecipeWithDetails } from '@/components/RecipeCard';
 import { getSession } from '@/lib/auth-utils';
 
 interface SearchParams {
@@ -32,12 +33,11 @@ async function getRecipes(
           r.description.toLowerCase().includes(lowerSearch)
       );
     }
-    // @ts-ignore
     return trending.map((r) => ({ ...r, avgRating: '0.0' })); // Placeholder avgRating for now
   }
 
   // Existing logic...
-  let where: any = {};
+  const where: Prisma.RecipeWhereInput = {};
 
   if (search) {
     where.OR = [
@@ -58,7 +58,7 @@ async function getRecipes(
   }
 
   // Handle other sort orders if needed, defaulting to recent
-  let orderBy: any = { createdAt: 'desc' };
+  const orderBy: Prisma.RecipeOrderByWithRelationInput = { createdAt: 'desc' };
   if (sort === 'popular') {
     // Simple approximation for popular (total likes)
     // Prisma doesn't support easy sorting by relation count in findMany without raw query or aggregation
@@ -140,14 +140,14 @@ export default async function RecipesPage({ searchParams }: PageProps) {
           </div>
 
           <div className="flex items-center gap-2">
-            <a
+            <Link
               href="/api/recipes/random"
               className="flex items-center gap-2 px-4 py-2 rounded-full bg-purple-100 text-purple-700 hover:bg-purple-200 transition-colors font-medium text-sm"
               title="Surprise Me!"
             >
               <Sparkles size={16} />
               <span className="hidden sm:inline">Surprise Me</span>
-            </a>
+            </Link>
 
             {/* Toggle Filter */}
             {session && (
@@ -199,7 +199,7 @@ export default async function RecipesPage({ searchParams }: PageProps) {
       <div className="recipe-grid">
         {recipes.map((recipe) => (
           <div key={recipe.id} className="h-full">
-            <RecipeCard recipe={recipe as any} />
+            <RecipeCard recipe={recipe as RecipeWithDetails} />
           </div>
         ))}
       </div>
@@ -209,7 +209,7 @@ export default async function RecipesPage({ searchParams }: PageProps) {
           <p className="text-stone-500 text-lg">No recipes found.</p>
           {filter === 'own' && (
             <p className="text-stone-400 text-sm mt-2">
-              You haven't shared any recipes yet.
+              You haven&apos;t shared any recipes yet.
             </p>
           )}
           {search && (
