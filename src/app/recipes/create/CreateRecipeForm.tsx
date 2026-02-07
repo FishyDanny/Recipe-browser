@@ -7,7 +7,6 @@ import {
   Minus,
   Loader2,
   Upload,
-  Link as LinkIcon,
   X,
   ChefHat,
   Scale,
@@ -16,7 +15,7 @@ import {
 } from 'lucide-react';
 import { RichTextEditor } from '@/components/RichTextEditor';
 import { FAQEditor, FAQ } from '@/components/FAQEditor';
-import { UNITS, METRIC_UNITS, IMPERIAL_UNITS } from '@/lib/units';
+import { METRIC_UNITS, IMPERIAL_UNITS } from '@/lib/units';
 
 export default function CreateRecipeForm() {
   const router = useRouter();
@@ -97,7 +96,7 @@ export default function CreateRecipeForm() {
     value: string
   ) => {
     const newIngredients = [...ingredients];
-    // @ts-ignore
+    // @ts-expect-error - dynamic field access
     newIngredients[index][field] = value;
     setIngredients(newIngredients);
   };
@@ -184,7 +183,7 @@ export default function CreateRecipeForm() {
       const data = await res.json();
       router.push(`/recipes/${data.id}`);
       router.refresh();
-    } catch (error) {
+    } catch (_error) {
       alert('Error creating recipe');
     } finally {
       setLoading(false);
