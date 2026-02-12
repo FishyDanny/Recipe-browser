@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Clock, ChefHat, Heart, Star, MessageCircle } from 'lucide-react';
 import { Recipe } from '@prisma/client';
 
-interface RecipeWithDetails extends Recipe {
+export interface RecipeWithDetails extends Recipe {
   author: { id?: string; name: string | null; image: string | null };
   _count: { likes: number; favorites: number; comments: number };
   avgRating?: string | null;

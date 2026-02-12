@@ -12,7 +12,7 @@ interface ProfileHeaderProps {
     image: string | null;
     bio: string | null;
     isPublicSaved: boolean;
-    xp?: number; // Add XP prop
+    xp?: number | null; // Allow null
     _count: {
       recipes: number;
       followers: number;
