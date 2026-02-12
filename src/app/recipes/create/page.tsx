@@ -2,17 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  Plus,
-  Minus,
-  Loader2,
-  Upload,
-  Link as LinkIcon,
-  X,
-} from 'lucide-react';
+import { Plus, Minus, Loader2, Upload, X } from 'lucide-react';
 import { RichTextEditor } from '@/components/RichTextEditor';
 import { FAQEditor, FAQ } from '@/components/FAQEditor';
-import { UNITS, METRIC_UNITS, IMPERIAL_UNITS } from '@/lib/units';
+import { METRIC_UNITS, IMPERIAL_UNITS } from '@/lib/units';
 
 export default function CreateRecipePage() {
   const router = useRouter();
@@ -64,7 +57,7 @@ export default function CreateRecipePage() {
     value: string
   ) => {
     const newIngredients = [...ingredients];
-    // @ts-ignore
+    // @ts-expect-error - Dynamic assignment to state object
     newIngredients[index][field] = value;
     setIngredients(newIngredients);
   };
@@ -154,7 +147,7 @@ export default function CreateRecipePage() {
       const data = await res.json();
       router.push(`/recipes/${data.id}`);
       router.refresh();
-    } catch (error) {
+    } catch {
       alert('Error creating recipe');
     } finally {
       setLoading(false);

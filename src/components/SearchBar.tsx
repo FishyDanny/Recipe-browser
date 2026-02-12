@@ -1,41 +1,41 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { Search, Loader2 } from 'lucide-react'
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Search, Loader2 } from 'lucide-react';
 
 export function SearchBar() {
-  const router = useRouter()
-  const [query, setQuery] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
+  const router = useRouter();
+  const [query, setQuery] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!query.trim()) return
+    e.preventDefault();
+    if (!query.trim()) return;
 
-    const trimmedQuery = query.trim()
+    const trimmedQuery = query.trim();
     // Check if it looks like an 8-char import code (alphanumeric)
-    const isPotentialCode = /^[A-Za-z0-9]{8}$/.test(trimmedQuery)
+    const isPotentialCode = /^[A-Za-z0-9]{8}$/.test(trimmedQuery);
 
     if (isPotentialCode) {
-      setIsLoading(true)
+      setIsLoading(true);
       try {
         // Try to resolve as import code first
-        const res = await fetch(`/api/import/${trimmedQuery}`)
+        const res = await fetch(`/api/import/${trimmedQuery}`);
         if (res.ok) {
-          const data = await res.json()
-          router.push(`/recipes/${data.id}`)
-          return
+          const data = await res.json();
+          router.push(`/recipes/${data.id}`);
+          return;
         }
-      } catch (error) {
+      } catch {
         // Ignore error and fall back to search
       } finally {
-        setIsLoading(false)
+        setIsLoading(false);
       }
     }
 
-    router.push(`/recipes?search=${encodeURIComponent(trimmedQuery)}`)
-  }
+    router.push(`/recipes?search=${encodeURIComponent(trimmedQuery)}`);
+  };
 
   return (
     <form onSubmit={handleSearch} className="relative w-full max-w-md">
@@ -47,10 +47,16 @@ export function SearchBar() {
         onChange={(e) => setQuery(e.target.value)}
         disabled={isLoading}
       />
-      <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
+      <Search
+        size={18}
+        className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"
+      />
       {isLoading && (
-        <Loader2 size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500 animate-spin" />
+        <Loader2
+          size={18}
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500 animate-spin"
+        />
       )}
     </form>
-  )
+  );
 }

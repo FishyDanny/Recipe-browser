@@ -98,7 +98,7 @@ export function CommentsSection({
         body: JSON.stringify({ rating: newRating }),
       });
       router.refresh();
-    } catch (error) {
+    } catch {
       setRating(currentUserRating); // Revert
     }
   };

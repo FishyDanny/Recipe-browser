@@ -8,11 +8,9 @@ import {
   Trash2,
   Share2,
   AlertTriangle,
-  Loader2,
   Link as LinkIcon,
   Mail,
   X as XIcon,
-  Facebook,
   Hash,
   QrCode as QrIcon,
   RefreshCw,
@@ -67,7 +65,7 @@ export function RecipeOwnerActions({
       } else {
         throw new Error('Failed to delete');
       }
-    } catch (error) {
+    } catch {
       alert('Error deleting recipe');
       setDeleting(false);
     }

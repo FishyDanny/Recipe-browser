@@ -75,7 +75,7 @@ export function RecipeInteractions({
         method: 'POST',
       });
       if (!res.ok) throw new Error();
-    } catch (err) {
+    } catch {
       // Revert if error
       if (type === 'like') {
         setLiked(!liked);

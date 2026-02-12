@@ -1,13 +1,13 @@
-import prisma from '@/lib/prisma'
-import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma';
+import { NextResponse } from 'next/server';
 
 export async function GET(req: Request) {
   try {
-    const { searchParams } = new URL(req.url)
-    const query = searchParams.get('query')
+    const { searchParams } = new URL(req.url);
+    const query = searchParams.get('query');
 
     if (!query) {
-      return NextResponse.json([])
+      return NextResponse.json([]);
     }
 
     const tags = await prisma.tag.findMany({
@@ -20,10 +20,10 @@ export async function GET(req: Request) {
       orderBy: {
         name: 'asc',
       },
-    })
+    });
 
-    return NextResponse.json(tags)
-  } catch (error) {
-    return new NextResponse('Internal Error', { status: 500 })
+    return NextResponse.json(tags);
+  } catch (_error) {
+    return new NextResponse('Internal Error', { status: 500 });
   }
 }

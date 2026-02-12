@@ -1,21 +1,30 @@
-'use client'
+'use client';
 
-import { useEditor, EditorContent } from '@tiptap/react'
-import StarterKit from '@tiptap/starter-kit'
-import Image from '@tiptap/extension-image'
-import Underline from '@tiptap/extension-underline'
-import { TextStyle } from '@tiptap/extension-text-style'
-import { Bold, Italic, Strikethrough, Underline as UnderlineIcon, Heading1, Heading2, Heading3, Image as ImageIcon, Upload } from 'lucide-react'
-import { useState } from 'react'
+import { useEditor, EditorContent } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import Image from '@tiptap/extension-image';
+import Underline from '@tiptap/extension-underline';
+import { TextStyle } from '@tiptap/extension-text-style';
+import {
+  Bold,
+  Italic,
+  Strikethrough,
+  Underline as UnderlineIcon,
+  Heading1,
+  Heading2,
+  Image as ImageIcon,
+  Upload,
+} from 'lucide-react';
+import { useState } from 'react';
 
 interface RichTextEditorProps {
-  content: string
-  onChange: (content: string) => void
+  content: string;
+  onChange: (content: string) => void;
 }
 
 export function RichTextEditor({ content, onChange }: RichTextEditorProps) {
-  const [showUrlInput, setShowUrlInput] = useState(false)
-  const [imageUrl, setImageUrl] = useState('')
+  const [showUrlInput, setShowUrlInput] = useState(false);
+  const [imageUrl, setImageUrl] = useState('');
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -30,35 +39,39 @@ export function RichTextEditor({ content, onChange }: RichTextEditorProps) {
     ],
     content,
     onUpdate: ({ editor }) => {
-      onChange(editor.getHTML())
+      onChange(editor.getHTML());
     },
     editorProps: {
       attributes: {
         class: 'prose max-w-none focus:outline-none min-h-[200px] px-4 py-3',
       },
     },
-  })
+  });
 
-  if (!editor) return null
+  if (!editor) return null;
 
   const addImage = () => {
     if (imageUrl) {
-      editor.chain().focus().setImage({ src: imageUrl }).run()
-      setImageUrl('')
-      setShowUrlInput(false)
+      editor.chain().focus().setImage({ src: imageUrl }).run();
+      setImageUrl('');
+      setShowUrlInput(false);
     }
-  }
+  };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+    const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader()
+      const reader = new FileReader();
       reader.onloadend = () => {
-        editor.chain().focus().setImage({ src: reader.result as string }).run()
-      }
-      reader.readAsDataURL(file)
+        editor
+          .chain()
+          .focus()
+          .setImage({ src: reader.result as string })
+          .run();
+      };
+      reader.readAsDataURL(file);
     }
-  }
+  };
 
   return (
     <div className="border border-stone-300 rounded-lg overflow-hidden bg-white">
@@ -90,19 +103,23 @@ export function RichTextEditor({ content, onChange }: RichTextEditorProps) {
         />
         <div className="w-px h-6 bg-stone-300 mx-1" />
         <ToolbarButton
-          onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+          onClick={() =>
+            editor.chain().focus().toggleHeading({ level: 2 }).run()
+          }
           isActive={editor.isActive('heading', { level: 2 })}
           icon={<Heading1 size={18} />}
           title="Heading 1"
         />
         <ToolbarButton
-          onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
+          onClick={() =>
+            editor.chain().focus().toggleHeading({ level: 3 }).run()
+          }
           isActive={editor.isActive('heading', { level: 3 })}
           icon={<Heading2 size={18} />}
           title="Heading 2"
         />
         <div className="w-px h-6 bg-stone-300 mx-1" />
-        
+
         {/* Image Controls */}
         <div className="relative flex items-center gap-1">
           <button
@@ -113,9 +130,17 @@ export function RichTextEditor({ content, onChange }: RichTextEditorProps) {
           >
             <ImageIcon size={18} />
           </button>
-          <label className="p-1.5 rounded hover:bg-stone-200 transition-colors text-stone-600 cursor-pointer" title="Upload Image">
+          <label
+            className="p-1.5 rounded hover:bg-stone-200 transition-colors text-stone-600 cursor-pointer"
+            title="Upload Image"
+          >
             <Upload size={18} />
-            <input type="file" className="hidden" accept="image/*" onChange={handleFileUpload} />
+            <input
+              type="file"
+              className="hidden"
+              accept="image/*"
+              onChange={handleFileUpload}
+            />
           </label>
 
           {showUrlInput && (
@@ -141,10 +166,20 @@ export function RichTextEditor({ content, onChange }: RichTextEditorProps) {
 
       <EditorContent editor={editor} />
     </div>
-  )
+  );
 }
 
-function ToolbarButton({ onClick, isActive, icon, title }: { onClick: () => void, isActive: boolean, icon: React.ReactNode, title: string }) {
+function ToolbarButton({
+  onClick,
+  isActive,
+  icon,
+  title,
+}: {
+  onClick: () => void;
+  isActive: boolean;
+  icon: React.ReactNode;
+  title: string;
+}) {
   return (
     <button
       type="button"
@@ -154,5 +189,5 @@ function ToolbarButton({ onClick, isActive, icon, title }: { onClick: () => void
     >
       {icon}
     </button>
-  )
+  );
 }

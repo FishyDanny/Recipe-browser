@@ -73,7 +73,7 @@ export function RecipeIngredients({
       } else {
         value = parseFloat(ing.quantity);
       }
-    } catch (_e) {
+    } catch {
       value = parseFloat(ing.quantity) || 0;
     }
 
@@ -129,7 +129,7 @@ export function RecipeIngredients({
           displayValue = result;
           displayUnit = targetUnit;
         }
-      } catch (_e) {
+      } catch {
         // Conversion failed, keep original
       }
     }

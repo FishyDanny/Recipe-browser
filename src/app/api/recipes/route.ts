@@ -28,7 +28,7 @@ export async function GET(req: Request) {
     });
 
     return NextResponse.json(recipes);
-  } catch (error) {
+  } catch {
     return new NextResponse('Internal Error', { status: 500 });
   }
 }

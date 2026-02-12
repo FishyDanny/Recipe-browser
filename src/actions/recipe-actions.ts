@@ -25,7 +25,7 @@ export async function createRecipeAction(formData: unknown) {
     );
     revalidatePath('/recipes');
     redirect(`/recipes/${recipe.id}`);
-  } catch (error) {
+  } catch {
     return { error: 'Failed to create recipe' };
   }
 }
@@ -43,7 +43,7 @@ export async function remixRecipeAction(originalId: string) {
     );
     revalidatePath('/recipes');
     return { success: true, newRecipeId: newRecipe.id };
-  } catch (error) {
+  } catch {
     return { error: 'Failed to remix recipe' };
   }
 }
