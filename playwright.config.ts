@@ -1,13 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
+import path from 'path';
 
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  workers: 1, 
+  workers: 1,
   reporter: 'html',
-  timeout: 60000, 
+  timeout: 60000,
   use: {
     baseURL: 'http://localhost:3007',
     trace: 'on-first-retry',
@@ -25,10 +26,12 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120 * 1000,
     env: {
-      DATABASE_URL: 'file:./test.db',
+      DATABASE_URL: `file:${path.join(__dirname, 'test.db')}`,
       BETTER_AUTH_URL: 'http://localhost:3007',
       PORT: '3007',
-      TEST_DIST_DIR: '.next-test-3007'
+      TEST_DIST_DIR: '.next-test-3007',
     },
+    stdout: 'pipe',
+    stderr: 'pipe',
   },
 });

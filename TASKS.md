@@ -2,6 +2,40 @@
 
 This document aggregates all user stories, backlog items, and competitive analysis features into a single actionable plan.
 
+## Phase 0: Launch Readiness (Critical)
+
+### Infrastructure & Deployment
+
+- [x] **[INF-01] Dockerization**
+  - [x] Create multi-stage `Dockerfile` for Next.js standalone build.
+  - [x] Create `.dockerignore` to exclude `node_modules`, `.git`, etc.
+  - [x] **AC**: `docker build` succeeds and image runs on local port.
+
+- [x] **[INF-02] SQLite Production Strategy**
+  - [x] Research/Implement backup strategy (e.g., Litestream/LiteFS or S3 cron job).
+  - [x] Ensure DB file persistence in Docker (volume mount).
+  - [x] **AC**: DB survives container restart; Backups are automated.
+
+- [x] **[INF-03] Environment Configuration**
+  - [x] Create `.env.example` template with dummy values.
+  - [x] Document all required env vars in `README.md`.
+  - [x] **AC**: New developer can setup project using only `.env.example`.
+
+### Security & Stability
+
+- [x] **[SEC-01] Middleware Protection**
+  - [x] Create `src/middleware.ts`.
+  - [x] Implement route matcher for protected paths (e.g., `/recipes/create`, `/profile`).
+  - [x] **AC**: Unauthenticated user accessing `/profile` is redirected to `/login`.
+
+- [x] **[SEC-02] Secure ID Generation**
+  - [x] Replace `Math.random()` in `RecipeService` with `nanoid` (alphanumeric, 8 chars).
+  - [x] **AC**: Import codes are collision-resistant and URL-safe.
+
+- [x] **[SEC-03] Error Tracking**
+  - [x] Integrate Sentry (or similar) for error logging.
+  - [x] **AC**: Uncaught exceptions in production are logged to dashboard.
+
 ## Phase 1: Foundation & Utility (High Priority)
 
 ### Core Recipe Experience

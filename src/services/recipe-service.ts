@@ -1,5 +1,11 @@
 import prisma from '@/lib/prisma';
 import { CreateRecipeInput } from '@/schemas/recipe';
+import { customAlphabet } from 'nanoid';
+
+const generateImportCode = customAlphabet(
+  '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  8
+);
 
 export class RecipeService {
   static async createRecipe(data: CreateRecipeInput, userId: string) {
@@ -12,7 +18,7 @@ export class RecipeService {
         servings: data.servings,
         authorId: userId,
         // ... handle tags and other fields
-        importCode: Math.random().toString(36).substring(7).toUpperCase(), // Placeholder
+        importCode: generateImportCode(),
       },
     });
   }
@@ -54,7 +60,7 @@ export class RecipeService {
         photos: original.photos,
         authorId: userId,
         parentRecipeId: original.id,
-        importCode: Math.random().toString(36).substring(7).toUpperCase(),
+        importCode: generateImportCode(),
       },
     });
   }
