@@ -1,4 +1,3 @@
-/*
 import { RecipeService } from './recipe-service';
 import prisma from '@/lib/prisma';
 
@@ -57,7 +56,7 @@ describe('RecipeService', () => {
 
       const callArgs = (prisma.recipe.create as jest.Mock).mock.calls[0][0];
       expect(callArgs.data.importCode).toHaveLength(8);
-      
+
       expect(result).toHaveProperty('id', 'recipe-1');
     });
   });
@@ -103,4 +102,3 @@ describe('RecipeService', () => {
     });
   });
 });
-*/
