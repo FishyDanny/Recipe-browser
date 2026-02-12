@@ -35,5 +35,9 @@ ts-debug.log*
 next-env.d.ts
 
 # Prisma
-/prisma/*.db
-/prisma/*.db-journal
+*.db
+*.db-journal
+
+# Playwright
+playwright-report/
+test-results/
