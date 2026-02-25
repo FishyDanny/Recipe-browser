@@ -11,12 +11,12 @@ export interface RecipeWithDetails extends Recipe {
 export function RecipeCard({ recipe }: { recipe: RecipeWithDetails }) {
   return (
     <div className="block h-full relative">
-      <Link href={`/recipes/${recipe.id}`} className="absolute inset-0 z-0">
-        <span className="sr-only">View Recipe</span>
-      </Link>
-      <div className="organic-card h-full flex flex-col overflow-hidden border border-stone-100/50 group pointer-events-none">
+      <div className="organic-card relative h-full flex flex-col overflow-hidden border border-stone-100/50 group">
+        <Link href={`/recipes/${recipe.id}`} className="absolute inset-0 z-10">
+          <span className="sr-only">View Recipe</span>
+        </Link>
         {/* ... Image Section ... */}
-        <div className="h-56 bg-stone-200 relative overflow-hidden pointer-events-auto">
+        <div className="h-56 bg-stone-200 relative overflow-hidden">
           {recipe.photos ? (
             <img
               src={JSON.parse(recipe.photos)[0]}
@@ -41,7 +41,7 @@ export function RecipeCard({ recipe }: { recipe: RecipeWithDetails }) {
           </div>
         </div>
 
-        <div className="p-5 flex-1 flex flex-col bg-white relative pointer-events-auto">
+        <div className="p-5 flex-1 flex flex-col bg-white relative">
           <div className="absolute -top-6 left-5">
             <div className="bg-emerald-50 text-emerald-700 p-2 rounded-xl shadow-sm border border-emerald-100">
               <ChefHat size={20} />
@@ -59,7 +59,7 @@ export function RecipeCard({ recipe }: { recipe: RecipeWithDetails }) {
 
           <div className="mt-auto pt-4 border-t border-stone-100 flex items-center justify-between text-xs text-stone-400 font-medium">
             {recipe.author.id ? (
-              <div onClick={(e) => e.stopPropagation()}>
+              <div className="relative z-20" onClick={(e) => e.stopPropagation()}>
                 <Link
                   href={`/user/${recipe.author.id}`}
                   className="flex items-center gap-1 hover:text-emerald-600 transition-colors z-10 relative"
