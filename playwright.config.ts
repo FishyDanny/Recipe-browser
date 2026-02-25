@@ -1,13 +1,21 @@
 import { defineConfig, devices } from '@playwright/test';
 import path from 'path';
 
+const testDbPath = path.join(__dirname, 'prisma', 'test.db');
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
   workers: 1,
-  reporter: 'html',
+  reporter: process.env.CI
+    ? [
+        ['github'],
+        ['html', { outputFolder: '.artifacts/playwright-report', open: 'never' }],
+      ]
+    : [['html', { outputFolder: '.artifacts/playwright-report', open: 'never' }]],
+  outputDir: '.artifacts/test-results',
   timeout: 60000,
   use: {
     baseURL: 'http://localhost:3007',
@@ -26,10 +34,10 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120 * 1000,
     env: {
-      DATABASE_URL: `file:${path.join(__dirname, 'test.db')}`,
+      DATABASE_URL: `file:${testDbPath}`,
       BETTER_AUTH_URL: 'http://localhost:3007',
       PORT: '3007',
-      TEST_DIST_DIR: '.next-test-3007',
+      TEST_DIST_DIR: '.artifacts/next-test-3007',
     },
     stdout: 'pipe',
     stderr: 'pipe',

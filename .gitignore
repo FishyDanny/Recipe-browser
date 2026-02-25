@@ -11,6 +11,9 @@ coverage
 .next-test*/
 out/
 
+# Artifacts
+.artifacts/
+
 # Production
 build
 

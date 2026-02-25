@@ -64,7 +64,7 @@ This project adheres to a strict "Bleeding Edge" architectural protocol:
     ```
 
     Then open `.env` and fill in your secrets:
-    - `DATABASE_URL`: Connection string for SQLite (default is fine for dev).
+    - `DATABASE_URL`: Connection string for SQLite (default is `file:./prisma/dev.db`).
     - `BETTER_AUTH_SECRET`: Random string for auth encryption (generate with `openssl rand -hex 32`).
     - `BETTER_AUTH_URL`: The full URL of your app (e.g., `http://localhost:3000`).
 
@@ -81,6 +81,24 @@ This project adheres to a strict "Bleeding Edge" architectural protocol:
     ```
 
     Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+
+## Docker
+
+Run the app in Docker using the production build:
+
+```bash
+docker compose up --build
+```
+
+The SQLite database is stored in a named volume (`prisma-data`) at `/app/prisma`.
+
+## Docs
+
+Reference docs live in `docs/`:
+
+- `docs/production.md`
+- `docs/proposal.md`
+- `docs/TASKS.md`
 
 ## 📂 Project Structure
 

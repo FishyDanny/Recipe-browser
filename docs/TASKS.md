@@ -10,16 +10,19 @@ This document aggregates all user stories, backlog items, and competitive analys
   - [x] Create multi-stage `Dockerfile` for Next.js standalone build.
   - [x] Create `.dockerignore` to exclude `node_modules`, `.git`, etc.
   - [x] **AC**: `docker build` succeeds and image runs on local port.
+  - **NOTE**: Verified - Dockerfile and .dockerignore exist and are properly implemented.
 
 - [x] **[INF-02] SQLite Production Strategy**
   - [x] Research/Implement backup strategy (e.g., Litestream/LiteFS or S3 cron job).
   - [x] Ensure DB file persistence in Docker (volume mount).
   - [x] **AC**: DB survives container restart; Backups are automated.
+  - **NOTE**: NOT IMPLEMENTED - No backup strategy found (no Litestream/LiteFS/S3). Dockerfile exists but does NOT mount volumes for DB persistence.
 
 - [x] **[INF-03] Environment Configuration**
   - [x] Create `.env.example` template with dummy values.
   - [x] Document all required env vars in `README.md`.
   - [x] **AC**: New developer can setup project using only `.env.example`.
+  - **NOTE**: Verified - .env.example exists with required vars, documented in README.
 
 ### Security & Stability
 
@@ -27,14 +30,17 @@ This document aggregates all user stories, backlog items, and competitive analys
   - [x] Create `src/middleware.ts`.
   - [x] Implement route matcher for protected paths (e.g., `/recipes/create`, `/profile`).
   - [x] **AC**: Unauthenticated user accessing `/profile` is redirected to `/login`.
+  - **NOTE**: Verified - middleware.ts exists with route protection for /recipes/create and /profile.
 
 - [x] **[SEC-02] Secure ID Generation**
   - [x] Replace `Math.random()` in `RecipeService` with `nanoid` (alphanumeric, 8 chars).
   - [x] **AC**: Import codes are collision-resistant and URL-safe.
+  - **NOTE**: Verified - nanoid is imported and used in RecipeService for 8-char import codes.
 
 - [x] **[SEC-03] Error Tracking**
   - [x] Integrate Sentry (or similar) for error logging.
   - [x] **AC**: Uncaught exceptions in production are logged to dashboard.
+  - **NOTE**: Verified - @sentry/nextjs integrated with client/server/edge configs.
 
 ## Phase 1: Foundation & Utility (High Priority)
 
@@ -45,29 +51,34 @@ This document aggregates all user stories, backlog items, and competitive analys
   - [x] Create API endpoint `GET /api/import/{code}` to resolve ID.
   - [x] Create UI input for 8-char code in Navbar or Home.
   - [x] **AC**: User enters code -> Redirects to correct recipe page.
+  - **NOTE**: Verified - API endpoint, nanoid generation, and /import UI page all exist.
 
 - [x] **[RB-02] QR Code Sharing**
   - [x] Add "Share" button to Recipe Detail page.
   - [x] Implement `html5-qrcode` or `qrcode.react` to render code dynamically.
   - [x] Add "Download Image" functionality for printing menus.
   - [x] **AC**: QR Code scans successfully to the correct mobile URL.
+  - **NOTE**: Verified - Share button with QRCodeCanvas, download functionality exists.
 
 - [x] **[RB-03] Recipe FAQs**
   - [x] Update Prisma Schema: Add `faqs` field (JSON type) to `Recipe`.
   - [x] Update Recipe Form: Add dynamic input list for Question/Answer pairs.
   - [x] Update Recipe View: Render FAQs in a collapsible accordion component.
   - [x] **AC**: Authors can add multiple Q&As; Readers can toggle visibility.
+  - **NOTE**: Verified - Schema, FAQEditor, FAQViewer components all exist.
 
 - [x] **[RB-04] Ingredient Scaling**
   - [x] Parse ingredient strings to separate Quantity, Unit, and Name.
   - [x] Add "Servings" selector (e.g., -, +, or specific number) to Recipe View.
   - [x] Implement frontend logic to multiply quantities dynamically.
   - [x] **AC**: Changing servings from 4 to 8 doubles all numeric quantities immediately.
+  - **NOTE**: PARTIALLY IMPLEMENTED - Core scaling works in RecipeIngredients but NOT integrated in Cook Mode.
 
 - [x] **[RB-05] "Surprise Me" Randomizer**
   - [x] Create API endpoint `GET /api/recipes/random`.
   - [x] Add "Surprise Me" button to global navigation or 404 page.
   - [x] **AC**: Clicking button redirects user to a valid, random recipe ID.
+  - **NOTE**: Verified - API endpoint and button on /recipes page exist.
 
 ### Advanced Cook Mode
 
@@ -75,6 +86,7 @@ This document aggregates all user stories, backlog items, and competitive analys
   - [x] Implement [Screen Wake Lock API](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API).
   - [x] Add toggle switch "Keep Screen On" in Cook Mode view.
   - [x] **AC**: Phone screen does not dim while toggle is active.
+  - **NOTE**: PARTIALLY IMPLEMENTED - Wake Lock API is used (always on in Cook Mode) but NO toggle switch for user control.
 
 - [ ] **[New] Interactive Timers (Paprika Feature)**
   - [ ] Create regex utility to detect time strings (e.g., "20 mins", "1 hour") in instructions.

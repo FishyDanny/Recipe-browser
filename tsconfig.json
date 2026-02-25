@@ -32,23 +32,11 @@
     "next-env.d.ts",
     "**/*.ts",
     "**/*.tsx",
+    "**/*.mts",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "**/*.mts",
-    ".next-test/types/**/*.ts",
-    ".next-test/dev/types/**/*.ts",
-    ".next-test-3002/types/**/*.ts",
-    ".next-test-3002/dev/types/**/*.ts",
-    ".next-test-3003/types/**/*.ts",
-    ".next-test-3003/dev/types/**/*.ts",
-    ".next-test-3004/types/**/*.ts",
-    ".next-test-3004/dev/types/**/*.ts",
-    ".next-test-3005/types/**/*.ts",
-    ".next-test-3005/dev/types/**/*.ts",
-    ".next-test-3006/types/**/*.ts",
-    ".next-test-3006/dev/types/**/*.ts",
-    ".next-test-3007/types/**/*.ts",
-    ".next-test-3007/dev/types/**/*.ts"
+    ".artifacts/next-test-*/types/**/*.ts",
+    ".artifacts/next-test-*/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

@@ -1,5 +1,6 @@
 node_modules
 .next
+.artifacts
 .git
 .env
 .env.local
@@ -11,5 +12,7 @@ dev.db
 dev.db-journal
 test.db
 test.db-journal
+prisma/*.db
+prisma/*.db-journal
 playwright-report
 test-results
