@@ -92,12 +92,14 @@ export default function CreateRecipeForm() {
 
   const handleIngredientChange = (
     index: number,
-    field: string,
+    field: 'name' | 'quantity' | 'unit',
     value: string
   ) => {
     const newIngredients = [...ingredients];
-    // @ts-expect-error - dynamic field access
-    newIngredients[index][field] = value;
+    newIngredients[index] = {
+      ...newIngredients[index],
+      [field]: value,
+    };
     setIngredients(newIngredients);
   };
 

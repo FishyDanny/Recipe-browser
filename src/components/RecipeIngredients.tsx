@@ -1,84 +1,61 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Users, Scale } from 'lucide-react';
 import convert from 'convert-units';
-import * as math from 'mathjs';
+import {
+  formatIngredientQuantity,
+  parseIngredientQuantity,
+} from '@/lib/ingredientScaling';
 
 interface Ingredient {
   name: string;
-  quantity: string;
+  quantity: string | number;
   unit?: string;
 }
 
 interface RecipeIngredientsProps {
   initialIngredients: Ingredient[];
   baseServings: number;
+  servings?: number;
   onServingsChange?: (newServings: number) => void;
 }
 
 export function RecipeIngredients({
   initialIngredients,
   baseServings,
+  servings,
   onServingsChange,
 }: RecipeIngredientsProps) {
-  const [servings, setServings] = useState(baseServings);
+  const [internalServings, setInternalServings] = useState(baseServings);
   const [system, setSystem] = useState<'metric' | 'imperial'>('metric');
-
-  useEffect(() => {
-    if (onServingsChange) {
-      onServingsChange(servings);
-    }
-  }, [servings, onServingsChange]);
+  const currentServings = servings ?? internalServings;
 
   const toggleSystem = () =>
     setSystem((prev) => (prev === 'metric' ? 'imperial' : 'metric'));
 
-  const formatQuantity = (val: number): string => {
-    // Try to format as fraction if it's close to common cooking fractions
-    const tolerance = 0.05;
-    const whole = Math.floor(val);
-    const remainder = val - whole;
+  const updateServings = (nextServings: number) => {
+    if (servings === undefined) {
+      setInternalServings(nextServings);
+    }
 
-    if (remainder < tolerance) return whole.toString();
-    if (Math.abs(remainder - 0.25) < tolerance)
-      return whole > 0 ? `${whole} 1/4` : '1/4';
-    if (Math.abs(remainder - 0.33) < tolerance)
-      return whole > 0 ? `${whole} 1/3` : '1/3';
-    if (Math.abs(remainder - 0.5) < tolerance)
-      return whole > 0 ? `${whole} 1/2` : '1/2';
-    if (Math.abs(remainder - 0.66) < tolerance)
-      return whole > 0 ? `${whole} 2/3` : '2/3';
-    if (Math.abs(remainder - 0.75) < tolerance)
-      return whole > 0 ? `${whole} 3/4` : '3/4';
-
-    // Fallback to decimal
-    return parseFloat(val.toFixed(2)).toString();
+    onServingsChange?.(nextServings);
   };
 
   const processIngredient = (ing: Ingredient) => {
-    let scaledValue = 0;
-    let value = 0;
-
-    // Improved parsing for "1 1/2" or "1/2" or "1.5"
-    try {
-      if (ing.quantity.includes('/')) {
-        // Handle fractions like "1 1/2" or "1/2"
-        const parts = ing.quantity.split(' ');
-        if (parts.length === 2) {
-          value = parseFloat(parts[0]) + math.number(math.fraction(parts[1]));
-        } else {
-          value = math.number(math.fraction(ing.quantity));
-        }
-      } else {
-        value = parseFloat(ing.quantity);
-      }
-    } catch {
-      value = parseFloat(ing.quantity) || 0;
+    const parsedValue = parseIngredientQuantity(ing.quantity);
+    if (parsedValue === null) {
+      return {
+        quantity:
+          typeof ing.quantity === 'number'
+            ? ing.quantity.toString()
+            : ing.quantity,
+        unit:
+          ing.unit !== 'piece' && ing.unit !== 'universal' ? ing.unit || '' : '',
+      };
     }
 
-    if (isNaN(value)) value = 0;
-    scaledValue = value * (servings / baseServings);
+    const scaledValue = parsedValue * (currentServings / baseServings);
 
     // Unit Conversion
     let displayValue = scaledValue;
@@ -135,10 +112,10 @@ export function RecipeIngredients({
     }
 
     return {
-      quantity: displayValue > 0 ? formatQuantity(displayValue) : ing.quantity,
+      quantity: formatIngredientQuantity(displayValue),
       unit:
         displayUnit !== 'piece' && displayUnit !== 'universal'
-          ? displayUnit
+          ? displayUnit || ''
           : '',
     };
   };
@@ -169,9 +146,9 @@ export function RecipeIngredients({
               type="number"
               min="1"
               className="w-12 bg-transparent text-center font-bold text-stone-700 focus:outline-none text-sm"
-              value={servings}
+              value={currentServings}
               onChange={(e) =>
-                setServings(Math.max(1, parseInt(e.target.value) || 1))
+                updateServings(Math.max(1, Number.parseInt(e.target.value, 10) || 1))
               }
             />
             <span className="text-sm text-stone-500">servings</span>

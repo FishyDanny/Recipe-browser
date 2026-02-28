@@ -27,7 +27,7 @@ export function QRScanner({ onScanSuccess, onClose }: QRScannerProps) {
           scanner.clear();
           onScanSuccess(decodedText);
         },
-        (err) => {
+        () => {
           // Silent scan errors (happens when no QR is in frame)
         }
       );

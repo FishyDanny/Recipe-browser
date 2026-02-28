@@ -266,6 +266,7 @@ export default async function RecipeDetailPage({ params }: PageProps) {
                   title: recipe.title,
                   ingredients: ingredients,
                   instructions: instructions,
+                  baseServings: recipe.servings || 4,
                 }}
               />
               <a

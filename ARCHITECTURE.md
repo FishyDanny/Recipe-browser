@@ -1,59 +1,132 @@
-# System Architecture: The 'Gemini Protocol' v2
+# System Architecture: Gemini Protocol v2
 
 ## Overview
-To ensure scalability, testability, and code reuse across Web, Mobile (iOS/Android), and Desktop clients, this project adopts a strict **Service-Layered Architecture**.
+
+The application uses a strict service-layered model so Web, Mobile, and Desktop clients can reuse the same business logic.
 
 ## Directory Structure
 
-```
+```text
 src/
-├── app/                  # Presentation Layer (Next.js App Router)
-│   ├── api/              # REST Controllers (for Mobile/Desktop/External)
-│   └── recipes/          # Web Views (React Server Components)
-├── actions/              # Server Action Controllers (for Web Forms)
-├── services/             # Service Layer (Business Logic)
-├── schemas/              # Validation Layer (Zod Schemas)
-├── lib/                  # Infrastructure Layer (DB Connection, Auth)
-└── components/           # UI Library
+|-- app/                  # Presentation layer (Next.js App Router)
+|   |-- api/              # API controllers (mobile/desktop/json clients)
+|   `-- recipes/          # Web pages (RSC + client components)
+|-- actions/              # Server action controllers (web mutations)
+|-- services/             # Business logic layer
+|-- schemas/              # Shared Zod validation
+|-- lib/                  # Infrastructure adapters (prisma, auth, external SDKs)
+`-- components/           # Reusable UI components
 ```
 
-## The Layers
+## Layer Rules
 
-### 1. Service Layer (`src/services`)
-**Responsibility**: The brain of the application. Contains ALL business logic.
-- **Rules**:
-  - NEVER returns HTTP Responses (no `NextResponse`).
-  - NEVER calls `redirect()`.
-  - Returns plain JavaScript objects or throws standard Errors.
-  - Interacts directly with Prisma/DB.
-- **Example**: `RecipeService.createRecipe(data, userId)`
+### Service Layer (`src/services`)
 
-### 2. Controller Layer
-**Responsibility**: Handling the "Request/Response" lifecycle.
+- Contains business rules and permissions.
+- Can call Prisma and external providers.
+- Returns typed objects or throws errors.
+- Must not return `NextResponse` or call `redirect()`.
 
-#### A. Server Actions (`src/actions`) - For WEB
-- **Role**: Handles form submissions from React Client Components.
-- **Behavior**:
-  - Validates input using `src/schemas`.
-  - Calls `Service Layer`.
-  - Revalidates Next.js cache (`revalidatePath`).
-  - Redirects user (`redirect`).
+### Controller Layer
 
-#### B. API Routes (`src/app/api`) - For MOBILE/DESKTOP
-- **Role**: JSON endpoints for non-browser clients (iOS/Android).
-- **Behavior**:
-  - Validates input.
-  - Calls `Service Layer`.
-  - Returns JSON `NextResponse.json()`.
-  - Handles HTTP status codes (200, 400, 500).
+- Server Actions (`src/actions`):
+  - validate with Zod
+  - call services
+  - revalidate + redirect for web UX
+- API Routes (`src/app/api`):
+  - validate with Zod
+  - call services
+  - map errors to HTTP status codes
 
-### 3. Validation Layer (`src/schemas`)
-- **Role**: Shared Zod schemas to ensure inputs are identical for both Web and Mobile.
+### Validation Layer (`src/schemas`)
 
----
+- Shared schema contracts for forms, actions, and APIs.
+- Acts as input boundary for all mutations.
 
-## Why this structure?
-1.  **Code Reuse**: The complex logic of "Creating a Recipe" (parsing ingredients, calculating nutrition, saving to DB) is written ONCE in `RecipeService`. Both the Web Form and the iPhone App use this same function.
-2.  **Testability**: We can write unit tests for `RecipeService` without needing to mock a fake Browser Request or Next.js context.
-3.  **Type Safety**: Zod schemas shared between frontend forms and backend validation ensure end-to-end type safety.
+## Runtime Architecture (Mermaid)
 
+```mermaid
+flowchart LR
+    subgraph Clients
+        Web[Web App]
+        Mobile[Mobile Wrapper]
+        Desktop[Desktop Wrapper]
+    end
+
+    subgraph Presentation["Next.js App Router"]
+        Pages[RSC + Client Components]
+        Actions[Server Actions]
+        APIs[API Routes]
+    end
+
+    subgraph Domain["Service Layer"]
+        RecipeService[Recipe Service]
+        DiscoveryService[Discovery Service]
+        InteractionService[Interaction Service]
+        ImportService[Import Service]
+        ModerationService[Moderation Service]
+        BillingService[Subscription Service]
+        PlannerService[Meal Plan Service]
+    end
+
+    subgraph Validation
+        Zod[Shared Zod Schemas]
+    end
+
+    subgraph Infra["Infrastructure Layer"]
+        Prisma[Prisma Client]
+        Auth[Better Auth]
+        Storage[Object Storage]
+        AI[AI Provider]
+        Billing[Billing Provider]
+        Moderation[Moderation Provider]
+        Sentry[Sentry]
+    end
+
+    DB[(SQLite)]
+
+    Web --> Pages
+    Mobile --> APIs
+    Desktop --> APIs
+
+    Pages --> Actions
+    Actions --> Zod
+    APIs --> Zod
+
+    Actions --> Domain
+    APIs --> Domain
+
+    Domain --> Prisma
+    Prisma --> DB
+
+    Domain --> Auth
+    Domain --> Storage
+    Domain --> AI
+    Domain --> Billing
+    Domain --> Moderation
+    Pages --> Sentry
+    APIs --> Sentry
+```
+
+## Planned Feature Module Mapping
+
+```mermaid
+flowchart TD
+    TimerUI[Interactive Timers UI] --> TimerSvc[Timer Parsing Service]
+    SmartImportUI[Smart Import UI] --> ImportSvc[Import Service]
+    ModHooks[Content Moderation Hooks] --> ModerationSvc[Moderation Service]
+    DiscoveryUI[Enhanced Discovery UI] --> DiscoverySvc[Discovery Service]
+    PantryUI[Pantry Search UI] --> PantrySvc[Pantry Search Service]
+    PlannerUI[Meal Plan UI] --> PlannerSvc[Meal Plan Service]
+    ProGate[Pro Gatekeeper] --> SubscriptionSvc[Subscription Service]
+
+    ImportSvc --> RecipeSvc[Recipe Service]
+    PantrySvc --> RecipeSvc
+    DiscoverySvc --> RecipeSvc
+    PlannerSvc --> RecipeSvc
+
+    RecipeSvc --> Prisma[(Prisma + SQLite)]
+    ModerationSvc --> ExternalMod[Moderation Provider]
+    PlannerSvc --> ExternalAI[AI Provider]
+    SubscriptionSvc --> ExternalBill[Billing Provider]
+```

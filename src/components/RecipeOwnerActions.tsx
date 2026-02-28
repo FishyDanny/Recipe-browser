@@ -202,6 +202,13 @@ export function RecipeOwnerActions({
   const getShareUrl = () =>
     typeof window !== 'undefined' ? window.location.href : '';
   const getShareText = () => `Check out this recipe on RecipeBrowser!`;
+  const getQrValue = () => {
+    if (typeof window === 'undefined') {
+      return `/import/${importCode}`;
+    }
+
+    return `${window.location.origin}/import/${importCode}`;
+  };
 
   return (
     <>
@@ -209,6 +216,7 @@ export function RecipeOwnerActions({
         <button
           onClick={() => setIsOpen(!isOpen)}
           className="p-2 rounded-full hover:bg-stone-100 text-stone-500 transition-colors"
+          aria-label="Recipe actions"
         >
           <MoreVertical size={20} />
         </button>
@@ -367,7 +375,7 @@ export function RecipeOwnerActions({
             <div className="bg-white p-4 rounded-xl border border-stone-200 inline-block mb-6">
               <QRCodeCanvas
                 ref={qrRef}
-                value={`https://recipe-browser.app/import/${importCode}`}
+                value={getQrValue()}
                 size={200}
                 level="H"
                 includeMargin={true}

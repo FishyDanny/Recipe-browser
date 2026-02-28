@@ -1,29 +1,27 @@
-import prisma from '@/lib/prisma';
+import { RecipeService } from '@/services/recipe-service';
 import { NextResponse } from 'next/server';
 
 interface Params {
   params: Promise<{ code: string }>;
 }
 
-export async function GET(req: Request, { params }: Params) {
+export async function GET(_req: Request, { params }: Params) {
   try {
     const { code } = await params;
+    const normalizedCode = code.trim().toUpperCase();
 
-    if (!code) {
-      return new NextResponse('Missing code', { status: 400 });
+    if (!/^[A-Z0-9]{8}$/.test(normalizedCode)) {
+      return new NextResponse('Invalid code', { status: 400 });
     }
 
-    const recipe = await prisma.recipe.findUnique({
-      where: { importCode: code.toUpperCase() },
-      select: { id: true }, // We just need the ID to redirect
-    });
+    const recipeId = await RecipeService.getRecipeIdByImportCode(normalizedCode);
 
-    if (!recipe) {
+    if (!recipeId) {
       return new NextResponse('Recipe not found', { status: 404 });
     }
 
-    return NextResponse.json({ id: recipe.id });
-  } catch (_error) {
+    return NextResponse.json({ id: recipeId });
+  } catch {
     return new NextResponse('Internal Error', { status: 500 });
   }
 }

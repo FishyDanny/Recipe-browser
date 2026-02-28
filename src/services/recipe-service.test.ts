@@ -74,7 +74,9 @@ describe('RecipeService', () => {
         importCode: 'OLDCODE1',
       };
 
-      (prisma.recipe.findUnique as jest.Mock).mockResolvedValue(originalRecipe);
+      (prisma.recipe.findUnique as jest.Mock)
+        .mockResolvedValueOnce(originalRecipe)
+        .mockResolvedValueOnce(null);
       (prisma.recipe.create as jest.Mock).mockResolvedValue({
         id: 'remix-1',
         title: 'Remix of Original Pasta',

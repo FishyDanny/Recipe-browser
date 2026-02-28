@@ -91,6 +91,8 @@ docker compose up --build
 ```
 
 The SQLite database is stored in a named volume (`prisma-data`) at `/app/prisma`.
+Automated backups are created every 6 hours by the `sqlite-backup` service and
+stored in `prisma-backups` as timestamped `.bak` files.
 
 ## Docs
 
@@ -99,6 +101,7 @@ Reference docs live in `docs/`:
 - `docs/production.md`
 - `docs/proposal.md`
 - `docs/TASKS.md`
+- `docs/unchecked-user-stories-implementation.md`
 
 ## 📂 Project Structure
 

@@ -16,7 +16,7 @@ This document aggregates all user stories, backlog items, and competitive analys
   - [x] Research/Implement backup strategy (e.g., Litestream/LiteFS or S3 cron job).
   - [x] Ensure DB file persistence in Docker (volume mount).
   - [x] **AC**: DB survives container restart; Backups are automated.
-  - **NOTE**: NOT IMPLEMENTED - No backup strategy found (no Litestream/LiteFS/S3). Dockerfile exists but does NOT mount volumes for DB persistence.
+  - **NOTE**: Verified - `docker-compose.yml` persists SQLite in `prisma-data` and a `sqlite-backup` sidecar performs automated periodic backups to `prisma-backups`.
 
 - [x] **[INF-03] Environment Configuration**
   - [x] Create `.env.example` template with dummy values.
@@ -72,7 +72,7 @@ This document aggregates all user stories, backlog items, and competitive analys
   - [x] Add "Servings" selector (e.g., -, +, or specific number) to Recipe View.
   - [x] Implement frontend logic to multiply quantities dynamically.
   - [x] **AC**: Changing servings from 4 to 8 doubles all numeric quantities immediately.
-  - **NOTE**: PARTIALLY IMPLEMENTED - Core scaling works in RecipeIngredients but NOT integrated in Cook Mode.
+  - **NOTE**: Verified - scaling logic is available in both Recipe View and Cook Mode via servings controls.
 
 - [x] **[RB-05] "Surprise Me" Randomizer**
   - [x] Create API endpoint `GET /api/recipes/random`.
@@ -86,7 +86,7 @@ This document aggregates all user stories, backlog items, and competitive analys
   - [x] Implement [Screen Wake Lock API](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API).
   - [x] Add toggle switch "Keep Screen On" in Cook Mode view.
   - [x] **AC**: Phone screen does not dim while toggle is active.
-  - **NOTE**: PARTIALLY IMPLEMENTED - Wake Lock API is used (always on in Cook Mode) but NO toggle switch for user control.
+  - **NOTE**: Verified - Cook Mode now exposes a user-controlled "Keep Screen On" toggle and manages Wake Lock lifecycle accordingly.
 
 - [ ] **[New] Interactive Timers (Paprika Feature)**
   - [ ] Create regex utility to detect time strings (e.g., "20 mins", "1 hour") in instructions.

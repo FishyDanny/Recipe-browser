@@ -1,6 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { RecipeOwnerActions } from '../RecipeOwnerActions'
-import { useRouter } from 'next/navigation'
 
 // Mock dependencies
 const mockPush = jest.fn()
@@ -16,6 +15,7 @@ jest.mock('next/navigation', () => ({
 describe('RecipeOwnerActions Component', () => {
   const defaultProps = {
     recipeId: '123',
+    recipeTitle: 'Test Recipe',
     isOwner: true,
     initialImportCode: 'CODE1234',
   }

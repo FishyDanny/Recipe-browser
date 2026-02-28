@@ -17,27 +17,37 @@ export function FAQViewer({ faqs }: { faqs: FAQ[] }) {
       </div>
       
       <div className="space-y-2">
-        {faqs.map((faq, index) => (
-          <div key={index} className="border border-stone-200 rounded-xl overflow-hidden bg-white">
-            <button
-              onClick={() => setOpenIndex(openIndex === index ? null : index)}
-              className="w-full flex justify-between items-center p-4 text-left hover:bg-stone-50 transition-colors"
-            >
-              <span className="font-semibold text-stone-700">{faq.question}</span>
-              {openIndex === index ? (
-                <ChevronUp className="text-stone-400" size={20} />
-              ) : (
-                <ChevronDown className="text-stone-400" size={20} />
+        {faqs.map((faq, index) => {
+          const isOpen = openIndex === index
+          const panelId = `faq-panel-${index}`
+
+          return (
+            <div key={index} className="border border-stone-200 rounded-xl overflow-hidden bg-white">
+              <button
+                onClick={() => setOpenIndex(isOpen ? null : index)}
+                className="w-full flex justify-between items-center p-4 text-left hover:bg-stone-50 transition-colors"
+                aria-expanded={isOpen}
+                aria-controls={panelId}
+              >
+                <span className="font-semibold text-stone-700">{faq.question}</span>
+                {isOpen ? (
+                  <ChevronUp className="text-stone-400" size={20} />
+                ) : (
+                  <ChevronDown className="text-stone-400" size={20} />
+                )}
+              </button>
+              
+              {isOpen && (
+                <div
+                  id={panelId}
+                  className="p-4 pt-0 text-stone-600 text-sm leading-relaxed border-t border-stone-100 bg-stone-50/30"
+                >
+                  {faq.answer}
+                </div>
               )}
-            </button>
-            
-            {openIndex === index && (
-              <div className="p-4 pt-0 text-stone-600 text-sm leading-relaxed border-t border-stone-100 bg-stone-50/30">
-                {faq.answer}
-              </div>
-            )}
-          </div>
-        ))}
+            </div>
+          )
+        })}
       </div>
     </div>
   )

@@ -7,6 +7,27 @@ services:
       - .env
     volumes:
       - prisma-data:/app/prisma
+    restart: unless-stopped
+
+  sqlite-backup:
+    image: alpine:3.21
+    depends_on:
+      - app
+    volumes:
+      - prisma-data:/data:ro
+      - prisma-backups:/backups
+    command: >
+      sh -c "mkdir -p /backups &&
+      while true; do
+        if [ -f /data/dev.db ]; then
+          timestamp=$$(date +%Y%m%d%H%M%S);
+          cp /data/dev.db /backups/dev.db.$$timestamp.bak;
+          find /backups -type f -name '*.bak' -mtime +14 -delete;
+        fi;
+        sleep 21600;
+      done"
+    restart: unless-stopped
 
 volumes:
   prisma-data:
+  prisma-backups:

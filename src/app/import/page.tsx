@@ -5,6 +5,45 @@ import { QrCode, Hash, ArrowRight, Loader2 } from 'lucide-react';
 import { QRScanner } from '@/components/QRScanner';
 import { useRouter } from 'next/navigation';
 
+const IMPORT_CODE_REGEX = /^[A-Z0-9]{8}$/;
+
+function extractImportCode(rawValue: string) {
+  const value = rawValue.trim();
+  if (!value) {
+    return null;
+  }
+
+  const directCode = value.toUpperCase();
+  if (IMPORT_CODE_REGEX.test(directCode)) {
+    return directCode;
+  }
+
+  try {
+    const parsedUrl = new URL(value);
+    const segment = parsedUrl.pathname.split('/').filter(Boolean).at(-1);
+
+    if (segment) {
+      const normalizedSegment = segment.toUpperCase();
+      if (IMPORT_CODE_REGEX.test(normalizedSegment)) {
+        return normalizedSegment;
+      }
+    }
+  } catch {
+    // Non-URL input is handled below by token extraction.
+  }
+
+  const token = value.toUpperCase().match(/[A-Z0-9]{8}/)?.[0];
+  return token && IMPORT_CODE_REGEX.test(token) ? token : null;
+}
+
+function getErrorMessage(error: unknown) {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+
+  return 'Failed to import recipe';
+}
+
 export default function ImportPage() {
   const router = useRouter();
   const [code, setCode] = useState('');
@@ -12,9 +51,18 @@ export default function ImportPage() {
   const [showScanner, setShowScanner] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleImport = async (importCode: string) => {
+  const handleImport = async (inputValue: string) => {
+    const importCode = extractImportCode(inputValue);
+
+    if (!importCode) {
+      setError('Enter a valid 8-character recipe code.');
+      return;
+    }
+
+    setCode(importCode);
     setLoading(true);
     setError(null);
+
     try {
       const res = await fetch(`/api/import/${importCode}`);
       if (!res.ok) {
@@ -24,18 +72,16 @@ export default function ImportPage() {
       }
       const data = await res.json();
       router.push(`/recipes/${data.id}`);
-    } catch (err: unknown) {
-      setError((err as Error).message);
+    } catch (error) {
+      setError(getErrorMessage(error));
+    } finally {
       setLoading(false);
     }
   };
 
   const onScanSuccess = (decodedText: string) => {
     setShowScanner(false);
-    // Handle cases where the QR might be a URL or just the code
-    const parts = decodedText.split('/');
-    const code = parts[parts.length - 1];
-    handleImport(code);
+    handleImport(decodedText);
   };
 
   return (
@@ -71,18 +117,32 @@ export default function ImportPage() {
             }}
             className="flex gap-2"
           >
+            <label htmlFor="import-code-input" className="sr-only">
+              8-character recipe code
+            </label>
             <input
+              id="import-code-input"
               type="text"
               placeholder="e.g. A1B2C3D4"
               className="flex-1 px-4 py-3 rounded-2xl border-stone-200 focus:ring-emerald-500 focus:border-emerald-500 font-mono text-center uppercase tracking-widest"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={(e) =>
+                setCode(
+                  e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
+                )
+              }
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={8}
+              pattern="[A-Za-z0-9]{8}"
               disabled={loading}
             />
             <button
               type="submit"
-              disabled={loading || !code}
+              disabled={loading || code.length !== 8}
               className="bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-200 text-white p-3 rounded-2xl transition-all"
+              aria-label="Import recipe"
             >
               {loading ? (
                 <Loader2 className="animate-spin" size={24} />
@@ -92,7 +152,10 @@ export default function ImportPage() {
             </button>
           </form>
           {error && (
-            <p className="mt-3 text-red-500 text-sm text-center font-medium">
+            <p
+              className="mt-3 text-red-500 text-sm text-center font-medium"
+              aria-live="polite"
+            >
               {error}
             </p>
           )}
@@ -102,6 +165,7 @@ export default function ImportPage() {
         <button
           onClick={() => setShowScanner(true)}
           className="w-full bg-white p-8 rounded-[2rem] shadow-sm border border-stone-100 hover:border-emerald-300 hover:bg-emerald-50/30 transition-all text-left group"
+          type="button"
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
