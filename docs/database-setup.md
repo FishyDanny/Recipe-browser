@@ -24,6 +24,9 @@ BETTER_AUTH_URL="http://localhost:3000"
 BETTER_AUTH_TRUSTED_ORIGINS="http://localhost:3000"
 ```
 
+Do not wrap env values in extra quotes when setting them in Vercel UI.
+The value must begin directly with `postgresql://` or `postgres://`.
+
 ## 3. Apply Database Schema
 
 From project root:
