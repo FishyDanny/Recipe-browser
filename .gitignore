@@ -13,6 +13,7 @@ out/
 
 # Artifacts
 .artifacts/
+.sisyphus/
 
 # Production
 build

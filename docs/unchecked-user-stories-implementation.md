@@ -15,7 +15,7 @@ This document defines implementation proposals for every unchecked story in `doc
   - No `any`.
 - Storage:
   - Binary media in object storage.
-  - SQLite stores metadata and relational links.
+  - PostgreSQL stores metadata and relational links.
 - Security:
   - Auth and ownership checks in service methods.
   - Rate limiting for expensive features.

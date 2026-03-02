@@ -1,20 +1,9 @@
 import type { Metadata } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import Link from 'next/link'
 import { Home, Search as SearchIcon, PlusCircle, QrCode } from 'lucide-react'
 import { SearchBar } from '@/components/SearchBar'
 import { NavUserMenu } from '@/components/NavUserMenu'
-
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
-})
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-})
 
 export const metadata: Metadata = {
   title: 'RecipeBrowser',
@@ -28,7 +17,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased pb-20 md:pb-0 md:pt-20`}>
+      <body className="antialiased pb-20 md:pb-0 md:pt-20">
         {/* Navigation - Mobile Bottom Bar / Desktop Top Bar */}
         <nav className="fixed bottom-0 left-0 right-0 md:top-0 md:bottom-auto bg-white/90 backdrop-blur-xl border-t md:border-t-0 md:border-b border-stone-100 z-50">
           <div className="container mx-auto px-6 h-20 flex items-center justify-between">

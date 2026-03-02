@@ -83,7 +83,7 @@ flowchart LR
         Sentry[Sentry]
     end
 
-    DB[(SQLite)]
+    DB[(PostgreSQL)]
 
     Web --> Pages
     Mobile --> APIs
@@ -125,7 +125,7 @@ flowchart TD
     DiscoverySvc --> RecipeSvc
     PlannerSvc --> RecipeSvc
 
-    RecipeSvc --> Prisma[(Prisma + SQLite)]
+    RecipeSvc --> Prisma[(Prisma + PostgreSQL)]
     ModerationSvc --> ExternalMod[Moderation Provider]
     PlannerSvc --> ExternalAI[AI Provider]
     SubscriptionSvc --> ExternalBill[Billing Provider]

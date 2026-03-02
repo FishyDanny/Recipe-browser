@@ -16,7 +16,7 @@ This document aggregates all user stories, backlog items, and competitive analys
   - [x] Research/Implement backup strategy (e.g., Litestream/LiteFS or S3 cron job).
   - [x] Ensure DB file persistence in Docker (volume mount).
   - [x] **AC**: DB survives container restart; Backups are automated.
-  - **NOTE**: Verified - `docker-compose.yml` persists SQLite in `prisma-data` and a `sqlite-backup` sidecar performs automated periodic backups to `prisma-backups`.
+  - **NOTE**: Historical item from SQLite era. Current deployment target is managed PostgreSQL for Vercel.
 
 - [x] **[INF-03] Environment Configuration**
   - [x] Create `.env.example` template with dummy values.

@@ -9,7 +9,8 @@
 | **Lint**          | `npm run lint`           | ESLint check                        |
 | **Build**         | `npm run build`          | Next.js production build            |
 | **Dev Server**    | `npm run dev`            | Local development (localhost:3000)  |
-| **DB Migrate**    | `npx prisma migrate dev` | Apply Prisma schema changes         |
+| **Docker Dev**    | `npm run dev:docker`     | Dockerized dev with hot reload      |
+| **DB Migrate**    | `npm run db:migrate:dev` | Apply Prisma schema changes         |
 
 ## 2. The Gemini Protocol (Architecture Standards)
 

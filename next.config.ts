@@ -1,9 +1,13 @@
 import { withSentryConfig } from '@sentry/nextjs';
 import type { NextConfig } from 'next';
+import path from 'path';
 
 const nextConfig: NextConfig = {
   output: 'standalone',
   distDir: process.env.TEST_DIST_DIR || '.next',
+  turbopack: {
+    root: path.resolve(__dirname),
+  },
   async headers() {
     return [
       {

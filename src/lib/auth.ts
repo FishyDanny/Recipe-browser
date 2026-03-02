@@ -2,33 +2,36 @@ import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { prisma } from '@/lib/prisma';
 
+function collectTrustedOrigins() {
+  const originSet = new Set<string>([
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+  ]);
+
+  if (process.env.BETTER_AUTH_URL) {
+    originSet.add(process.env.BETTER_AUTH_URL);
+  }
+
+  if (process.env.VERCEL_URL) {
+    originSet.add(`https://${process.env.VERCEL_URL}`);
+  }
+
+  const extraOrigins = process.env.BETTER_AUTH_TRUSTED_ORIGINS
+    ?.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  extraOrigins?.forEach((origin) => originSet.add(origin));
+
+  return Array.from(originSet);
+}
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
-    provider: 'sqlite',
+    provider: 'postgresql',
   }),
   emailAndPassword: {
     enabled: true,
   },
-  trustedOrigins: [
-    'http://localhost:3000',
-    'http://127.0.0.1:3000',
-    'http://localhost:3007', // Add 3007
-    'http://127.0.0.1:3007',
-    // Keep old ones
-    'http://localhost:3005',
-    'http://127.0.0.1:3005',
-    'http://localhost:3006',
-    'http://127.0.0.1:3006',
-    'http://localhost:3001',
-    'http://127.0.0.1:3001',
-    'http://localhost:3002',
-    'http://127.0.0.1:3002',
-    'http://localhost:3003',
-    'http://127.0.0.1:3003',
-    'http://localhost:3004',
-    'http://127.0.0.1:3004',
-    'http://172.29.112.1:3000',
-    'http://192.168.0.179:3000',
-    'http://192.168.0.171:3000',
-  ],
+  trustedOrigins: collectTrustedOrigins(),
 });
