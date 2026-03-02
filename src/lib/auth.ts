@@ -2,24 +2,89 @@ import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { prisma } from '@/lib/prisma';
 
-function collectTrustedOrigins() {
+function normalizeOrigin(value: string | undefined) {
+  if (!value) {
+    return undefined;
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+
+  const hasDoubleQuotes =
+    trimmed.startsWith('"') && trimmed.endsWith('"') && trimmed.length >= 2;
+  const hasSingleQuotes =
+    trimmed.startsWith("'") && trimmed.endsWith("'") && trimmed.length >= 2;
+
+  const unquoted = hasDoubleQuotes || hasSingleQuotes ? trimmed.slice(1, -1) : trimmed;
+  return unquoted.replace(/\/$/, '');
+}
+
+function extractOrigin(url: string | undefined) {
+  const normalizedUrl = normalizeOrigin(url);
+  if (!normalizedUrl) {
+    return undefined;
+  }
+
+  try {
+    return new URL(normalizedUrl).origin;
+  } catch {
+    return undefined;
+  }
+}
+
+function getRequestHostOrigin(request?: Request) {
+  if (!request) {
+    return undefined;
+  }
+
+  const forwardedHost = request.headers.get('x-forwarded-host');
+  const host = forwardedHost || request.headers.get('host');
+  if (!host) {
+    return undefined;
+  }
+
+  const forwardedProto = request.headers.get('x-forwarded-proto');
+  const protocol =
+    forwardedProto ||
+    (host.includes('localhost') || host.startsWith('127.0.0.1') ? 'http' : 'https');
+
+  return `${protocol}://${host}`;
+}
+
+function collectStaticTrustedOrigins() {
   const originSet = new Set<string>([
     'http://localhost:3000',
     'http://127.0.0.1:3000',
+    'https://*.vercel.app',
   ]);
 
-  if (process.env.BETTER_AUTH_URL) {
-    originSet.add(process.env.BETTER_AUTH_URL);
+  const betterAuthUrlOrigin = extractOrigin(process.env.BETTER_AUTH_URL);
+  if (betterAuthUrlOrigin) {
+    originSet.add(betterAuthUrlOrigin);
   }
 
-  if (process.env.VERCEL_URL) {
-    originSet.add(`https://${process.env.VERCEL_URL}`);
+  const vercelDeploymentOrigin = extractOrigin(
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined
+  );
+  if (vercelDeploymentOrigin) {
+    originSet.add(vercelDeploymentOrigin);
+  }
+
+  const vercelProductionOrigin = extractOrigin(
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : undefined
+  );
+  if (vercelProductionOrigin) {
+    originSet.add(vercelProductionOrigin);
   }
 
   const extraOrigins = process.env.BETTER_AUTH_TRUSTED_ORIGINS
     ?.split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+    .map((origin) => normalizeOrigin(origin))
+    .filter((origin): origin is string => Boolean(origin));
 
   extraOrigins?.forEach((origin) => originSet.add(origin));
 
@@ -33,5 +98,14 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
-  trustedOrigins: collectTrustedOrigins(),
+  trustedOrigins: async (request) => {
+    const originSet = new Set(collectStaticTrustedOrigins());
+    const requestOrigin = getRequestHostOrigin(request);
+
+    if (requestOrigin) {
+      originSet.add(requestOrigin);
+    }
+
+    return Array.from(originSet);
+  },
 });

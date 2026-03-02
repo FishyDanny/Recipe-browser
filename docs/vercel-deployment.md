@@ -22,6 +22,12 @@ Set these in Project Settings -> Environment Variables:
 - `BETTER_AUTH_TRUSTED_ORIGINS` (include production URL and any preview domains you trust)
 - `SENTRY_DSN` (optional)
 
+Recommended `BETTER_AUTH_TRUSTED_ORIGINS` value:
+
+```txt
+https://your-app.vercel.app,https://*.vercel.app
+```
+
 If you connected Vercel Postgres:
 
 - You can set `DATABASE_URL` to the value of `POSTGRES_PRISMA_URL` (pooled) for runtime.
