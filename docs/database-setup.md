@@ -11,14 +11,17 @@ Reason: it is free to start, works well with Prisma, and is reliable for small p
 3. Create a database named `recipe_browser`.
 4. Copy the connection string.
 
-Use the non-pooled connection string for migrations.
+Use:
+- pooled connection string for `DATABASE_URL` (runtime)
+- non-pooled connection string for `DIRECT_URL` (migrations)
 
 ## 2. Configure Local Environment
 
 Update `.env`:
 
 ```env
-DATABASE_URL="postgresql://<user>:<password>@<host>/<db>?sslmode=require"
+DATABASE_URL="postgresql://<user>:<password>@<host>-pooler/<db>?sslmode=require"
+DIRECT_URL="postgresql://<user>:<password>@<host>/<db>?sslmode=require"
 BETTER_AUTH_SECRET="<your-secret>"
 BETTER_AUTH_URL="http://localhost:3000"
 BETTER_AUTH_TRUSTED_ORIGINS="http://localhost:3000"
@@ -34,6 +37,12 @@ From project root:
 ```bash
 npm install
 npm run db:migrate:deploy
+```
+
+With Neon URLs explicitly:
+
+```bash
+DATABASE_URL="<pooled-url>" DIRECT_URL="<non-pooled-url>" npm run db:migrate:deploy
 ```
 
 If you are starting fresh and only need current schema state:
@@ -64,4 +73,5 @@ Use this local URL in `.env`:
 
 ```env
 DATABASE_URL="postgresql://recipe_browser:recipe_browser@localhost:5432/recipe_browser?schema=public"
+DIRECT_URL="postgresql://recipe_browser:recipe_browser@localhost:5432/recipe_browser?schema=public"
 ```

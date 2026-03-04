@@ -16,7 +16,8 @@ Push this repo to GitHub/GitLab/Bitbucket.
 
 Set these in Project Settings -> Environment Variables:
 
-- `DATABASE_URL` (**must** start with `postgresql://` or `postgres://`, no surrounding quotes)
+- `DATABASE_URL` (pooled URL, **must** start with `postgresql://` or `postgres://`, no surrounding quotes)
+- `DIRECT_URL` (non-pooled URL for Prisma migrations)
 - `BETTER_AUTH_SECRET`
 - `BETTER_AUTH_URL` (set to your production URL, e.g. `https://your-app.vercel.app`)
 - `BETTER_AUTH_TRUSTED_ORIGINS` (include production URL and any preview domains you trust)
@@ -30,8 +31,8 @@ https://your-app.vercel.app,https://*.vercel.app
 
 If you connected Vercel Postgres:
 
-- You can set `DATABASE_URL` to the value of `POSTGRES_PRISMA_URL` (pooled) for runtime.
-- Use `POSTGRES_URL_NON_POOLING` for migration commands where needed.
+- Set `DATABASE_URL` to `POSTGRES_PRISMA_URL` (pooled) for runtime.
+- Set `DIRECT_URL` to `POSTGRES_URL_NON_POOLING` (non-pooled) for Prisma migrations.
 
 ## 4. Run Migrations
 
@@ -41,12 +42,18 @@ Before first production launch, apply migrations to the production DB:
 npm run db:migrate:deploy
 ```
 
-Run this from local/CI with the production `DATABASE_URL`.
+Run this from local/CI with the production non-pooled URL (`DIRECT_URL`).
 
 If using Vercel Postgres, a reliable pattern is:
 
 ```bash
 DATABASE_URL="$POSTGRES_URL_NON_POOLING" npm run db:migrate:deploy
+```
+
+Or set both values explicitly:
+
+```bash
+DATABASE_URL="$POSTGRES_PRISMA_URL" DIRECT_URL="$POSTGRES_URL_NON_POOLING" npm run db:migrate:deploy
 ```
 
 ## 5. Deploy
