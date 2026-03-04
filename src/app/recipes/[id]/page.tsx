@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import { unstable_cache } from 'next/cache';
 import {
   Clock,
   ChefHat,
@@ -18,44 +19,56 @@ import { RecipeIngredients } from '@/components/RecipeIngredients';
 import { CookMode } from '@/components/CookMode';
 import parse from 'html-react-parser';
 import DOMPurify from 'isomorphic-dompurify';
+import {
+  parseRecipeFaqs,
+  parseRecipeIngredients,
+  parseRecipeInstructions,
+  parseRecipePhotos,
+  sanitizeImageSrc,
+} from '@/lib/recipeDataSafety';
 
 interface PageProps {
   params: Promise<{ id: string }>;
 }
 
-async function getRecipe(id: string) {
-  const recipe = await prisma.recipe.findUnique({
-    where: { id },
-    include: {
-      author: { select: { id: true, name: true, image: true } },
-      tags: true,
-      parentRecipe: {
-        select: { id: true, title: true, author: { select: { name: true } } },
-      },
-      remixes: {
-        select: { id: true, title: true, author: { select: { name: true } } },
-        take: 5,
-      },
-      comments: {
-        include: {
-          author: {
-            select: {
-              name: true,
-              image: true,
-              ratings: {
-                where: { recipeId: id },
-                select: { value: true },
+const getCachedRecipe = unstable_cache(
+  async (id: string) =>
+    prisma.recipe.findUnique({
+      where: { id },
+      include: {
+        author: { select: { id: true, name: true, image: true } },
+        tags: true,
+        parentRecipe: {
+          select: { id: true, title: true, author: { select: { name: true } } },
+        },
+        remixes: {
+          select: { id: true, title: true, author: { select: { name: true } } },
+          take: 5,
+        },
+        comments: {
+          include: {
+            author: {
+              select: {
+                name: true,
+                image: true,
+                ratings: {
+                  where: { recipeId: id },
+                  select: { value: true },
+                },
               },
             },
           },
+          orderBy: { createdAt: 'desc' },
         },
-        orderBy: { createdAt: 'desc' },
+        _count: { select: { likes: true, favorites: true } },
       },
-      _count: { select: { likes: true, favorites: true } },
-    },
-  });
-  if (!recipe) return null;
-  return recipe;
+    }),
+  ['recipe-detail'],
+  { revalidate: 120, tags: ['recipes'] }
+);
+
+async function getRecipe(id: string) {
+  return getCachedRecipe(id);
 }
 
 async function getUserInteractions(recipeId: string, userId?: string) {
@@ -92,17 +105,20 @@ export default async function RecipeDetailPage({ params }: PageProps) {
     session?.user?.id
   );
 
-  const ingredients = JSON.parse(recipe.ingredients as string);
-  const instructions = JSON.parse(recipe.instructions as string);
-  const faqs = recipe.faqs ? JSON.parse(recipe.faqs as string) : [];
+  const ingredients = parseRecipeIngredients(recipe.ingredients);
+  const instructions = parseRecipeInstructions(recipe.instructions);
+  const faqs = parseRecipeFaqs(recipe.faqs);
+  const recipePhoto = parseRecipePhotos(recipe.photos)[0] ?? null;
+  const sessionUserImage = sanitizeImageSrc(session?.user?.image);
+  const authorImage = sanitizeImageSrc(recipe.author.image);
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl pb-24">
       <div className="bg-white rounded-3xl overflow-hidden shadow-sm border border-stone-100">
         <div className="h-64 md:h-80 bg-stone-200 relative">
-          {recipe.photos ? (
+          {recipePhoto ? (
             <img
-              src={JSON.parse(recipe.photos)[0]}
+              src={recipePhoto}
               alt={recipe.title}
               className="w-full h-full object-cover"
             />
@@ -130,14 +146,14 @@ export default async function RecipeDetailPage({ params }: PageProps) {
               {recipe.title}
             </h1>
             <div className="flex items-center gap-3">
-              {session?.user?.image && (
+              {sessionUserImage && (
                 <Link
                   href="/profile"
                   className="w-10 h-10 rounded-full overflow-hidden border-2 border-white shadow-sm hover:scale-105 transition-transform"
                   title="Your Profile"
                 >
                   <img
-                    src={session.user.image}
+                    src={sessionUserImage}
                     alt="Me"
                     className="w-full h-full object-cover"
                   />
@@ -157,9 +173,9 @@ export default async function RecipeDetailPage({ params }: PageProps) {
               href={`/user/${recipe.author.id}`}
               className="flex items-center gap-2 hover:text-emerald-600 transition-colors"
             >
-              {recipe.author.image ? (
+              {authorImage ? (
                 <img
-                  src={recipe.author.image}
+                  src={authorImage}
                   alt={recipe.author.name || ''}
                   className="w-6 h-6 rounded-full object-cover"
                 />
@@ -310,39 +326,27 @@ export default async function RecipeDetailPage({ params }: PageProps) {
                 you have scaled the ingredients significantly.
               </p>
               <ol className="space-y-6">
-                {Array.isArray(instructions) &&
-                  instructions.map(
-                    (
-                      step: string | { text: string; image?: string },
-                      i: number
-                    ) => {
-                      const text = typeof step === 'string' ? step : step.text;
-                      const image =
-                        typeof step === 'string' ? null : step.image;
-
-                      return (
-                        <li key={i} className="flex gap-4 flex-col">
-                          <div className="flex gap-4">
-                            <span className="flex items-center justify-center w-8 h-8 rounded-full bg-stone-100 text-stone-600 font-bold text-sm shrink-0">
-                              {i + 1}
-                            </span>
-                            <p className="text-stone-600 leading-relaxed mt-1">
-                              {text}
-                            </p>
-                          </div>
-                          {image && (
-                            <div className="ml-12">
-                              <img
-                                src={image}
-                                alt={`Step ${i + 1}`}
-                                className="rounded-lg shadow-sm max-w-md w-full object-cover max-h-64"
-                              />
-                            </div>
-                          )}
-                        </li>
-                      );
-                    }
-                  )}
+                {instructions.map((step, i) => (
+                  <li key={i} className="flex gap-4 flex-col">
+                    <div className="flex gap-4">
+                      <span className="flex items-center justify-center w-8 h-8 rounded-full bg-stone-100 text-stone-600 font-bold text-sm shrink-0">
+                        {i + 1}
+                      </span>
+                      <p className="text-stone-600 leading-relaxed mt-1">
+                        {step.text}
+                      </p>
+                    </div>
+                    {step.image && (
+                      <div className="ml-12">
+                        <img
+                          src={step.image}
+                          alt={`Step ${i + 1}`}
+                          className="rounded-lg shadow-sm max-w-md w-full object-cover max-h-64"
+                        />
+                      </div>
+                    )}
+                  </li>
+                ))}
               </ol>
             </div>
           </div>

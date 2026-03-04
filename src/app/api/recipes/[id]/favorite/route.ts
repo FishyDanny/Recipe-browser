@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth-utils';
+import { revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
 
 interface Params {
@@ -22,11 +23,15 @@ export async function POST(req: Request, { params }: Params) {
       await prisma.favorite.delete({
         where: { userId_recipeId: { userId, recipeId: id } },
       });
+      revalidateTag('recipes', 'max');
+      revalidateTag('homepage', 'max');
       return NextResponse.json({ favorited: false });
     } else {
       await prisma.favorite.create({
         data: { userId, recipeId: id },
       });
+      revalidateTag('recipes', 'max');
+      revalidateTag('homepage', 'max');
       return NextResponse.json({ favorited: true });
     }
   } catch (_error) {

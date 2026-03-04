@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth-utils';
+import { revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
 
 interface Params {
@@ -93,6 +94,8 @@ export async function PUT(req: Request, { params }: Params) {
       },
     });
 
+    revalidateTag('recipes', 'max');
+    revalidateTag('homepage', 'max');
     return NextResponse.json(updatedRecipe);
   } catch (error) {
     console.error('Update error:', error);
@@ -119,6 +122,8 @@ export async function DELETE(req: Request, { params }: Params) {
       where: { id },
     });
 
+    revalidateTag('recipes', 'max');
+    revalidateTag('homepage', 'max');
     return new NextResponse(null, { status: 204 });
   } catch {
     return new NextResponse('Internal Error', { status: 500 });

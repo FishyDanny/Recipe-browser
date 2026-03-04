@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth-utils';
+import { revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
 
 interface Params {
@@ -37,6 +38,8 @@ export async function POST(req: Request, { params }: Params) {
         },
       });
     }
+    revalidateTag('recipes', 'max');
+    revalidateTag('homepage', 'max');
     return NextResponse.json({ success: true });
   } catch {
     return new NextResponse('Internal Error', { status: 500 });

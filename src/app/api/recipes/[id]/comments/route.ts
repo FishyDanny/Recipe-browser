@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth-utils';
+import { revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
 
 interface Params {
@@ -72,10 +73,14 @@ export async function POST(req: Request, { params }: Params) {
 
     // Return the comment if created, or success status
     if (comment) {
+      revalidateTag('recipes', 'max');
+      revalidateTag('homepage', 'max');
       // Flatten the rating structure for the UI
       const userRating = comment.author.ratings[0]?.value || null;
       return NextResponse.json({ ...comment, rating: userRating });
     } else {
+      revalidateTag('recipes', 'max');
+      revalidateTag('homepage', 'max');
       return NextResponse.json({ success: true });
     }
   } catch (error) {

@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma';
+import { sanitizeImageSrc } from '@/lib/recipeDataSafety';
 import { CreateRecipeInput } from '@/schemas/recipe';
 import { customAlphabet } from 'nanoid';
 
@@ -49,19 +50,30 @@ export class RecipeService {
     const importCode = await buildUniqueImportCode();
     const tags = normalizeTags(data.tags);
 
+    const sanitizedPhotos = (data.photos ?? [])
+      .map((photo) => sanitizeImageSrc(photo))
+      .filter((photo): photo is string => photo !== null);
+    const sanitizedImageUrl = sanitizeImageSrc(data.imageUrl);
     const photos =
-      data.photos && data.photos.length > 0
-        ? JSON.stringify(data.photos)
-        : data.imageUrl
-          ? JSON.stringify([data.imageUrl])
+      sanitizedPhotos.length > 0
+        ? JSON.stringify(sanitizedPhotos)
+        : sanitizedImageUrl
+          ? JSON.stringify([sanitizedImageUrl])
           : null;
+    const instructions = data.instructions.map((instruction) => {
+      const image = sanitizeImageSrc(instruction.image);
+
+      return image
+        ? { text: instruction.text, image }
+        : { text: instruction.text };
+    });
 
     return prisma.recipe.create({
       data: {
         title: data.title,
         description: data.description || '',
         ingredients: JSON.stringify(data.ingredients),
-        instructions: JSON.stringify(data.instructions),
+        instructions: JSON.stringify(instructions),
         prepTime: data.prepTime ?? null,
         cookTime: data.cookTime ?? null,
         servings: data.servings,

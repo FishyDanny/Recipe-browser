@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Clock, ChefHat, Heart, Star, MessageCircle } from 'lucide-react';
 import { Recipe } from '@prisma/client';
+import { parseRecipePhotos, sanitizeImageSrc } from '@/lib/recipeDataSafety';
 
 export interface RecipeWithDetails extends Recipe {
   author: { id?: string; name: string | null; image: string | null };
@@ -9,6 +10,9 @@ export interface RecipeWithDetails extends Recipe {
 }
 
 export function RecipeCard({ recipe }: { recipe: RecipeWithDetails }) {
+  const recipeImage = parseRecipePhotos(recipe.photos)[0] ?? null;
+  const authorImage = sanitizeImageSrc(recipe.author.image);
+
   return (
     <div className="block h-full relative">
       <div className="organic-card relative h-full flex flex-col overflow-hidden border border-stone-100/50 group">
@@ -17,9 +21,9 @@ export function RecipeCard({ recipe }: { recipe: RecipeWithDetails }) {
         </Link>
         {/* ... Image Section ... */}
         <div className="h-56 bg-stone-200 relative overflow-hidden">
-          {recipe.photos ? (
+          {recipeImage ? (
             <img
-              src={JSON.parse(recipe.photos)[0]}
+              src={recipeImage}
               alt={recipe.title}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
@@ -64,9 +68,9 @@ export function RecipeCard({ recipe }: { recipe: RecipeWithDetails }) {
                   href={`/user/${recipe.author.id}`}
                   className="flex items-center gap-1 hover:text-emerald-600 transition-colors z-10 relative"
                 >
-                  {recipe.author.image && (
+                  {authorImage && (
                     <img
-                      src={recipe.author.image}
+                      src={authorImage}
                       alt={recipe.author.name || ''}
                       className="w-5 h-5 rounded-full object-cover"
                     />

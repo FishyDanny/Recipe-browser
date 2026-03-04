@@ -1,14 +1,31 @@
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth-utils';
+import { parsePositiveIntegerParam } from '@/lib/recipeDataSafety';
 import { createRecipeSchema } from '@/schemas/recipe';
 import { RecipeService } from '@/services/recipe-service';
+import { revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
+
+const DEFAULT_LIMIT = 10;
+const MAX_LIMIT = 100;
+const DEFAULT_PAGE = 1;
+const MAX_PAGE = 10_000;
 
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
-    const limit = parseInt(searchParams.get('limit') || '10');
-    const page = parseInt(searchParams.get('page') || '1');
+    const limit = parsePositiveIntegerParam(
+      searchParams.get('limit'),
+      DEFAULT_LIMIT,
+      1,
+      MAX_LIMIT
+    );
+    const page = parsePositiveIntegerParam(
+      searchParams.get('page'),
+      DEFAULT_PAGE,
+      1,
+      MAX_PAGE
+    );
     const skip = (page - 1) * limit;
 
     const recipes = await prisma.recipe.findMany({
@@ -19,7 +36,7 @@ export async function GET(req: Request) {
       },
       include: {
         author: {
-          select: { name: true, image: true },
+          select: { id: true, name: true, image: true },
         },
         tags: true,
         _count: {
@@ -56,6 +73,8 @@ export async function POST(req: Request) {
     }
 
     const recipe = await RecipeService.createRecipe(parsed.data, session.user.id);
+    revalidateTag('recipes', 'max');
+    revalidateTag('homepage', 'max');
 
     return NextResponse.json(recipe);
   } catch (error) {

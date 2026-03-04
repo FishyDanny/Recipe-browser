@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
-import prisma from '@/lib/prisma';
-import { RecipeCard, RecipeWithDetails } from '@/components/RecipeCard';
+import { unstable_cache } from 'next/cache';
+import type { Prisma } from '@prisma/client';
 import {
   ArrowRight,
   Flame,
@@ -11,53 +11,111 @@ import {
   Share2,
   Heart,
 } from 'lucide-react';
+
+import { RecipeCard, type RecipeWithDetails } from '@/components/RecipeCard';
 import { getSession } from '@/lib/auth-utils';
+import prisma from '@/lib/prisma';
 
 // --- Data Fetching Helpers ---
 
-async function getRecentRecipes() {
-  const recipes = await prisma.recipe.findMany({
-    take: 5,
-    orderBy: { createdAt: 'desc' },
-    include: {
-      author: { select: { name: true, image: true } },
-      ratings: { select: { value: true } },
-      _count: { select: { likes: true, favorites: true, comments: true } },
-    },
+const recipeCardSelect = {
+  id: true,
+  title: true,
+  description: true,
+  prepTime: true,
+  photos: true,
+  author: { select: { id: true, name: true, image: true } },
+  _count: { select: { likes: true, favorites: true, comments: true } },
+} satisfies Prisma.RecipeSelect;
+
+type HomeRecipe = Prisma.RecipeGetPayload<{ select: typeof recipeCardSelect }> & {
+  avgRating: string | null;
+};
+
+async function getAverageRatingMap(
+  recipeIds: string[]
+): Promise<Map<string, string | null>> {
+  if (recipeIds.length === 0) {
+    return new Map<string, string | null>();
+  }
+
+  const groupedRatings = await prisma.rating.groupBy({
+    by: ['recipeId'],
+    where: { recipeId: { in: recipeIds } },
+    _avg: { value: true },
   });
-  return recipes.map((r) => ({
-    ...r,
-    avgRating: calculateAverage(r.ratings),
+
+  return new Map(
+    groupedRatings.map((rating) => [
+      rating.recipeId,
+      rating._avg.value === null ? null : rating._avg.value.toFixed(1),
+    ])
+  );
+}
+
+function attachAverageRatings(
+  recipes: Prisma.RecipeGetPayload<{ select: typeof recipeCardSelect }>[],
+  averageRatingMap: Map<string, string | null>
+): HomeRecipe[] {
+  return recipes.map((recipe) => ({
+    ...recipe,
+    avgRating: averageRatingMap.get(recipe.id) ?? null,
   }));
 }
 
-async function getPopularRecipes() {
+async function getRecentRecipesInternal(): Promise<HomeRecipe[]> {
   const recipes = await prisma.recipe.findMany({
-    take: 50,
-    include: {
-      author: { select: { name: true, image: true } },
-      ratings: { select: { value: true } },
-      _count: { select: { likes: true, favorites: true, comments: true } },
-    },
+    take: 5,
+    orderBy: { createdAt: 'desc' },
+    select: recipeCardSelect,
   });
 
-  return recipes
+  const averageRatingMap = await getAverageRatingMap(recipes.map((r) => r.id));
+  return attachAverageRatings(recipes, averageRatingMap);
+}
+
+const getRecentRecipes = unstable_cache(
+  getRecentRecipesInternal,
+  ['homepage-recent-recipes'],
+  { revalidate: 300, tags: ['homepage', 'recipes', 'homepage-recent'] }
+);
+
+async function getPopularRecipesInternal(): Promise<HomeRecipe[]> {
+  // Pull a smaller candidate set from the DB and keep weighted scoring locally.
+  const recipes = await prisma.recipe.findMany({
+    take: 16,
+    orderBy: [
+      { favorites: { _count: 'desc' } },
+      { likes: { _count: 'desc' } },
+      { createdAt: 'desc' },
+    ],
+    select: recipeCardSelect,
+  });
+
+  const averageRatingMap = await getAverageRatingMap(recipes.map((r) => r.id));
+
+  return attachAverageRatings(recipes, averageRatingMap)
     .map((r) => ({
       ...r,
       score: r._count.favorites * 2 + r._count.likes,
-      avgRating: calculateAverage(r.ratings),
     }))
     .sort((a, b) => b.score - a.score)
     .slice(0, 5);
 }
 
-async function getTrendingRecipes() {
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 7); // Last 7 days
+const getPopularRecipes = unstable_cache(
+  getPopularRecipesInternal,
+  ['homepage-popular-recipes'],
+  { revalidate: 300, tags: ['homepage', 'recipes', 'homepage-popular'] }
+);
+
+async function getTrendingRecipesInternal(): Promise<HomeRecipe[]> {
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
   const trendingLikes = await prisma.like.groupBy({
     by: ['recipeId'],
-    where: { createdAt: { gte: yesterday } },
+    where: { createdAt: { gte: sevenDaysAgo } },
     _count: { userId: true },
     orderBy: { _count: { userId: 'desc' } },
     take: 5,
@@ -69,50 +127,42 @@ async function getTrendingRecipes() {
 
   const recipes = await prisma.recipe.findMany({
     where: { id: { in: recipeIds } },
-    include: {
-      author: { select: { name: true, image: true } },
-      ratings: { select: { value: true } },
-      _count: { select: { likes: true, favorites: true, comments: true } },
-    },
+    select: recipeCardSelect,
   });
 
-  return recipes
-    .map((r) => ({
-      ...r,
-      avgRating: calculateAverage(r.ratings),
-    }))
+  const averageRatingMap = await getAverageRatingMap(recipeIds);
+  const trendingCountByRecipeId = new Map(
+    trendingLikes.map((item) => [item.recipeId, item._count.userId] as const)
+  );
+
+  return attachAverageRatings(recipes, averageRatingMap)
     .sort((a, b) => {
-      const scoreA =
-        trendingLikes.find((t) => t.recipeId === a.id)?._count.userId || 0;
-      const scoreB =
-        trendingLikes.find((t) => t.recipeId === b.id)?._count.userId || 0;
+      const scoreA = trendingCountByRecipeId.get(a.id) ?? 0;
+      const scoreB = trendingCountByRecipeId.get(b.id) ?? 0;
       return scoreB - scoreA;
     });
 }
 
-function calculateAverage(ratings: { value: number }[]) {
-  if (ratings.length === 0) return null;
-  const sum = ratings.reduce((a, b) => a + b.value, 0);
-  return (sum / ratings.length).toFixed(1);
-}
+const getTrendingRecipes = unstable_cache(
+  getTrendingRecipesInternal,
+  ['homepage-trending-recipes'],
+  { revalidate: 180, tags: ['homepage', 'recipes', 'homepage-trending'] }
+);
 
-async function getSavedRecipes(userId: string) {
+async function getSavedRecipes(userId: string): Promise<HomeRecipe[]> {
   const favorites = await prisma.favorite.findMany({
     where: { userId },
-    include: {
+    select: {
       recipe: {
-        include: {
-          author: { select: { name: true, image: true } },
-          ratings: { select: { value: true } },
-          _count: { select: { likes: true, favorites: true, comments: true } },
-        },
+        select: recipeCardSelect,
       },
     },
   });
-  return favorites.map((f) => ({
-    ...f.recipe,
-    avgRating: calculateAverage(f.recipe.ratings),
-  }));
+
+  const recipes = favorites.map((favorite) => favorite.recipe);
+  const averageRatingMap = await getAverageRatingMap(recipes.map((r) => r.id));
+
+  return attachAverageRatings(recipes, averageRatingMap);
 }
 
 // --- Components ---
@@ -257,7 +307,10 @@ export default async function HomePage() {
             link="/recipes?sort=trending"
           >
             {trending.map((recipe) => (
-              <RecipeCard key={recipe.id} recipe={recipe} />
+              <RecipeCard
+                key={recipe.id}
+                recipe={recipe as RecipeWithDetails}
+              />
             ))}
           </Section>
         )}
@@ -269,7 +322,10 @@ export default async function HomePage() {
           link="/recipes?sort=popular"
         >
           {popular.map((recipe) => (
-            <RecipeCard key={recipe.id} recipe={recipe} />
+            <RecipeCard
+              key={recipe.id}
+              recipe={recipe as RecipeWithDetails}
+            />
           ))}
         </Section>
 
@@ -280,7 +336,7 @@ export default async function HomePage() {
           link="/recipes?sort=recent"
         >
           {recent.map((recipe) => (
-            <RecipeCard key={recipe.id} recipe={recipe} />
+            <RecipeCard key={recipe.id} recipe={recipe as RecipeWithDetails} />
           ))}
         </Section>
       </div>

@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth-utils';
+import { revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
 
 interface Params {
@@ -27,6 +28,8 @@ export async function DELETE(req: Request, { params }: Params) {
       where: { id: commentId },
     });
 
+    revalidateTag('recipes', 'max');
+    revalidateTag('homepage', 'max');
     return NextResponse.json({ success: true });
   } catch (_error) {
     return new NextResponse('Internal Error', { status: 500 });
