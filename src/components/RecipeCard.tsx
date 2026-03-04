@@ -63,7 +63,7 @@ export function RecipeCard({ recipe }: { recipe: RecipeWithDetails }) {
 
           <div className="mt-auto pt-4 border-t border-stone-100 flex items-center justify-between text-xs text-stone-400 font-medium">
             {recipe.author.id ? (
-              <div className="relative z-20" onClick={(e) => e.stopPropagation()}>
+              <div className="relative z-20">
                 <Link
                   href={`/user/${recipe.author.id}`}
                   className="flex items-center gap-1 hover:text-emerald-600 transition-colors z-10 relative"
