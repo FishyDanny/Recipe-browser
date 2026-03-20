@@ -18,7 +18,7 @@ export async function PUT(req: Request) {
       },
     });
     return NextResponse.json(user);
-  } catch (_error) {
+  } catch {
     return new NextResponse('Internal Error', { status: 500 });
   }
 }

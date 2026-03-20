@@ -1,6 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { SearchBar } from '../SearchBar'
-import { useRouter } from 'next/navigation'
 
 // We mock useRouter in jest.setup.ts, but we need to spy on it here to assert calls
 const mockPush = jest.fn()

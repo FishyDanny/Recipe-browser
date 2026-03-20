@@ -31,7 +31,7 @@ export async function DELETE(req: Request, { params }: Params) {
     revalidateTag('recipes', 'max');
     revalidateTag('homepage', 'max');
     return NextResponse.json({ success: true });
-  } catch (_error) {
+  } catch {
     return new NextResponse('Internal Error', { status: 500 });
   }
 }

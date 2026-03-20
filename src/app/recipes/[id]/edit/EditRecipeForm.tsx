@@ -158,7 +158,7 @@ export default function EditRecipeForm({ recipe }: { recipe: unknown }) {
 
       router.push(`/recipes/${(recipe as { id: string }).id}`);
       router.refresh();
-    } catch (_error) {
+    } catch {
       alert('Error updating recipe');
     } finally {
       setLoading(false);

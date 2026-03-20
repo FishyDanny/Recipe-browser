@@ -23,7 +23,7 @@ export async function GET(req: Request) {
     });
 
     return NextResponse.json(tags);
-  } catch (_error) {
+  } catch {
     return new NextResponse('Internal Error', { status: 500 });
   }
 }

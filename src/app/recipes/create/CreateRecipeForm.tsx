@@ -185,7 +185,7 @@ export default function CreateRecipeForm() {
       const data = await res.json();
       router.push(`/recipes/${data.id}`);
       router.refresh();
-    } catch (_error) {
+    } catch {
       alert('Error creating recipe');
     } finally {
       setLoading(false);

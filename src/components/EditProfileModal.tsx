@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import { X, Loader2, Save, Upload, Link as LinkIcon, Settings } from 'lucide-react'
+import { X, Loader2, Save, Upload } from 'lucide-react'
 import Cropper from 'react-easy-crop'
 
 type Point = { x: number; y: number }
@@ -41,11 +41,6 @@ export function EditProfileModal({ initialBio, initialIsPublicSaved, initialImag
       })
       reader.readAsDataURL(e.target.files[0])
     }
-  }
-
-  const handleUrlChange = (url: string) => {
-    setImageSrc(url)
-    setIsCropping(true)
   }
 
   const createImage = (url: string): Promise<HTMLImageElement> =>

@@ -34,7 +34,7 @@ export async function POST(req: Request, { params }: Params) {
       revalidateTag('homepage', 'max');
       return NextResponse.json({ liked: true });
     }
-  } catch (_error) {
+  } catch {
     return new NextResponse('Internal Error', { status: 500 });
   }
 }

@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { User, Settings, Users, Trophy } from 'lucide-react';
+import { User, Settings } from 'lucide-react';
 import { EditProfileModal } from './EditProfileModal';
-import { useRouter } from 'next/navigation';
 
 interface ProfileHeaderProps {
   user: {
@@ -26,12 +25,9 @@ interface ProfileHeaderProps {
 export function ProfileHeader({
   user,
   isCurrentUser,
-  isFollowing,
+  
 }: ProfileHeaderProps) {
-  const router = useRouter();
   const [showEditModal, setShowEditModal] = useState(false);
-  const [following, setFollowing] = useState(isFollowing);
-  const [followersCount, setFollowersCount] = useState(user._count.followers);
 
   // Level Calculation
   const xp = user.xp || 0;

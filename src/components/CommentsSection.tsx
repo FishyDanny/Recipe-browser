@@ -11,20 +11,6 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-
-interface Comment {
-  id: string;
-  content: string;
-  photos?: string; // JSON string
-  createdAt: string | Date;
-  authorId: string;
-  author: {
-    name: string | null;
-    image: string | null;
-    ratings: { value: number }[];
-  };
-}
-
 interface CommentsSectionProps {
   recipeId: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -299,7 +285,7 @@ export function CommentsSection({
                             />
                           ))
                         );
-                      } catch (e) {
+                      } catch {
                         return null;
                       }
                     })()}

@@ -1,6 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { CommentsSection } from '../CommentsSection';
-import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/auth-client';
 
 // Mock mocks

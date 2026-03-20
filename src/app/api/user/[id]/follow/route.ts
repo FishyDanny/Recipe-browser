@@ -46,7 +46,7 @@ export async function POST(req: Request, { params }: Params) {
       });
       return NextResponse.json({ following: true });
     }
-  } catch (_error) {
+  } catch {
     return new NextResponse('Internal Error', { status: 500 });
   }
 }
