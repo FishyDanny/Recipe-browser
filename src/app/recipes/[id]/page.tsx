@@ -18,8 +18,7 @@ import { RecipeOwnerActions } from '@/components/RecipeOwnerActions';
 import { FAQViewer } from '@/components/FAQViewer';
 import { RecipeIngredients } from '@/components/RecipeIngredients';
 import { CookMode } from '@/components/CookMode';
-import parse from 'html-react-parser';
-import DOMPurify from 'isomorphic-dompurify';
+import { SafeHTML } from '@/components/SafeHTML';
 import {
   parseRecipeFaqs,
   parseRecipeIngredients,
@@ -312,7 +311,7 @@ export default async function RecipeDetailPage({ params }: PageProps) {
                 The Story
               </h2>
               <div className="text-stone-600 leading-relaxed space-y-4">
-                {parse(DOMPurify.sanitize(recipe.story))}
+                <SafeHTML html={recipe.story} />
               </div>
             </div>
           )}
