@@ -1,6 +1,9 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { prisma } from '@/lib/prisma';
+import { Resend } from 'resend';
+
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 function normalizeOrigin(value: string | undefined) {
   if (!value) {
@@ -97,6 +100,34 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      try {
+        await resend.emails.send({
+          from: 'Recipe Browser <onboarding@resend.dev>',
+          to: user.email,
+          subject: 'Verify your Recipe Browser email address',
+          html: `
+            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
+              <h2>Welcome to Recipe Browser!</h2>
+              <p>Hi ${user.name || 'Chef'},</p>
+              <p>Please verify your email address by clicking the button below:</p>
+              <a href="${url}" style="display: inline-block; padding: 12px 24px; background-color: #059669; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; margin-top: 16px;">
+                Verify Email
+              </a>
+              <p style="margin-top: 24px; color: #666; font-size: 14px;">
+                If you didn't request this, you can safely ignore this email.
+              </p>
+            </div>
+          `,
+        });
+      } catch (error) {
+        console.error("Failed to send verification email via Resend:", error);
+      }
+    },
   },
   trustedOrigins: async (request) => {
     const originSet = new Set(collectStaticTrustedOrigins());

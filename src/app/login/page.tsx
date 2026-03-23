@@ -51,11 +51,6 @@ function LoginForm() {
         <p className="text-stone-500 text-sm mt-2">Log in to your account</p>
       </div>
 
-      {registered && (
-        <div className="mb-4 p-3 bg-emerald-50 text-emerald-700 text-sm rounded-lg text-center font-medium">
-          Account created! Please log in.
-        </div>
-      )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>

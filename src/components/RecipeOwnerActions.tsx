@@ -189,7 +189,7 @@ export function RecipeOwnerActions({
 
       ctx.font = '14px sans-serif';
       ctx.fillStyle = '#A8A29E'; // stone-400
-      ctx.fillText('RecipeBrowser Import Code', totalWidth / 2, footerY + 25);
+      ctx.fillText('Recipe Browser Import Code', totalWidth / 2, footerY + 25);
     }
 
     const url = newCanvas.toDataURL('image/png');
@@ -201,7 +201,7 @@ export function RecipeOwnerActions({
 
   const getShareUrl = () =>
     typeof window !== 'undefined' ? window.location.href : '';
-  const getShareText = () => `Check out this recipe on RecipeBrowser!`;
+  const getShareText = () => `Check out this recipe on Recipe Browser!`;
   const getQrValue = () => {
     if (typeof window === 'undefined') {
       return `/import/${importCode}`;
@@ -382,7 +382,7 @@ export function RecipeOwnerActions({
               />
             </div>
             <p className="text-stone-500 text-sm mb-4">
-              Scan with the RecipeBrowser app to import.
+              Scan with the Recipe Browser app to import.
             </p>
 
             <div className="flex gap-3 justify-center">

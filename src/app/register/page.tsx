@@ -26,7 +26,7 @@ export default function RegisterPage() {
       email: formData.email,
       password: formData.password,
       name: formData.name,
-      callbackURL: '/login?registered=true',
+      callbackURL: '/recipes',
       fetchOptions: {
         onError: (ctx) => {
           setError(ctx.error.message);
@@ -34,7 +34,7 @@ export default function RegisterPage() {
         },
         onSuccess: () => {
           setLoading(false);
-          router.push('/login?registered=true');
+          router.push('/recipes');
         },
       },
     });
@@ -48,7 +48,7 @@ export default function RegisterPage() {
             <ChefHat size={32} />
           </div>
           <h1 className="text-2xl font-bold text-stone-800">
-            Join RecipeBrowser
+            Join Recipe Browser
           </h1>
           <p className="text-stone-500 text-sm mt-2">
             Start your culinary journey today

@@ -6,7 +6,7 @@ import { SearchBar } from '@/components/SearchBar'
 import { NavUserMenu } from '@/components/NavUserMenu'
 
 export const metadata: Metadata = {
-  title: 'RecipeBrowser',
+  title: 'Recipe Browser',
   description: 'Organic recipe sharing community',
 }
 
@@ -23,8 +23,8 @@ export default function RootLayout({
           <div className="container mx-auto px-6 h-20 flex items-center justify-between">
             {/* Logo */}
             <Link href="/" className="hidden md:flex items-center gap-3 text-emerald-800 font-bold text-xl hover:opacity-80 transition-opacity">
-              <div className="w-10 h-10 bg-emerald-600 rounded-xl shadow-sm flex-shrink-0" />
-              <span className="tracking-tight">RecipeBrowser</span>
+              <img src="/pestle-mortar-logo.png" alt="Logo" className="w-10 h-10 object-contain rounded-xl shadow-sm flex-shrink-0" />
+              <span className="tracking-tight">Recipe Browser</span>
             </Link>
             
             {/* Search Bar */}
