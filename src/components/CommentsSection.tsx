@@ -11,6 +11,7 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 interface CommentsSectionProps {
   recipeId: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -178,10 +179,12 @@ export function CommentsSection({
                   key={i}
                   className="relative w-20 h-20 rounded-lg overflow-hidden border border-stone-200 group"
                 >
-                  <img
+                  <Image
                     src={photo}
                     alt="Preview"
-                    className="w-full h-full object-cover"
+                    fill
+                    unoptimized
+                    className="object-cover"
                   />
                   <button
                     type="button"
@@ -242,10 +245,12 @@ export function CommentsSection({
             <div key={comment.id} className="flex gap-4 group">
               <div className="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-700 shrink-0 overflow-hidden">
                 {comment.author.image ? (
-                  <img
+                  <Image
                     src={comment.author.image}
                     alt={comment.author.name || ''}
-                    className="w-full h-full object-cover"
+                    fill
+                    unoptimized
+                    className="object-cover"
                   />
                 ) : (
                   <User size={20} />
@@ -277,11 +282,14 @@ export function CommentsSection({
                         return (
                           Array.isArray(parsedPhotos) &&
                           parsedPhotos.map((photo: string, i: number) => (
-                            <img
+                            <Image
                               key={i}
                               src={photo}
                               alt="User photo"
-                              className="w-24 h-24 object-cover rounded-lg border border-stone-200"
+                              width={96}
+                              height={96}
+                              unoptimized
+                              className="object-cover rounded-lg border border-stone-200"
                             />
                           ))
                         );

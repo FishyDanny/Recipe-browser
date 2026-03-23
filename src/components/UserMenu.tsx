@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { Settings, User, LogOut, ChevronDown } from 'lucide-react';
 import { signOut } from '@/lib/auth-client';
 
@@ -57,10 +58,12 @@ export function UserMenu({ user }: UserMenuProps) {
       >
         <div className="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-700 font-bold overflow-hidden border border-emerald-200">
           {user.image ? (
-            <img
+            <Image
               src={user.image}
               alt={user.name}
-              className="w-full h-full object-cover"
+              fill
+              unoptimized
+              className="object-cover"
             />
           ) : (
             user.name.charAt(0).toUpperCase()

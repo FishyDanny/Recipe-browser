@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { Clock, ChefHat, Heart, Star, MessageCircle } from 'lucide-react';
 import { Recipe } from '@prisma/client';
 import { parseRecipePhotos, sanitizeImageSrc } from '@/lib/recipeDataSafety';
@@ -22,10 +23,12 @@ export function RecipeCard({ recipe }: { recipe: RecipeWithDetails }) {
         {/* ... Image Section ... */}
         <div className="h-56 bg-stone-200 relative overflow-hidden">
           {recipeImage ? (
-            <img
+            <Image
               src={recipeImage}
               alt={recipe.title}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              fill
+              unoptimized
+              className="object-cover group-hover:scale-105 transition-transform duration-500"
             />
           ) : (
             <div className="absolute inset-0 bg-gradient-to-br from-stone-200 to-stone-300 group-hover:scale-105 transition-transform duration-500" />
@@ -69,10 +72,13 @@ export function RecipeCard({ recipe }: { recipe: RecipeWithDetails }) {
                   className="flex items-center gap-1 hover:text-emerald-600 transition-colors z-10 relative"
                 >
                   {authorImage && (
-                    <img
+                    <Image
                       src={authorImage}
                       alt={recipe.author.name || ''}
-                      className="w-5 h-5 rounded-full object-cover"
+                      width={20}
+                      height={20}
+                      unoptimized
+                      className="rounded-full object-cover"
                     />
                   )}
                   {recipe.author.name || 'Chef'}

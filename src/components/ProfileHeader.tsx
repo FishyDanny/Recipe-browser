@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { User, Settings } from 'lucide-react';
 import { EditProfileModal } from './EditProfileModal';
 
@@ -25,7 +26,7 @@ interface ProfileHeaderProps {
 export function ProfileHeader({
   user,
   isCurrentUser,
-  
+  isFollowing,
 }: ProfileHeaderProps) {
   const [showEditModal, setShowEditModal] = useState(false);
 
@@ -48,10 +49,12 @@ export function ProfileHeader({
         <div className="relative">
           <div className="w-32 h-32 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-700 text-5xl font-bold border-4 border-white shadow-lg overflow-hidden shrink-0">
             {user.image ? (
-              <img
+              <Image
                 src={user.image}
                 alt={user.name || ''}
-                className="w-full h-full object-cover"
+                fill
+                unoptimized
+                className="object-cover"
               />
             ) : (
               user.name?.charAt(0).toUpperCase() || <User size={48} />
@@ -96,7 +99,7 @@ export function ProfileHeader({
             </div>
             <div className="text-center md:text-left">
               <span className="block font-bold text-lg text-stone-800">
-                {followersCount}
+                {user._count.followers}
               </span>
               Followers
             </div>
@@ -121,12 +124,12 @@ export function ProfileHeader({
             <button
               onClick={handleFollow}
               className={`px-8 py-2.5 rounded-full font-bold transition-all transform active:scale-95 ${
-                following
+                isFollowing
                   ? 'bg-stone-100 text-stone-700 hover:bg-red-50 hover:text-red-600'
                   : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-md'
               }`}
             >
-              {following ? 'Unfollow' : 'Follow'}
+              {isFollowing ? 'Unfollow' : 'Follow'}
             </button>
           )}
         </div>

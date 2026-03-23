@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import NextImage from 'next/image'
 import { X, Loader2, Save, Upload } from 'lucide-react'
 import Cropper from 'react-easy-crop'
 
@@ -144,8 +145,8 @@ export function EditProfileModal({ initialBio, initialIsPublicSaved, initialImag
             ) : (
               <div className="flex items-center gap-6">
                 <div className="w-24 h-24 rounded-full bg-stone-100 overflow-hidden border-2 border-stone-200 shrink-0">
-                  {imageSrc ? (
-                    <img src={imageSrc} alt="Profile" className="w-full h-full object-cover" />
+                  {imageSrc && (imageSrc.startsWith('data:') || imageSrc.startsWith('/') || (() => { try { new URL(imageSrc); return true; } catch { return false; } })()) ? (
+                    <NextImage src={imageSrc} alt="Profile" fill unoptimized className="object-cover" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-stone-400">
                         <Upload size={24} />

@@ -13,6 +13,7 @@ import {
   MessageCircle,
   ArrowRight,
 } from 'lucide-react';
+import Image from 'next/image';
 import { RichTextEditor } from '@/components/RichTextEditor';
 import { FAQEditor, FAQ } from '@/components/FAQEditor';
 import { METRIC_UNITS, IMPERIAL_UNITS } from '@/lib/units';
@@ -249,12 +250,14 @@ export default function CreateRecipeForm() {
                     <label className="block text-sm font-medium text-stone-600 mb-1">
                       Cover Image
                     </label>
-                    {formData.imageUrl ? (
+                    {formData.imageUrl && (formData.imageUrl.startsWith('data:') || formData.imageUrl.startsWith('/') || (() => { try { new URL(formData.imageUrl); return true; } catch { return false; } })()) ? (
                       <div className="relative w-full h-48 rounded-lg overflow-hidden border border-stone-300 group">
-                        <img
+                        <Image
                           src={formData.imageUrl}
                           alt="Cover"
-                          className="w-full h-full object-cover"
+                          fill
+                          unoptimized
+                          className="object-cover"
                         />
                         <button
                           type="button"
@@ -583,12 +586,14 @@ export default function CreateRecipeForm() {
                           </button>
                         )}
                       </div>
-                      {inst.image && (
+                      {inst.image && (inst.image.startsWith('data:') || inst.image.startsWith('/') || (() => { try { new URL(inst.image); return true; } catch { return false; } })()) && (
                         <div className="mt-2 relative w-full h-32 rounded-lg overflow-hidden border border-stone-200 group">
-                          <img
+                          <Image
                             src={inst.image}
                             alt={`Step ${i + 1}`}
-                            className="w-full h-full object-cover"
+                            fill
+                            unoptimized
+                            className="object-cover"
                           />
                           <button
                             type="button"

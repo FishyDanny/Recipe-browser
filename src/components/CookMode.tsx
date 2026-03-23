@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import Image from 'next/image';
 import { X, CheckCircle, Circle, Maximize2, Minus, Plus } from 'lucide-react';
 import { scaleIngredientQuantity } from '@/lib/ingredientScaling';
 
@@ -332,9 +333,12 @@ function CookModeModal({
                       {instruction.text}
                     </p>
                     {instruction.image && (
-                      <img
+                      <Image
                         src={instruction.image}
                         alt={`Step ${index + 1}`}
+                        width={512}
+                        height={288}
+                        unoptimized
                         className="rounded-xl max-w-lg w-full object-cover max-h-72"
                       />
                     )}

@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { unstable_cache } from 'next/cache';
 import {
   Clock,
@@ -117,10 +118,12 @@ export default async function RecipeDetailPage({ params }: PageProps) {
       <div className="bg-white rounded-3xl overflow-hidden shadow-sm border border-stone-100">
         <div className="h-64 md:h-80 bg-stone-200 relative">
           {recipePhoto ? (
-            <img
+            <Image
               src={recipePhoto}
               alt={recipe.title}
-              className="w-full h-full object-cover"
+              fill
+              unoptimized
+              className="object-cover"
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center text-stone-400">
@@ -152,10 +155,12 @@ export default async function RecipeDetailPage({ params }: PageProps) {
                   className="w-10 h-10 rounded-full overflow-hidden border-2 border-white shadow-sm hover:scale-105 transition-transform"
                   title="Your Profile"
                 >
-                  <img
+                  <Image
                     src={sessionUserImage}
                     alt="Me"
-                    className="w-full h-full object-cover"
+                    fill
+                    unoptimized
+                    className="object-cover"
                   />
                 </Link>
               )}
@@ -174,10 +179,13 @@ export default async function RecipeDetailPage({ params }: PageProps) {
               className="flex items-center gap-2 hover:text-emerald-600 transition-colors"
             >
               {authorImage ? (
-                <img
+                <Image
                   src={authorImage}
                   alt={recipe.author.name || ''}
-                  className="w-6 h-6 rounded-full object-cover"
+                  width={24}
+                  height={24}
+                  unoptimized
+                  className="rounded-full object-cover"
                 />
               ) : (
                 <div className="w-6 h-6 bg-stone-200 rounded-full flex items-center justify-center">
@@ -338,9 +346,12 @@ export default async function RecipeDetailPage({ params }: PageProps) {
                     </div>
                     {step.image && (
                       <div className="ml-12">
-                        <img
+                      <Image
                           src={step.image}
                           alt={`Step ${i + 1}`}
+                          width={448}
+                          height={256}
+                          unoptimized
                           className="rounded-lg shadow-sm max-w-md w-full object-cover max-h-64"
                         />
                       </div>

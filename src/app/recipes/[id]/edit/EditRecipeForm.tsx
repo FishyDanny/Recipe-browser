@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { Plus, Minus, Loader2, Upload, X } from 'lucide-react';
 import { RichTextEditor } from '@/components/RichTextEditor';
 import { FAQEditor, FAQ } from '@/components/FAQEditor';
@@ -214,12 +215,14 @@ export default function EditRecipeForm({ recipe }: { recipe: unknown }) {
           <label className="block text-sm font-medium text-stone-600 mb-1">
             Cover Image
           </label>
-          {formData.imageUrl ? (
+          {formData.imageUrl && (formData.imageUrl.startsWith('data:') || formData.imageUrl.startsWith('/') || (() => { try { new URL(formData.imageUrl); return true; } catch { return false; } })()) ? (
             <div className="relative w-full h-48 rounded-lg overflow-hidden border border-stone-300 group">
-              <img
+              <Image
                 src={formData.imageUrl}
                 alt="Cover"
-                className="w-full h-full object-cover"
+                fill
+                unoptimized
+                className="object-cover"
               />
               <button
                 type="button"
