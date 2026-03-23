@@ -66,7 +66,7 @@ const getCachedRecipe = unstable_cache(
     });
     
     // Prevent 500 Server Error on Vercel: Serialize Prisma Date objects to strings
-    return data ? JSON.parse(JSON.stringify(data)) : null;
+    return data ? (JSON.parse(JSON.stringify(data)) as typeof data) : null;
   },
   ['recipe-detail'],
   { revalidate: 120, tags: ['recipes'] }
