@@ -33,8 +33,8 @@ interface PageProps {
 }
 
 const getCachedRecipe = unstable_cache(
-  async (id: string) =>
-    prisma.recipe.findUnique({
+  async (id: string) => {
+    const data = await prisma.recipe.findUnique({
       where: { id },
       include: {
         author: { select: { id: true, name: true, image: true } },
@@ -63,7 +63,11 @@ const getCachedRecipe = unstable_cache(
         },
         _count: { select: { likes: true, favorites: true } },
       },
-    }),
+    });
+    
+    // Prevent 500 Server Error on Vercel: Serialize Prisma Date objects to strings
+    return data ? JSON.parse(JSON.stringify(data)) : null;
+  },
   ['recipe-detail'],
   { revalidate: 120, tags: ['recipes'] }
 );
