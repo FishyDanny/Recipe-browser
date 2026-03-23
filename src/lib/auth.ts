@@ -3,7 +3,8 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { prisma } from '@/lib/prisma';
 import { Resend } from 'resend';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Only initialize Resend if the API key is present (prevents build errors in GitHub Actions)
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 function normalizeOrigin(value: string | undefined) {
   if (!value) {
@@ -105,6 +106,10 @@ export const auth = betterAuth({
     sendOnSignUp: true,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
+      if (!resend) {
+        console.warn(`[Mail Dev] No Resend API key found. Verif url: ${url}`);
+        return;
+      }
       try {
         await resend.emails.send({
           from: 'Recipe Browser <onboarding@resend.dev>',

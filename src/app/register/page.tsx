@@ -58,13 +58,14 @@ export default function RegisterPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-stone-600 mb-1">
-              Full Name
+              Username
             </label>
             <input
               type="text"
               required
+              maxLength={16}
               className="w-full rounded-xl border-stone-200 focus:ring-emerald-500 focus:border-emerald-500 bg-stone-50"
-              placeholder="Gordon Ramsay"
+              placeholder="gordonramsay"
               value={formData.name}
               onChange={(e) =>
                 setFormData({ ...formData, name: e.target.value })
