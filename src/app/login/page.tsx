@@ -27,7 +27,7 @@ function LoginForm() {
     await signIn.email({
       email: formData.email,
       password: formData.password,
-      callbackURL: '/recipes', // Redirect to recipes feed
+      callbackURL: searchParams.get('callbackUrl') || '/recipes',
       fetchOptions: {
         onError: (ctx) => {
           setError(ctx.error.message);
@@ -103,7 +103,7 @@ function LoginForm() {
       <div className="mt-6 text-center text-sm text-stone-500">
         Don&apos;t have an account?{' '}
         <Link
-          href="/register"
+          href={searchParams.get('callbackUrl') ? `/register?callbackUrl=${encodeURIComponent(searchParams.get('callbackUrl') as string)}` : '/register'}
           className="text-emerald-600 font-semibold hover:underline"
         >
           Sign up

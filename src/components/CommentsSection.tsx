@@ -10,7 +10,7 @@ import {
   X,
   Image as ImageIcon,
 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import Image from 'next/image';
 interface CommentsSectionProps {
   recipeId: string;
@@ -29,6 +29,7 @@ export function CommentsSection({
   currentUserId,
 }: CommentsSectionProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const [comments, setComments] = useState(initialComments);
   const [newComment, setNewComment] = useState('');
   const [rating, setRating] = useState<number | null>(currentUserRating);
@@ -73,7 +74,7 @@ export function CommentsSection({
   };
 
   const handleRatingChange = async (newRating: number | null) => {
-    if (!isAuthenticated) return router.push('/login');
+    if (!isAuthenticated) return router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
 
     // Optimistic update
     setRating(newRating);
@@ -92,7 +93,7 @@ export function CommentsSection({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isAuthenticated) return router.push('/login');
+    if (!isAuthenticated) return router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
     if (!newComment.trim() && photos.length === 0) return;
 
     setLoading(true);

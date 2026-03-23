@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { Heart, Star, Loader2, GitFork } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { remixRecipeAction } from '@/actions/recipe-actions';
 
 interface RecipeInteractionsProps {
@@ -23,6 +23,7 @@ export function RecipeInteractions({
   isAuthenticated,
 }: RecipeInteractionsProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const [likes, setLikes] = useState(initialLikes);
   const [favorites, setFavorites] = useState(initialFavorites);
   const [liked, setLiked] = useState(isLiked);
@@ -32,7 +33,7 @@ export function RecipeInteractions({
 
   const handleRemix = () => {
     if (!isAuthenticated) {
-      router.push('/login');
+      router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
       return;
     }
 
@@ -54,7 +55,7 @@ export function RecipeInteractions({
 
   const handleInteraction = async (type: 'like' | 'favorite') => {
     if (!isAuthenticated) {
-      router.push('/login');
+      router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
       return;
     }
 

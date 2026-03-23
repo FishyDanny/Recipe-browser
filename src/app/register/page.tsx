@@ -1,13 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2, ChefHat } from 'lucide-react';
+import { Suspense } from 'react';
 import { signUp } from '@/lib/auth-client';
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,7 +28,7 @@ export default function RegisterPage() {
       email: formData.email,
       password: formData.password,
       name: formData.name,
-      callbackURL: '/recipes',
+      callbackURL: searchParams.get('callbackUrl') || '/recipes',
       fetchOptions: {
         onError: (ctx) => {
           setError(ctx.error.message);
@@ -41,8 +43,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-stone-50 px-4">
-      <div className="bg-white p-8 rounded-3xl shadow-lg border border-stone-100 w-full max-w-md">
+    <div className="bg-white p-8 rounded-3xl shadow-lg border border-stone-100 w-full max-w-md">
         <div className="text-center mb-8">
           <div className="inline-flex p-3 bg-emerald-100 text-emerald-700 rounded-2xl mb-4">
             <ChefHat size={32} />
@@ -123,13 +124,22 @@ export default function RegisterPage() {
         <div className="mt-6 text-center text-sm text-stone-500">
           Already have an account?{' '}
           <Link
-            href="/login"
+            href={searchParams.get('callbackUrl') ? `/login?callbackUrl=${encodeURIComponent(searchParams.get('callbackUrl') as string)}` : '/login'}
             className="text-emerald-600 font-semibold hover:underline"
           >
             Log in
           </Link>
         </div>
       </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-stone-50 px-4">
+      <Suspense fallback={<Loader2 className="animate-spin" />}>
+        <RegisterForm />
+      </Suspense>
     </div>
   );
 }
