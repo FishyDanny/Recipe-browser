@@ -101,11 +101,11 @@ This document aggregates all user stories, backlog items, and competitive analys
 
 ### Safety & Moderation
 
-- [ ] **[RB-15] Content Moderation System**
-  - [ ] **Text Filter**: Integrate `bad-words` or similar library to block slurs/profanity in Title, Description, and Comments.
-  - [ ] **Image Filter**: Integrate an AI image moderation service (e.g., AWS Rekognition or open-source NSFW.js model) to flag/block explicit uploads.
-  - [ ] **Link Sanitizer**: Validate all external URLs to prevent malicious redirects/XSS.
-  - [ ] **AC**: Recipes with blocked words are rejected; Explicit images are not uploaded.
+- [x] **[RB-15] Content Moderation System**
+  - [x] **Text Filter**: Integrate `bad-words` or similar library to block slurs/profanity in Title, Description, and Comments.
+  - [x] **Image Filter**: Integrate an AI image moderation service (e.g., AWS Rekognition or open-source NSFW.js model) to flag/block explicit uploads.
+  - [x] **Link Sanitizer**: Validate all external URLs to prevent malicious redirects/XSS.
+  - [x] **AC**: Recipes with blocked words are rejected; Explicit images are not uploaded.
 
 ---
 

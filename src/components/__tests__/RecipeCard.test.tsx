@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { RecipeCard } from '../RecipeCard'
+import { RecipeCard, type RecipeWithDetails } from '../RecipeCard'
 
 // Mock Recipe type structure
 const mockRecipe = {
@@ -21,7 +21,7 @@ const mockRecipe = {
   author: { id: 'u1', name: 'Baker Bob', image: 'https://example.com/bob.jpg' },
   _count: { likes: 10, favorites: 5, comments: 3 },
   avgRating: '4.5'
-}
+} as unknown as RecipeWithDetails;
 
 describe('RecipeCard Component', () => {
   it('renders recipe details correctly', () => {

@@ -122,6 +122,9 @@ model Recipe {
   likes       Like[]
   favorites   Favorite[]
   ratings     Rating[] // New relation
+
+  @@index([createdAt])
+  @@index([authorId])
 }
 
 model Tag {
@@ -141,7 +144,11 @@ model Comment {
   
   recipeId  String
   recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@index([recipeId])
+  @@index([authorId])
 }
+
 
 model Rating {
   id        String   @id @default(cuid())
@@ -155,6 +162,8 @@ model Rating {
   recipeId  String
   recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
 
+  @@index([recipeId])
+  @@index([userId])
   @@unique([userId, recipeId]) // Ensure one rating per user per recipe
 }
 
@@ -168,6 +177,8 @@ model Like {
   recipeId  String
   recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
 
+  @@index([recipeId])
+  @@index([userId])
   @@unique([userId, recipeId])
 }
 
@@ -181,5 +192,7 @@ model Favorite {
   recipeId  String
   recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
 
+  @@index([recipeId])
+  @@index([userId])
   @@unique([userId, recipeId])
 }

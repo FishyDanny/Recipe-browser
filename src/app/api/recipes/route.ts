@@ -3,6 +3,8 @@ import { getSession } from '@/lib/auth-utils';
 import { parsePositiveIntegerParam } from '@/lib/recipeDataSafety';
 import { createRecipeSchema } from '@/schemas/recipe';
 import { RecipeService } from '@/services/recipe-service';
+import { isProfane } from '@/lib/moderation';
+import { rateLimit } from '@/lib/rate-limit';
 import { revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
 
@@ -13,6 +15,10 @@ const MAX_PAGE = 10_000;
 
 export async function GET(req: Request) {
   try {
+    const ip = req.headers.get('x-forwarded-for') || '127.0.0.1';
+    const { success } = rateLimit(ip, 60, 60000); // 60 GETs per min
+    if (!success) return new NextResponse('Rate limit exceeded', { status: 429 });
+
     const { searchParams } = new URL(req.url);
     const limit = parsePositiveIntegerParam(
       searchParams.get('limit'),
@@ -62,12 +68,23 @@ export async function POST(req: Request) {
     const body: unknown = await req.json();
     const parsed = createRecipeSchema.safeParse(body);
 
+    const ip = req.headers.get('x-forwarded-for') || '127.0.0.1';
+    const { success } = rateLimit(ip, 10, 60000); // 10 creations per min
+    if (!success) return new NextResponse('Rate limit exceeded', { status: 429 });
+
     if (!parsed.success) {
       return NextResponse.json(
         {
           error: 'Validation failed',
           issues: parsed.error.flatten(),
         },
+        { status: 400 }
+      );
+    }
+
+    if (isProfane(parsed.data.title) || isProfane(parsed.data.description || '')) {
+      return NextResponse.json(
+        { error: 'Profanity detected in recipe content' },
         { status: 400 }
       );
     }
