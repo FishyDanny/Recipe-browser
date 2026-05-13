@@ -43,6 +43,7 @@ export const createRecipeSchema = z.object({
     (value) => (typeof value === 'string' ? Number(value) : value),
     z.number().int().min(1)
   ),
+  difficulty: z.enum(['Easy', 'Medium', 'Hard']).optional(),
   tags: z.array(z.string()).optional(),
 });
 

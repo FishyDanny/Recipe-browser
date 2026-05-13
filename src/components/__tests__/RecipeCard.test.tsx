@@ -18,6 +18,10 @@ const mockRecipe = {
   createdAt: new Date(),
   updatedAt: new Date(),
   authorId: 'u1',
+  importCode: 'TESTCODE',
+  difficulty: 'Easy' as const,
+  faqs: null,
+  parentRecipeId: null,
   author: { id: 'u1', name: 'Baker Bob', image: 'https://example.com/bob.jpg' },
   _count: { likes: 10, favorites: 5, comments: 3 },
   avgRating: '4.5'

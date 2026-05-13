@@ -90,6 +90,14 @@ model Verification {
   @@map("verification")
 }
 
+// --- Enums ---
+
+enum Difficulty {
+  Easy
+  Medium
+  Hard
+}
+
 // --- Domain Models ---
 
 model Recipe {
@@ -99,6 +107,7 @@ model Recipe {
   prepTime    Int?     // in minutes
   cookTime    Int?     // in minutes
   servings    Int      @default(4) // Base number of servings
+  difficulty  Difficulty?
   ingredients String   // JSON stringified array of { name: string, quantity: string }
   instructions String  // JSON stringified array of strings
   photos      String?  // JSON stringified array of strings (URLs)

@@ -1,6 +1,6 @@
-'use client';
+'use client'
 
-import { useState } from 'react';
+import { useState } from 'react'
 import {
   User,
   Send,
@@ -9,16 +9,29 @@ import {
   Trash2,
   X,
   Image as ImageIcon,
-} from 'lucide-react';
-import { useRouter, usePathname } from 'next/navigation';
-import Image from 'next/image';
+} from 'lucide-react'
+import { useRouter, usePathname } from 'next/navigation'
+import Image from 'next/image'
+
+interface Comment {
+  id: string
+  content: string
+  photos?: string | null
+  createdAt: string | Date
+  authorId: string
+  author: {
+    name: string | null
+    image: string | null
+    ratings: { value: number }[]
+  }
+}
+
 interface CommentsSectionProps {
-  recipeId: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  initialComments: any[]; // Using any to bypass strict Prisma type matching for now, relying on runtime
-  isAuthenticated: boolean;
-  currentUserRating: number | null;
-  currentUserId?: string;
+  recipeId: string
+  initialComments: Comment[]
+  isAuthenticated: boolean
+  currentUserRating: number | null
+  currentUserId?: string
 }
 
 export function CommentsSection({
@@ -28,110 +41,109 @@ export function CommentsSection({
   currentUserRating,
   currentUserId,
 }: CommentsSectionProps) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const [comments, setComments] = useState(initialComments);
-  const [newComment, setNewComment] = useState('');
-  const [rating, setRating] = useState<number | null>(currentUserRating);
-  const [loading, setLoading] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [photos, setPhotos] = useState<string[]>([]);
+  const router = useRouter()
+  const pathname = usePathname()
+  const [comments, setComments] = useState(initialComments)
+  const [newComment, setNewComment] = useState('')
+  const [rating, setRating] = useState<number | null>(currentUserRating)
+  const [loading, setLoading] = useState(false)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [photos, setPhotos] = useState<string[]>([])
 
   const handlePaste = (e: React.ClipboardEvent) => {
-    const items = e.clipboardData.items;
+    const items = e.clipboardData.items
     for (let i = 0; i < items.length; i++) {
       if (items[i].type.indexOf('image') !== -1) {
-        e.preventDefault();
-        const blob = items[i].getAsFile();
+        e.preventDefault()
+        const blob = items[i].getAsFile()
         if (blob) {
-          const reader = new FileReader();
+          const reader = new FileReader()
           reader.onload = (event) => {
             if (event.target?.result)
-              setPhotos((prev) => [...prev, event.target!.result as string]);
-          };
-          reader.readAsDataURL(blob);
+              setPhotos((prev) => [...prev, event.target!.result as string])
+          }
+          reader.readAsDataURL(blob)
         }
       }
     }
-  };
+  }
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
+    const files = e.target.files
     if (files) {
       Array.from(files).forEach((file) => {
-        const reader = new FileReader();
+        const reader = new FileReader()
         reader.onload = (event) => {
           if (event.target?.result)
-            setPhotos((prev) => [...prev, event.target!.result as string]);
-        };
-        reader.readAsDataURL(file);
-      });
+            setPhotos((prev) => [...prev, event.target!.result as string])
+        }
+        reader.readAsDataURL(file)
+      })
     }
-  };
+  }
 
   const removePhoto = (index: number) => {
-    setPhotos(photos.filter((_, i) => i !== index));
-  };
+    setPhotos(photos.filter((_, i) => i !== index))
+  }
 
   const handleRatingChange = async (newRating: number | null) => {
-    if (!isAuthenticated) return router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
+    if (!isAuthenticated) return router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`)
 
-    // Optimistic update
-    setRating(newRating);
+    setRating(newRating)
 
     try {
       await fetch(`/api/recipes/${recipeId}/rating`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rating: newRating }),
-      });
-      router.refresh();
+      })
+      router.refresh()
     } catch {
-      setRating(currentUserRating); // Revert
+      setRating(currentUserRating)
     }
-  };
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isAuthenticated) return router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
-    if (!newComment.trim() && photos.length === 0) return;
+    e.preventDefault()
+    if (!isAuthenticated) return router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`)
+    if (!newComment.trim() && photos.length === 0) return
 
-    setLoading(true);
+    setLoading(true)
     try {
       const res = await fetch(`/api/recipes/${recipeId}/comments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: newComment, rating, photos }), // Send rating to confirm upsert if changed
-      });
+        body: JSON.stringify({ content: newComment, rating, photos }),
+      })
 
       if (res.ok) {
-        const comment = await res.json();
-        setComments([comment, ...comments]);
-        setNewComment('');
-        setPhotos([]);
-        router.refresh();
+        const comment = await res.json()
+        setComments([comment, ...comments])
+        setNewComment('')
+        setPhotos([])
+        router.refresh()
       }
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   const handleDelete = async (commentId: string) => {
-    if (!confirm('Delete this comment?')) return;
-    setDeletingId(commentId);
+    if (!confirm('Delete this comment?')) return
+    setDeletingId(commentId)
     try {
       const res = await fetch(
         `/api/recipes/${recipeId}/comments/${commentId}`,
         { method: 'DELETE' }
-      );
+      )
       if (res.ok) {
-        setComments(comments.filter((c) => c.id !== commentId));
-        router.refresh();
+        setComments(comments.filter((c) => c.id !== commentId))
+        router.refresh()
       }
     } finally {
-      setDeletingId(null);
+      setDeletingId(null)
     }
-  };
+  }
 
   return (
     <div className="mt-12 pt-12 border-t border-stone-100">
@@ -241,7 +253,7 @@ export function CommentsSection({
 
       <div className="space-y-6">
         {comments.map((comment) => {
-          const authorRating = comment.author.ratings?.[0]?.value || null;
+          const authorRating = comment.author.ratings?.[0]?.value || null
           return (
             <div key={comment.id} className="flex gap-4 group">
               <div className="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-700 shrink-0 overflow-hidden">
@@ -279,7 +291,7 @@ export function CommentsSection({
                   <div className="mt-3 flex gap-2 flex-wrap">
                     {(() => {
                       try {
-                        const parsedPhotos = JSON.parse(comment.photos);
+                        const parsedPhotos = JSON.parse(comment.photos)
                         return (
                           Array.isArray(parsedPhotos) &&
                           parsedPhotos.map((photo: string, i: number) => (
@@ -293,9 +305,9 @@ export function CommentsSection({
                               className="object-cover rounded-lg border border-stone-200"
                             />
                           ))
-                        );
+                        )
                       } catch {
-                        return null;
+                        return null
                       }
                     })()}
                   </div>
@@ -316,9 +328,9 @@ export function CommentsSection({
                 )}
               </div>
             </div>
-          );
+          )
         })}
       </div>
     </div>
-  );
+  )
 }

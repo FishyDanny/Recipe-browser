@@ -16,6 +16,27 @@ interface PageProps {
   searchParams: Promise<SearchParams>;
 }
 
+async function getAverageRatingMap(
+  recipeIds: string[]
+): Promise<Map<string, string | null>> {
+  if (recipeIds.length === 0) {
+    return new Map<string, string | null>();
+  }
+
+  const groupedRatings = await prisma.rating.groupBy({
+    by: ['recipeId'],
+    where: { recipeId: { in: recipeIds } },
+    _avg: { value: true },
+  });
+
+  return new Map(
+    groupedRatings.map((rating) => [
+      rating.recipeId,
+      rating._avg.value === null ? null : rating._avg.value.toFixed(1),
+    ])
+  );
+}
+
 async function getRecipes(
   search?: string,
   filter?: string,
@@ -23,9 +44,8 @@ async function getRecipes(
   userId?: string
 ) {
   if (sort === 'trending') {
-    const trending = await RecipeService.getTrendingRecipes(50); // Get top 50 trending
+    const trending = await RecipeService.getTrendingRecipes(50);
     if (search) {
-      // Simple client-side search for trending since it's a small set
       const lowerSearch = search.toLowerCase();
       return trending.filter(
         (r) =>
@@ -33,7 +53,16 @@ async function getRecipes(
           r.description.toLowerCase().includes(lowerSearch)
       );
     }
-    return trending.map((r) => ({ ...r, avgRating: '0.0' })); // Placeholder avgRating for now
+    return trending.map((r) => ({ ...r, avgRating: '0.0' }));
+  }
+
+  if (sort === 'popular') {
+    const popular = await RecipeService.getPopularRecipes(50);
+    const ratingMap = await getAverageRatingMap(popular.map((r) => r.id));
+    return popular.map((r) => ({
+      ...r,
+      avgRating: ratingMap.get(r.id) ?? null,
+    }));
   }
 
   // Existing logic...
@@ -59,17 +88,6 @@ async function getRecipes(
 
   // Handle other sort orders if needed, defaulting to recent
   const orderBy: Prisma.RecipeOrderByWithRelationInput = { createdAt: 'desc' };
-  if (sort === 'popular') {
-    // Simple approximation for popular (total likes)
-    // Prisma doesn't support easy sorting by relation count in findMany without raw query or aggregation
-    // So we might need to fetch and sort in memory or use a different strategy.
-    // For now, let's keep it simple and just do recent unless 'trending' is handled above.
-    // Or implement a basic popular sort if schema supports it or if we do in-memory.
-    // Given the prompt about popular filter: "filter by number of new likes within that period" -> That's trending.
-    // "Popular" usually means all-time.
-    // Let's leave popular as recent for now or todo.
-  }
-
   const recipes = await prisma.recipe.findMany({
     where,
     orderBy,
