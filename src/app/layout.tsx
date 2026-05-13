@@ -5,6 +5,7 @@ import { Home, Search as SearchIcon, PlusCircle, QrCode } from 'lucide-react'
 import { SearchBar } from '@/components/SearchBar'
 import { NavUserMenu } from '@/components/NavUserMenu'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
+import { ToastProvider } from '@/components/ToastProvider'
 
 export const metadata: Metadata = {
   title: 'Recipe Browser',
@@ -61,7 +62,9 @@ export default function RootLayout({
           </div>
         </nav>
 
-        <NuqsAdapter>{children}</NuqsAdapter>
+        <ToastProvider>
+          <NuqsAdapter>{children}</NuqsAdapter>
+        </ToastProvider>
       </body>
     </html>
   )

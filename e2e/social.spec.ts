@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe.skip('Social Features', () => {
+test.describe('Social Features', () => {
   test.beforeEach(async ({ page }) => {
     const uniqueId = Date.now().toString();
     await page.goto('/register');
@@ -57,9 +57,9 @@ test.describe.skip('Social Features', () => {
     await page.locator('button:has(.lucide-x)').last().click();
 
     // 3. Import (Simulate friend)
-    // Logout
-    await page.goto('/api/auth/signout');
-    await page.waitForURL('/');
+    await page.request.post('/api/auth/sign-out');
+    await page.goto('/');
+    await page.context().clearCookies();
 
     // New user
     const friendEmail = `friend${Date.now()}@test.com`;

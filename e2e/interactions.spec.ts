@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe.skip('Recipe Interactions', () => {
+test.describe('Recipe Interactions', () => {
   test.beforeEach(async ({ page }) => {
     const uniqueId = Date.now().toString();
     await page.goto('/register');

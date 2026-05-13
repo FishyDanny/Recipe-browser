@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe.skip('Recipe Lifecycle', () => {
+test.describe('Recipe Lifecycle', () => {
   test.beforeEach(async ({ page }) => {
     const uniqueId = Date.now().toString();
     await page.goto('/register');
@@ -65,7 +65,7 @@ test.describe.skip('Recipe Lifecycle', () => {
       await cookBtn.click();
       // Verify overlay
       await expect(page.getByText('Ingredients')).toBeVisible();
-      await expect(page.getByText('Bon Appétit!')).not.toBeVisible();
+      await expect(page.getByText('Bon Appetit!')).not.toBeVisible();
 
       // Close
       // Use more specific selector for the close button inside the fixed overlay
