@@ -4,12 +4,14 @@ import Link from 'next/link';
 import { RecipeService } from '@/services/recipe-service';
 import { Sparkles, Globe, User, Plus, TrendingUp, Trophy } from 'lucide-react';
 import { RecipeCard, RecipeWithDetails } from '@/components/RecipeCard';
+import { FilterChips } from '@/components/FilterChips';
 import { getSession } from '@/lib/auth-utils';
 
 interface SearchParams {
   search?: string;
   filter?: 'community' | 'own' | 'saved';
   sort?: 'recent' | 'popular' | 'trending';
+  tag?: string;
 }
 
 interface PageProps {
@@ -41,9 +43,10 @@ async function getRecipes(
   search?: string,
   filter?: string,
   sort?: string,
-  userId?: string
+  userId?: string,
+  tag?: string
 ) {
-  if (sort === 'trending') {
+  if (sort === 'trending' && !tag) {
     const trending = await RecipeService.getTrendingRecipes(50);
     if (search) {
       const lowerSearch = search.toLowerCase();
@@ -56,7 +59,7 @@ async function getRecipes(
     return trending.map((r) => ({ ...r, avgRating: '0.0' }));
   }
 
-  if (sort === 'popular') {
+  if (sort === 'popular' && !tag) {
     const popular = await RecipeService.getPopularRecipes(50);
     const ratingMap = await getAverageRatingMap(popular.map((r) => r.id));
     return popular.map((r) => ({
@@ -86,6 +89,10 @@ async function getRecipes(
     }
   }
 
+  if (tag) {
+    where.tags = { some: { name: tag } };
+  }
+
   // Handle other sort orders if needed, defaulting to recent
   const orderBy: Prisma.RecipeOrderByWithRelationInput = { createdAt: 'desc' };
   const recipes = await prisma.recipe.findMany({
@@ -110,15 +117,16 @@ async function getRecipes(
 }
 
 export default async function RecipesPage({ searchParams }: PageProps) {
-  const { search, filter, sort } = await searchParams;
+  const { search, filter, sort, tag } = await searchParams;
   const session = await getSession();
-  const recipes = await getRecipes(search, filter, sort, session?.user?.id);
+  const recipes = await getRecipes(search, filter, sort, session?.user?.id, tag);
+  const tags = await RecipeService.getTags();
   const currentFilter = filter || 'community';
   const currentSort = sort || 'recent';
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
         <h1 className="text-3xl font-bold text-stone-800">
           {search ? `Results for "${search}"` : 'Explore Recipes'}
         </h1>
@@ -212,6 +220,10 @@ export default async function RecipesPage({ searchParams }: PageProps) {
             </Link>
           </div>
         </div>
+      </div>
+
+      <div className="mb-6">
+        <FilterChips tags={tags} activeTag={tag ?? null} />
       </div>
 
       <div className="recipe-grid">

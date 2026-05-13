@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Home, Search as SearchIcon, PlusCircle, QrCode } from 'lucide-react'
 import { SearchBar } from '@/components/SearchBar'
 import { NavUserMenu } from '@/components/NavUserMenu'
+import { NuqsAdapter } from 'nuqs/adapters/next/app'
 
 export const metadata: Metadata = {
   title: 'Recipe Browser',
@@ -54,12 +55,13 @@ export default function RootLayout({
                  </Link>
                </div>
                <NavLink href="/import" icon={<QrCode size={24} />} label="Import" />
+               <NavLink href="/recipes" icon={<SearchIcon size={22} />} label="Search" />
                <NavLink href="/profile" icon={<div className="w-6 h-6 bg-stone-200 rounded-full" />} label="Me" />
             </div>
           </div>
         </nav>
 
-        {children}
+        <NuqsAdapter>{children}</NuqsAdapter>
       </body>
     </html>
   )

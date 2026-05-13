@@ -360,6 +360,14 @@ static async getTrendingRecipes(limit = 5, days = 7) {
     return this.attachAverageRatings(recipes, averageRatingMap);
   }
 
+  static async getTags(): Promise<string[]> {
+    const tags = await prisma.tag.findMany({
+      orderBy: { name: 'asc' },
+      select: { name: true },
+    });
+    return tags.map((t) => t.name);
+  }
+
   static async getSavedRecipes(userId: string): Promise<HomeRecipe[]> {
     const favorites = await prisma.favorite.findMany({
       where: { userId },
