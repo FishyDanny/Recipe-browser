@@ -72,7 +72,7 @@ export default function RootLayout({
 
 function NavLink({ href, icon, label }: { href: string, icon: React.ReactNode, label: string }) {
   return (
-    <Link href={href} className="flex flex-col md:flex-row items-center gap-2 text-stone-400 hover:text-emerald-600 transition-colors group">
+    <Link href={href} className="flex flex-col md:flex-row items-center gap-1 md:gap-2 text-stone-400 hover:text-emerald-600 transition-colors group py-2 px-1 min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 justify-center">
       <span className="group-hover:scale-110 transition-transform">{icon}</span>
       <span className="text-[10px] md:text-sm font-medium">{label}</span>
     </Link>

@@ -1,7 +1,4 @@
 import { defineConfig, devices } from '@playwright/test';
-import path from 'path';
-
-const testDbPath = path.join(__dirname, 'prisma', 'test.db');
 
 export default defineConfig({
   testDir: './e2e',
@@ -29,12 +26,13 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run dev -- -p 3007',
+    command: 'npx prisma db push --force-reset && npx tsx prisma/seed.ts && npm run dev -- -p 3007',
     url: 'http://localhost:3007',
     reuseExistingServer: false,
     timeout: 120 * 1000,
     env: {
-      DATABASE_URL: `file:${testDbPath}`,
+      DATABASE_URL: 'postgresql://recipe_browser:recipe_browser@localhost:5432/recipe_browser_test',
+      DIRECT_URL: 'postgresql://recipe_browser:recipe_browser@localhost:5432/recipe_browser_test',
       BETTER_AUTH_URL: 'http://localhost:3007',
       PORT: '3007',
       TEST_DIST_DIR: '.artifacts/next-test-3007',

@@ -113,3 +113,40 @@ body {
 .btn-bounce:active {
   transform: scale(0.95);
 }
+
+/* Mobile Responsiveness Fixes */
+@media (max-width: 767px) {
+  /* Ensure no horizontal overflow */
+  html, body {
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+  
+  /* Touch targets - minimum 44x44px */
+  .NavLink, a, button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  /* Prevent iOS zoom on form inputs */
+  input, textarea, select {
+    font-size: 16px;
+  }
+  
+  /* Mobile bottom nav touch targets */
+  nav .flex a {
+    padding: 0.5rem;
+    min-height: 44px;
+    min-width: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  /* Ensure images don't overflow */
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+}
