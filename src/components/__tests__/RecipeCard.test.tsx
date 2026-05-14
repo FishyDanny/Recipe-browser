@@ -34,7 +34,7 @@ describe('RecipeCard Component', () => {
     expect(screen.getByText('Delicious Cake')).toBeInTheDocument()
     expect(screen.getByText('A very tasty cake')).toBeInTheDocument()
     expect(screen.getByText('4.5')).toBeInTheDocument() // Rating
-    expect(screen.getByText('45m')).toBeInTheDocument() // Prep time
+    expect(screen.getByText('75m')).toBeInTheDocument() // Total time (prep 45m + cook 30m)
     expect(screen.getByText('Baker Bob')).toBeInTheDocument()
   })
 

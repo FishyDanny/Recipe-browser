@@ -13,8 +13,16 @@ const config: Config = {
     '<rootDir>/e2e/',
     '<rootDir>/node_modules/',
     '<rootDir>/.next/',
+    '<rootDir>/.artifacts/',
   ],
-  // Add mapper as fallback
+  modulePathIgnorePatterns: [
+    '<rootDir>/.next/',
+    '<rootDir>/.artifacts/',
+  ],
+  watchPathIgnorePatterns: [
+    '<rootDir>/.next/',
+    '<rootDir>/.artifacts/',
+  ],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
