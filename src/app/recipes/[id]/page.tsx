@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -15,6 +16,7 @@ import { getSession } from '@/lib/auth-utils';
 import { RecipeInteractions } from '@/components/RecipeInteractions';
 import { CommentsSection } from '@/components/CommentsSection';
 import { RecipeOwnerActions } from '@/components/RecipeOwnerActions';
+import { RecipeDetailImage } from '@/components/RecipeDetailImage';
 import { FAQViewer } from '@/components/FAQViewer';
 import { RecipeIngredients } from '@/components/RecipeIngredients';
 import { CookMode } from '@/components/CookMode';
@@ -26,6 +28,55 @@ import {
   parseRecipePhotos,
   sanitizeImageSrc,
 } from '@/lib/recipeDataSafety';
+
+const PLACEHOLDER_IMAGE = '/pestle-mortar-logo.png';
+
+export async function generateMetadata(
+  { params }: PageProps
+): Promise<Metadata> {
+  const { id } = await params;
+  const recipe = await getRecipe(id);
+
+  if (!recipe) {
+    return {
+      title: 'Recipe Not Found',
+    };
+  }
+
+  const recipePhoto = parseRecipePhotos(recipe.photos)[0] ?? null;
+  const description =
+    recipe.description?.slice(0, 200) ||
+    'Check out this delicious recipe on Recipe Browser';
+  const canonicalUrl = `https://recipebrowser.dev/recipes/${recipe.id}`;
+
+  return {
+    title: recipe.title,
+    description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      title: recipe.title,
+      description,
+      url: canonicalUrl,
+      type: 'website',
+      images: [
+        {
+          url: recipePhoto || PLACEHOLDER_IMAGE,
+          width: 1200,
+          height: 630,
+          alt: recipe.title,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: recipe.title,
+      description,
+      images: [recipePhoto || PLACEHOLDER_IMAGE],
+    },
+  };
+}
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -119,21 +170,7 @@ export default async function RecipeDetailPage({ params }: PageProps) {
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl pb-24">
       <div className="bg-white rounded-3xl overflow-hidden shadow-sm border border-stone-100">
-        <div className="h-64 md:h-80 bg-stone-200 relative">
-          {recipePhoto ? (
-            <Image
-              src={recipePhoto}
-              alt={recipe.title}
-              fill
-              unoptimized
-              className="object-cover"
-            />
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center text-stone-400">
-              [Recipe Image]
-            </div>
-          )}
-        </div>
+        <RecipeDetailImage src={recipePhoto} alt={recipe.title} />
 
         <div className="p-8">
           <div className="flex flex-wrap gap-2 mb-4">

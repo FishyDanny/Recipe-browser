@@ -1,15 +1,28 @@
 import type { Metadata } from 'next'
 import './globals.css'
 import Link from 'next/link'
-import { Home, Search as SearchIcon, PlusCircle, QrCode } from 'lucide-react'
+import Image from 'next/image'
+import { Home, Search as SearchIcon, PlusCircle, QrCode, Compass } from 'lucide-react'
 import { SearchBar } from '@/components/SearchBar'
 import { NavUserMenu } from '@/components/NavUserMenu'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
 import { ToastProvider } from '@/components/ToastProvider'
+import { Footer } from '@/components/Footer'
 
 export const metadata: Metadata = {
   title: 'Recipe Browser',
   description: 'Organic recipe sharing community',
+  openGraph: {
+    title: 'Recipe Browser',
+    description: 'Organic recipe sharing community',
+    siteName: 'Recipe Browser',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Recipe Browser',
+    description: 'Organic recipe sharing community',
+  },
 }
 
 export default function RootLayout({
@@ -25,7 +38,7 @@ export default function RootLayout({
           <div className="container mx-auto px-6 h-20 flex items-center justify-between">
             {/* Logo */}
             <Link href="/" className="hidden md:flex items-center gap-3 text-emerald-800 font-bold text-xl hover:opacity-80 transition-opacity">
-              <img src="/pestle-mortar-logo.png" alt="Logo" className="w-10 h-10 object-contain rounded-xl shadow-sm flex-shrink-0" />
+              <Image src="/pestle-mortar-logo.png" alt="Recipe Browser Logo" width={40} height={40} className="rounded-xl shadow-sm flex-shrink-0" />
               <span className="tracking-tight">Recipe Browser</span>
             </Link>
             
@@ -49,14 +62,13 @@ export default function RootLayout({
             {/* Mobile Nav Links (Bottom Bar) */}
             <div className="flex md:hidden w-full justify-around items-center h-full">
                <NavLink href="/" icon={<Home size={24} />} label="Home" />
-               <NavLink href="/recipes" icon={<SearchIcon size={24} />} label="Explore" />
+               <NavLink href="/recipes" icon={<Compass size={24} />} label="Explore" />
                <div className="relative -top-6">
                  <Link href="/recipes/create" className="bg-emerald-600 text-white p-4 rounded-full shadow-lg flex items-center justify-center hover:bg-emerald-700 transition-colors">
                    <PlusCircle size={28} />
                  </Link>
                </div>
                <NavLink href="/import" icon={<QrCode size={24} />} label="Import" />
-               <NavLink href="/recipes" icon={<SearchIcon size={22} />} label="Search" />
                <NavLink href="/profile" icon={<div className="w-6 h-6 bg-stone-200 rounded-full" />} label="Me" />
             </div>
           </div>
@@ -65,6 +77,7 @@ export default function RootLayout({
         <ToastProvider>
           <NuqsAdapter>{children}</NuqsAdapter>
         </ToastProvider>
+        <Footer />
       </body>
     </html>
   )

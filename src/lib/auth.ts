@@ -2,6 +2,7 @@ import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { prisma } from '@/lib/prisma';
 import { Resend } from 'resend';
+import { getResetPasswordEmailHtml } from '@/emails/reset-password';
 
 // Only initialize Resend if the API key is present (prevents build errors in GitHub Actions)
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
@@ -101,6 +102,26 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+    sendResetPassword: async ({ user, url, token }) => {
+      if (!resend) {
+        console.warn(`[Mail Dev] No Resend API key found. Reset token: ${token}`);
+        return;
+      }
+      try {
+        const resetHtml = getResetPasswordEmailHtml({
+          userName: user.name || 'Chef',
+          resetUrl: url,
+        });
+        await resend.emails.send({
+          from: 'Recipe Browser <onboarding@resend.dev>',
+          to: user.email,
+          subject: 'Reset your Recipe Browser password',
+          html: resetHtml,
+        });
+      } catch (error) {
+        console.error("Failed to send password reset email via Resend:", error);
+      }
+    },
   },
   emailVerification: {
     sendOnSignUp: true,
