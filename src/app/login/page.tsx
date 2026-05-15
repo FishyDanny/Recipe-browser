@@ -98,6 +98,15 @@ function LoginForm() {
         >
           {loading ? <Loader2 className="animate-spin" /> : 'Log In'}
         </button>
+
+        <div className="text-right">
+          <Link
+            href="/forgot-password"
+            className="text-sm text-emerald-600 hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
       </form>
 
       <div className="mt-6 text-center text-sm text-stone-500">

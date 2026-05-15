@@ -51,8 +51,17 @@ export function RecipeOwnerActions({
         setIsOpen(false);
       }
     }
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   const handleDelete = async () => {
@@ -217,18 +226,21 @@ export function RecipeOwnerActions({
           onClick={() => setIsOpen(!isOpen)}
           className="p-2 rounded-full hover:bg-stone-100 text-stone-500 transition-colors"
           aria-label="Recipe actions"
+          aria-expanded={isOpen}
+          aria-haspopup="true"
         >
           <MoreVertical size={20} />
         </button>
 
         {isOpen && (
-          <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl shadow-xl border border-stone-100 py-1 z-50 animate-in fade-in zoom-in-95 duration-200">
+          <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl shadow-xl border border-stone-100 py-1 z-50 animate-in fade-in zoom-in-95 duration-200" role="menu">
             <button
               onClick={() => {
                 setIsOpen(false);
                 setShowShareModal(true);
               }}
               className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-stone-600 hover:bg-stone-50 transition-colors text-left"
+              role="menuitem"
             >
               <Share2 size={16} /> Share Link
             </button>
@@ -238,6 +250,7 @@ export function RecipeOwnerActions({
                 setShowCodeModal(true);
               }}
               className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-stone-600 hover:bg-stone-50 transition-colors text-left"
+              role="menuitem"
             >
               <Hash size={16} /> Share Code
             </button>
@@ -247,6 +260,7 @@ export function RecipeOwnerActions({
                 setShowQRModal(true);
               }}
               className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-stone-600 hover:bg-stone-50 transition-colors text-left"
+              role="menuitem"
             >
               <QrIcon size={16} /> Share QR Code
             </button>
@@ -257,6 +271,7 @@ export function RecipeOwnerActions({
                 <button
                   onClick={() => router.push(`/recipes/${recipeId}/edit`)}
                   className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-stone-600 hover:bg-stone-50 transition-colors text-left"
+                  role="menuitem"
                 >
                   <Edit size={16} /> Edit Recipe
                 </button>
@@ -266,6 +281,7 @@ export function RecipeOwnerActions({
                     setShowDeleteConfirm(true);
                   }}
                   className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors text-left"
+                  role="menuitem"
                 >
                   <Trash2 size={16} /> Delete Recipe
                 </button>

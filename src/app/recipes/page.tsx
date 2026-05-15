@@ -1,11 +1,22 @@
 import prisma from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { RecipeService } from '@/services/recipe-service';
-import { Sparkles, Globe, User, Plus, TrendingUp, Trophy } from 'lucide-react';
+import { Globe, User, Plus, TrendingUp, Trophy } from 'lucide-react';
+import { SurpriseMeButton } from '@/components/SurpriseMeButton';
 import { RecipeCard, RecipeWithDetails } from '@/components/RecipeCard';
 import { FilterChips } from '@/components/FilterChips';
 import { getSession } from '@/lib/auth-utils';
+
+export const metadata: Metadata = {
+  title: 'Explore Recipes - Recipe Browser',
+  description: 'Discover and browse recipes from the community. Filter by cuisine, dietary needs, or cooking time.',
+  openGraph: {
+    title: 'Explore Recipes - Recipe Browser',
+    description: 'Discover and browse recipes from the community. Filter by cuisine, dietary needs, or cooking time.',
+  },
+};
 
 interface SearchParams {
   search?: string;
@@ -48,15 +59,24 @@ async function getRecipes(
 ) {
   if (sort === 'trending' && !tag) {
     const trending = await RecipeService.getTrendingRecipes(50);
+    const ratingMap = await getAverageRatingMap(trending.map((r) => r.id));
     if (search) {
       const lowerSearch = search.toLowerCase();
-      return trending.filter(
-        (r) =>
-          r.title.toLowerCase().includes(lowerSearch) ||
-          r.description.toLowerCase().includes(lowerSearch)
-      );
+      return trending
+        .filter(
+          (r) =>
+            r.title.toLowerCase().includes(lowerSearch) ||
+            r.description.toLowerCase().includes(lowerSearch)
+        )
+        .map((r) => ({
+          ...r,
+          avgRating: ratingMap.get(r.id) ?? null,
+        }));
     }
-    return trending.map((r) => ({ ...r, avgRating: '0.0' }));
+    return trending.map((r) => ({
+      ...r,
+      avgRating: ratingMap.get(r.id) ?? null,
+    }));
   }
 
   if (sort === 'popular' && !tag) {
@@ -166,14 +186,7 @@ export default async function RecipesPage({ searchParams }: PageProps) {
           </div>
 
           <div className="flex items-center gap-2">
-            <Link
-              href="/api/recipes/random"
-              className="flex items-center gap-2 px-4 py-2 rounded-full bg-purple-100 text-purple-700 hover:bg-purple-200 transition-colors font-medium text-sm"
-              title="Surprise Me!"
-            >
-              <Sparkles size={16} />
-              <span className="hidden sm:inline">Surprise Me</span>
-            </Link>
+            <SurpriseMeButton />
 
             {/* Toggle Filter */}
             {session && (

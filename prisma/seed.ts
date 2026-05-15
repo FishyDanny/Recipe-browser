@@ -90,7 +90,7 @@ const RECIPES: RecipeDefinition[] = [
       { text: "Toast the English muffins and warm the Canadian bacon in a skillet over medium heat." },
       { text: "Assemble: place a muffin half on each plate, top with bacon, a poached egg, and generous hollandaise. Garnish with fresh chives." },
     ],
-    photos: ["https://images.unsplash.com/photo-1608039829572-eb3ee2d71171?w=800"],
+    photos: ["https://images.unsplash.com/photo-1773091839506-26ecff84172c?w=800"],
     story:
       "My grandmother made eggs benedict every Sunday morning. She would wake up at dawn to prep the hollandaise from scratch, and the smell of butter and lemon would drift through the house. This recipe is her original, unchanged, and still the best I have ever tasted.",
     faqs: [
@@ -307,7 +307,7 @@ const RECIPES: RecipeDefinition[] = [
       { text: "Cover and simmer on low heat for 30 minutes until chicken is tender and the sauce has thickened." },
       { text: "Meanwhile, prepare couscous according to package directions. Serve tagine over couscous, garnished with fresh coriander." },
     ],
-    photos: ["https://images.unsplash.com/photo-1511690743698-d9d18f7e20f1?w=800"],
+    photos: ["https://images.unsplash.com/photo-1591386767153-987783380885?w=800"],
     tags: ["Dinner", "Mediterranean", "One-Pot"],
     authorIndex: 0,
   },
@@ -404,7 +404,7 @@ const RECIPES: RecipeDefinition[] = [
       { text: "Divide dough in half. Stretch each piece into a thin round on semolina-dusted parchment. Spread sauce, tear mozzarella over the top, and drizzle with olive oil." },
       { text: "Slide onto the preheated stone. Bake 10-12 minutes until crust is charred in spots and cheese is bubbling. Top with fresh basil and serve." },
     ],
-    photos: ["https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=800"],
+    photos: ["https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=800"],
     story:
       "I spent three years perfecting this dough. The secret is a very hot oven, minimal toppings, and resisting the urge to overload the pizza. When the crust blisters and chars in spots, you know you have got it right.",
     faqs: [
@@ -473,7 +473,7 @@ const RECIPES: RecipeDefinition[] = [
       { text: "Cook uncovered for 2-3 hours, stirring occasionally. As the liquid reduces, the curry will transform from soupy to a dry, dark, caramelised mass. Add tamarind paste and palm sugar in the last 30 minutes." },
       { text: "The rendang is ready when the beef is fork-tender and the sauce has reduced to a thick, oil-rich coating. Serve with steamed rice." },
     ],
-    photos: ["https://images.unsplash.com/photo-1547592180-85f173990554?w=800"],
+    photos: ["https://images.unsplash.com/photo-1604152135912-04d0332b9178?w=800"],
     story:
       "Rendang is not a dish you rush. It is a meditation in curry form. My friend Aminah taught me that the magic happens in the last hour, when the coconut milk caramelises and the spices fuse into something completely different. It is the best thing I know how to cook.",
     faqs: [
@@ -545,7 +545,7 @@ const RECIPES: RecipeDefinition[] = [
       { text: "Add shredded chicken and spinach. Stir until spinach wilts. Season with salt, pepper, and a drizzle of olive oil." },
       { text: "Serve in warm bowls with fresh dill and an extra squeeze of lemon." },
     ],
-    photos: ["https://images.unsplash.com/photo-1547592166-23ac45744acd?w=800"],
+    photos: ["https://images.unsplash.com/photo-1543339308-d78a4d4ffa48?w=800"],
     tags: ["Lunch", "Mediterranean", "Healthy", "Quick & Easy"],
     authorIndex: 2,
   },
@@ -736,16 +736,16 @@ async function main(): Promise<void> {
 
   // 8+ Ratings
   const ratingData: Array<{ userId: string; recipeId: string; value: number; createdAt: Date }> = [
-    { userId: userRecords[0].id, recipeId: recipeRecords[1].id, value: 9, createdAt: daysAgo(5) },
-    { userId: userRecords[0].id, recipeId: recipeRecords[7].id, value: 10, createdAt: daysAgo(3) },
-    { userId: userRecords[1].id, recipeId: recipeRecords[0].id, value: 8, createdAt: daysAgo(4) },
-    { userId: userRecords[1].id, recipeId: recipeRecords[4].id, value: 9, createdAt: daysAgo(2) },
-    { userId: userRecords[1].id, recipeId: recipeRecords[12].id, value: 7, createdAt: daysAgo(6) },
-    { userId: userRecords[2].id, recipeId: recipeRecords[2].id, value: 10, createdAt: daysAgo(7) },
-    { userId: userRecords[2].id, recipeId: recipeRecords[8].id, value: 9, createdAt: daysAgo(1) },
-    { userId: userRecords[2].id, recipeId: recipeRecords[5].id, value: 8, createdAt: daysAgo(10) },
-    { userId: userRecords[0].id, recipeId: recipeRecords[3].id, value: 10, createdAt: daysAgo(14) },
-    { userId: userRecords[1].id, recipeId: recipeRecords[9].id, value: 10, createdAt: daysAgo(8) },
+    { userId: userRecords[0].id, recipeId: recipeRecords[1].id, value: 5, createdAt: daysAgo(5) },
+    { userId: userRecords[0].id, recipeId: recipeRecords[7].id, value: 5, createdAt: daysAgo(3) },
+    { userId: userRecords[1].id, recipeId: recipeRecords[0].id, value: 4, createdAt: daysAgo(4) },
+    { userId: userRecords[1].id, recipeId: recipeRecords[4].id, value: 5, createdAt: daysAgo(2) },
+    { userId: userRecords[1].id, recipeId: recipeRecords[12].id, value: 4, createdAt: daysAgo(6) },
+    { userId: userRecords[2].id, recipeId: recipeRecords[2].id, value: 5, createdAt: daysAgo(7) },
+    { userId: userRecords[2].id, recipeId: recipeRecords[8].id, value: 5, createdAt: daysAgo(1) },
+    { userId: userRecords[2].id, recipeId: recipeRecords[5].id, value: 4, createdAt: daysAgo(10) },
+    { userId: userRecords[0].id, recipeId: recipeRecords[3].id, value: 5, createdAt: daysAgo(14) },
+    { userId: userRecords[1].id, recipeId: recipeRecords[9].id, value: 5, createdAt: daysAgo(8) },
   ];
 
   for (const rating of ratingData) {

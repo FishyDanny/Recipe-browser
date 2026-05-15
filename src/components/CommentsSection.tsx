@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useRouter, usePathname } from 'next/navigation'
 import Image from 'next/image'
+import { StarRating } from './StarRating'
 
 interface Comment {
   id: string
@@ -166,22 +167,7 @@ export function CommentsSection({
               </button>
             )}
           </div>
-          <div className="flex gap-2 flex-wrap">
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
-              <button
-                key={num}
-                type="button"
-                onClick={() => handleRatingChange(num === rating ? null : num)}
-                className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
-                  rating !== null && num <= rating
-                    ? 'bg-amber-400 text-white shadow-sm scale-105'
-                    : 'bg-stone-50 text-stone-400 hover:bg-stone-100'
-                }`}
-              >
-                {num}
-              </button>
-            ))}
-          </div>
+          <StarRating rating={rating} onChange={handleRatingChange} />
         </div>
 
         <form onSubmit={handleSubmit} className="relative">
@@ -278,7 +264,7 @@ export function CommentsSection({
                     {authorRating && (
                       <span className="flex items-center gap-1 px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full text-xs font-bold">
                         <Star size={10} className="fill-current" />
-                        {authorRating}/10
+                        {authorRating}/5
                       </span>
                     )}
                   </div>
