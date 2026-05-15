@@ -10,5 +10,9 @@ export default function SharePage() {
     router.replace('/recipes/create');
   }, [router]);
 
-  return null;
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-stone-50">
+      <p className="text-stone-500">Redirecting to recipe creator...</p>
+    </div>
+  );
 }
