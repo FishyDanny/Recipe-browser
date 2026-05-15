@@ -3,11 +3,11 @@ import { RecipeService } from '@/services/recipe-service';
 
 export async function GET(req: Request) {
   try {
-    const recipeId = await RecipeService.getRandomRecipeId();
+    const recipeData = await RecipeService.getRandomRecipeId();
     const accept = req.headers.get('accept') ?? '';
     const wantsJson = accept.includes('application/json');
 
-    if (!recipeId) {
+    if (!recipeData) {
       if (wantsJson) {
         return NextResponse.json({ error: 'No recipes found' }, { status: 404 });
       }
@@ -15,9 +15,9 @@ export async function GET(req: Request) {
     }
 
     if (wantsJson) {
-      return NextResponse.json({ id: recipeId });
+      return NextResponse.json({ id: recipeData.id, slug: recipeData.slug });
     }
-    return NextResponse.redirect(new URL(`/recipes/${recipeId}`, req.url));
+    return NextResponse.redirect(new URL(`/recipes/${recipeData.slug}`, req.url));
   } catch (error) {
     console.error('Error fetching random recipe:', error);
     if (req.headers.get('accept')?.includes('application/json')) {

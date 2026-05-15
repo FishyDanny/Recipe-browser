@@ -184,7 +184,7 @@ export default function CreateRecipeForm() {
       if (!res.ok) throw new Error('Failed to create recipe');
 
       const data = await res.json();
-      router.push(`/recipes/${data.id}`);
+      router.push(`/recipes/${data.slug}`);
       router.refresh();
     } catch {
       alert('Error creating recipe');

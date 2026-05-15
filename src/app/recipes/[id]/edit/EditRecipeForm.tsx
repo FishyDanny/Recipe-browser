@@ -20,6 +20,7 @@ export default function EditRecipeForm({ recipe }: { recipe: unknown }) {
 
   const typedRecipe = recipe as {
     id: string;
+    slug: string;
     title: string;
     description: string;
     story?: string;
@@ -157,7 +158,7 @@ export default function EditRecipeForm({ recipe }: { recipe: unknown }) {
 
       if (!res.ok) throw new Error('Failed to update');
 
-      router.push(`/recipes/${(recipe as { id: string }).id}`);
+      router.push(`/recipes/${typedRecipe.slug}`);
       router.refresh();
     } catch {
       alert('Error updating recipe');

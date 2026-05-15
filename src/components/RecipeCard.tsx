@@ -21,7 +21,7 @@ export function RecipeCard({ recipe }: { recipe: RecipeWithDetails }) {
   return (
     <div className="block h-full relative">
       <div className="organic-card relative h-full flex flex-col overflow-hidden border border-stone-100/50 group">
-        <Link href={`/recipes/${recipe.id}`} className="absolute inset-0 z-10">
+        <Link href={`/recipes/${recipe.slug}`} className="absolute inset-0 z-10">
           <span className="sr-only">View Recipe</span>
         </Link>
         <div className="h-56 bg-stone-200 relative overflow-hidden">

@@ -44,8 +44,8 @@ export function RecipeInteractions({
     ) {
       startRemix(async () => {
         const result = await remixRecipeAction(recipeId);
-        if (result.success && result.newRecipeId) {
-          router.push(`/recipes/${result.newRecipeId}/edit`);
+        if (result.success && result.newRecipeSlug) {
+          router.push(`/recipes/${result.newRecipeSlug}/edit`);
         } else {
           alert('Failed to remix recipe');
         }

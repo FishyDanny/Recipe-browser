@@ -15,6 +15,7 @@ jest.mock('next/navigation', () => ({
 describe('RecipeOwnerActions Component', () => {
   const defaultProps = {
     recipeId: '123',
+    recipeSlug: 'test-recipe',
     recipeTitle: 'Test Recipe',
     isOwner: true,
     initialImportCode: 'CODE1234',

@@ -14,13 +14,13 @@ export async function GET(_req: Request, { params }: Params) {
       return new NextResponse('Invalid code', { status: 400 });
     }
 
-    const recipeId = await RecipeService.getRecipeIdByImportCode(normalizedCode);
+    const recipeData = await RecipeService.getRecipeIdByImportCode(normalizedCode);
 
-    if (!recipeId) {
+    if (!recipeData) {
       return new NextResponse('Recipe not found', { status: 404 });
     }
 
-    return NextResponse.json({ id: recipeId });
+    return NextResponse.json({ id: recipeData.id, slug: recipeData.slug });
   } catch {
     return new NextResponse('Internal Error', { status: 500 });
   }
