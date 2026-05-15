@@ -18,6 +18,20 @@ function LoginForm() {
   });
 
   const registered = !!searchParams.get('registered');
+  const callbackUrl = searchParams.get('callbackUrl');
+
+  const getContextMessage = () => {
+    if (!callbackUrl) return null;
+    if (callbackUrl.startsWith('/share') || callbackUrl.startsWith('/recipes/create')) {
+      return 'Log in to share your recipe with the community.';
+    }
+    if (callbackUrl.startsWith('/profile')) {
+      return 'Log in to view your profile.';
+    }
+    return 'Please log in to continue.';
+  };
+
+  const contextMessage = getContextMessage();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,6 +65,11 @@ function LoginForm() {
         <p className="text-stone-500 text-sm mt-2">Log in to your account</p>
       </div>
 
+      {contextMessage && (
+        <div className="mb-4 p-3 bg-emerald-50 text-emerald-800 text-sm rounded-xl text-center">
+          {contextMessage}
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>

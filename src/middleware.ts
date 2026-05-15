@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 export default async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  const protectedRoutes = ['/recipes/create', '/profile'];
+  const protectedRoutes = ['/recipes/create', '/profile', '/share'];
   const isProtectedRoute = protectedRoutes.some((route) =>
     pathname.startsWith(route)
   );
@@ -24,5 +24,5 @@ export default async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/recipes/create/:path*', '/profile/:path*'],
+  matcher: ['/recipes/create/:path*', '/profile/:path*', '/share/:path*'],
 };
