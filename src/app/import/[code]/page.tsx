@@ -13,11 +13,11 @@ export default async function ImportCodePage({ params }: ImportCodePageProps) {
     notFound();
   }
 
-  const recipeId = await RecipeService.getRecipeIdByImportCode(normalizedCode);
+  const recipeData = await RecipeService.getRecipeIdByImportCode(normalizedCode);
 
-  if (!recipeId) {
+  if (!recipeData) {
     notFound();
   }
 
-  redirect(`/recipes/${recipeId}`);
+  redirect(`/recipes/${recipeData.slug}`);
 }

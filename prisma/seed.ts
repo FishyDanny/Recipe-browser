@@ -48,6 +48,7 @@ const USERS = [
 // --- Recipe Definitions ---
 interface RecipeDefinition {
   title: string;
+  slug: string;
   description: string;
   prepTime: number;
   cookTime: number;
@@ -65,6 +66,7 @@ interface RecipeDefinition {
 const RECIPES: RecipeDefinition[] = [
   {
     title: "Classic Eggs Benedict with Hollandaise",
+    slug: "classic-eggs-benedict-with-hollandaise",
     description:
       "Perfectly poached eggs on toasted English muffins, drizzled with rich homemade hollandaise sauce. A weekend brunch staple that is easier than you think.",
     prepTime: 20,
@@ -102,6 +104,7 @@ const RECIPES: RecipeDefinition[] = [
   },
   {
     title: "Creamy Tuscan Chicken Pasta",
+    slug: "creamy-tuscan-chicken-pasta",
     description:
       "Sun-dried tomatoes, spinach, and tender chicken in a luscious garlic-parmesan cream sauce tossed with penne. Ready in 30 minutes.",
     prepTime: 10,
@@ -135,6 +138,7 @@ const RECIPES: RecipeDefinition[] = [
   },
   {
     title: "Vegan Black Bean Buddha Bowl",
+    slug: "vegan-black-bean-buddha-bowl",
     description:
       "A vibrant plant-powered bowl with roasted sweet potato, spiced black beans, avocado, and a tangy tahini-lime dressing. Wholesome and deeply satisfying.",
     prepTime: 15,
@@ -168,6 +172,7 @@ const RECIPES: RecipeDefinition[] = [
   },
   {
     title: "Slow-Braised Lamb Shanks with Red Wine",
+    slug: "slow-braised-lamb-shanks-with-red-wine",
     description:
       "Fall-off-the-bone lamb shanks braised in a rich red wine and tomato sauce with rosemary and garlic. Perfect for a cosy weekend dinner.",
     prepTime: 15,
@@ -208,6 +213,7 @@ const RECIPES: RecipeDefinition[] = [
   },
   {
     title: "Thai Green Curry with Jasmine Rice",
+    slug: "thai-green-curry-with-jasmine-rice",
     description:
       "Fragrant coconut-based curry loaded with vegetables and tender chicken. Bright, aromatic, and ready in 25 minutes.",
     prepTime: 10,
@@ -241,6 +247,7 @@ const RECIPES: RecipeDefinition[] = [
   },
   {
     title: "Fluffy Japanese Souffle Pancakes",
+    slug: "fluffy-japanese-souffle-pancakes",
     description:
       "Cloud-like, jiggly pancakes that are a Tokyo cafe specialty. Lighter than air and impossibly photogenic.",
     prepTime: 15,
@@ -279,6 +286,7 @@ const RECIPES: RecipeDefinition[] = [
   },
   {
     title: "One-Pot Chicken and Chickpea Tagine",
+    slug: "one-pot-chicken-and-chickpea-tagine",
     description:
       "A Moroccan-inspired tagine with warming spices, tender chicken, creamy chickpeas, and dried apricots. All in one pot.",
     prepTime: 10,
@@ -313,6 +321,7 @@ const RECIPES: RecipeDefinition[] = [
   },
   {
     title: "Crispy Salmon Bowl with Miso Dressing",
+    slug: "crispy-salmon-bowl-with-miso-dressing",
     description:
       "Pan-seared salmon with a shatteringly crispy skin over brown rice, edamame, pickled cucumber, and a white miso-sesame dressing.",
     prepTime: 15,
@@ -348,6 +357,7 @@ const RECIPES: RecipeDefinition[] = [
   },
   {
     title: "Vegan Chocolate Avocado Mousse",
+    slug: "vegan-chocolate-avocado-mousse",
     description:
       "Rich, silky mousse made with ripe avocados and dark chocolate. You would never guess it is dairy-free. A five-ingredient dessert.",
     prepTime: 10,
@@ -378,6 +388,7 @@ const RECIPES: RecipeDefinition[] = [
   },
   {
     title: "Homemade Margherita Pizza from Scratch",
+    slug: "homemade-margherita-pizza-from-scratch",
     description:
       "Thin, crispy crust with San Marzano tomato sauce, fresh mozzarella, and basil. Nothing fancy, just perfect pizza.",
     prepTime: 30,
@@ -416,6 +427,7 @@ const RECIPES: RecipeDefinition[] = [
   },
   {
     title: "Overnight Oats with Mango and Coconut",
+    slug: "overnight-oats-with-mango-and-coconut",
     description:
       "Creamy overnight oats layered with tropical mango, toasted coconut, and a drizzle of honey. Breakfast prep that feels like a holiday.",
     prepTime: 5,
@@ -445,6 +457,7 @@ const RECIPES: RecipeDefinition[] = [
   },
   {
     title: "Beef Rendang",
+    slug: "beef-rendang",
     description:
       "A dry Indonesian curry where beef simmers in coconut milk and spices until deeply caramelised and intensely flavourful. Worth every minute.",
     prepTime: 20,
@@ -485,6 +498,7 @@ const RECIPES: RecipeDefinition[] = [
   },
   {
     title: "Honey Garlic Butter Roast Chicken",
+    slug: "honey-garlic-butter-roast-chicken",
     description:
       "A whole roast chicken glazed with honey, garlic, and butter. The skin is impossibly golden and crisp, and the meat stays juicy.",
     prepTime: 15,
@@ -519,6 +533,7 @@ const RECIPES: RecipeDefinition[] = [
   },
   {
     title: "Greek Lemon Orzo Soup",
+    slug: "greek-lemon-orzo-soup",
     description:
       "A bright, creamyAvgolemono-inspired soup with tender orzo, shredded chicken, and a velvet egg-lemon finish. Comfort in a bowl.",
     prepTime: 10,
@@ -607,6 +622,7 @@ async function main(): Promise<void> {
     const recipe = await prisma.recipe.create({
       data: {
         title: recipeData.title,
+        slug: recipeData.slug,
         description: recipeData.description,
         prepTime: recipeData.prepTime,
         cookTime: recipeData.cookTime,

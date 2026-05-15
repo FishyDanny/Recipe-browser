@@ -12,10 +12,18 @@ export default async function EditRecipePage({ params }: PageProps) {
   if (!session) redirect('/login')
 
   const { id } = await params
-  const recipe = await prisma.recipe.findUnique({
-    where: { id },
+  // Try slug first, then fall back to ID for backward compatibility
+  let recipe = await prisma.recipe.findUnique({
+    where: { slug: id },
     include: { tags: true }
   })
+
+  if (!recipe) {
+    recipe = await prisma.recipe.findUnique({
+      where: { id },
+      include: { tags: true }
+    })
+  }
 
   if (!recipe) notFound()
   if (recipe.authorId !== session.user.id) redirect('/')

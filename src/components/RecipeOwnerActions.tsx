@@ -21,6 +21,7 @@ import { QRCodeCanvas } from 'qrcode.react';
 
 interface RecipeOwnerActionsProps {
   recipeId: string;
+  recipeSlug: string;
   recipeTitle: string;
   isOwner: boolean;
   initialImportCode: string;
@@ -28,6 +29,7 @@ interface RecipeOwnerActionsProps {
 
 export function RecipeOwnerActions({
   recipeId,
+  recipeSlug,
   recipeTitle,
   isOwner,
   initialImportCode,
@@ -269,7 +271,7 @@ export function RecipeOwnerActions({
               <>
                 <div className="border-t border-stone-100 my-1" />
                 <button
-                  onClick={() => router.push(`/recipes/${recipeId}/edit`)}
+                  onClick={() => router.push(`/recipes/${recipeSlug}/edit`)}
                   className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-stone-600 hover:bg-stone-50 transition-colors text-left"
                   role="menuitem"
                 >

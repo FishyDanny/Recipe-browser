@@ -71,7 +71,7 @@ export default function ImportPage() {
         );
       }
       const data = await res.json();
-      router.push(`/recipes/${data.id}`);
+      router.push(`/recipes/${data.slug}`);
     } catch (error) {
       setError(getErrorMessage(error));
     } finally {

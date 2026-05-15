@@ -19,11 +19,11 @@ export function SurpriseMeButton() {
       });
       const data = await response.json();
 
-      if (!response.ok || !data.id) {
+      if (!response.ok || !data.slug) {
         throw new Error(data.error || 'Failed to get random recipe');
       }
 
-      router.push(`/recipes/${data.id}`);
+      router.push(`/recipes/${data.slug}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong');
       setLoading(false);

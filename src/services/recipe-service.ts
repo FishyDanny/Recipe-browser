@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import { sanitizeImageSrc } from '@/lib/recipeDataSafety';
 import { CreateRecipeInput } from '@/schemas/recipe';
 import { customAlphabet } from 'nanoid';
+import { generateUniqueSlug } from '@/lib/slug';
 import type { Prisma } from '@prisma/client';
 
 const IMPORT_CODE_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -11,6 +12,7 @@ const generateImportCode = customAlphabet(IMPORT_CODE_ALPHABET, IMPORT_CODE_LENG
 
 const recipeCardSelect = {
   id: true,
+  slug: true,
   title: true,
   description: true,
   prepTime: true,
@@ -64,6 +66,10 @@ export class RecipeService {
   static async createRecipe(data: CreateRecipeInput, userId: string) {
     const importCode = await buildUniqueImportCode();
     const tags = normalizeTags(data.tags);
+    const slug = await generateUniqueSlug(data.title, async (s) => {
+      const existing = await prisma.recipe.findUnique({ where: { slug: s }, select: { id: true } });
+      return !!existing;
+    });
 
     const sanitizedPhotos = (data.photos ?? [])
       .map((photo) => sanitizeImageSrc(photo))
@@ -86,6 +92,7 @@ export class RecipeService {
     return prisma.recipe.create({
       data: {
         title: data.title,
+        slug,
         description: data.description || '',
         ingredients: JSON.stringify(data.ingredients),
         instructions: JSON.stringify(instructions),
@@ -110,10 +117,27 @@ export class RecipeService {
         author: true,
         tags: true,
         parentRecipe: {
-          select: { id: true, title: true, author: { select: { name: true } } },
+          select: { id: true, title: true, slug: true, author: { select: { name: true } } },
         },
         remixes: {
-          select: { id: true, title: true, author: { select: { name: true } } },
+          select: { id: true, title: true, slug: true, author: { select: { name: true } } },
+          take: 5,
+        },
+      },
+    });
+  }
+
+  static async getRecipeBySlug(slug: string) {
+    return prisma.recipe.findUnique({
+      where: { slug },
+      include: {
+        author: true,
+        tags: true,
+        parentRecipe: {
+          select: { id: true, title: true, slug: true, author: { select: { name: true } } },
+        },
+        remixes: {
+          select: { id: true, title: true, slug: true, author: { select: { name: true } } },
           take: 5,
         },
       },
@@ -126,10 +150,15 @@ export class RecipeService {
     });
     if (!original) throw new Error('Recipe not found');
     const importCode = await buildUniqueImportCode();
+    const slug = await generateUniqueSlug(`remix-of-${original.title}`, async (s) => {
+      const existing = await prisma.recipe.findUnique({ where: { slug: s }, select: { id: true } });
+      return !!existing;
+    });
 
     return prisma.recipe.create({
       data: {
         title: `Remix of ${original.title}`,
+        slug,
         description: original.description,
         ingredients: original.ingredients,
         instructions: original.instructions,
@@ -149,10 +178,10 @@ export class RecipeService {
   static async getRecipeIdByImportCode(importCode: string) {
     const recipe = await prisma.recipe.findUnique({
       where: { importCode },
-      select: { id: true },
+      select: { id: true, slug: true },
     });
 
-    return recipe?.id ?? null;
+    return recipe ? { id: recipe.id, slug: recipe.slug } : null;
   }
 
   static async regenerateImportCode(recipeId: string, userId: string) {
@@ -179,14 +208,14 @@ export class RecipeService {
   }
 
   static async getRandomRecipeId() {
-    const rows = await prisma.$queryRaw<{ id: string }[]>`
-      SELECT "id"
+    const rows = await prisma.$queryRaw<{ id: string; slug: string }[]>`
+      SELECT "id", "slug"
       FROM "Recipe"
       ORDER BY RANDOM()
       LIMIT 1
     `;
 
-    return rows[0]?.id ?? null;
+    return rows[0] ? { id: rows[0].id, slug: rows[0].slug } : null;
   }
 
   static async getPopularRecipes(limit = 20) {

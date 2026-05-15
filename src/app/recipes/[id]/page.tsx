@@ -21,6 +21,8 @@ import { FAQViewer } from '@/components/FAQViewer';
 import { RecipeIngredients } from '@/components/RecipeIngredients';
 import { CookMode } from '@/components/CookMode';
 import { SafeHTML } from '@/components/SafeHTML';
+import { OrderIngredientsCard } from '@/components/OrderIngredientsCard';
+import { NutritionBreakdown } from '@/components/NutritionBreakdown';
 import {
   parseRecipeFaqs,
   parseRecipeIngredients,
@@ -47,7 +49,7 @@ export async function generateMetadata(
   const description =
     recipe.description?.slice(0, 200) ||
     'Check out this delicious recipe on Recipe Browser';
-  const canonicalUrl = `https://recipebrowser.dev/recipes/${recipe.id}`;
+  const canonicalUrl = `https://recipebrowser.dev/recipes/${recipe.slug}`;
 
   return {
     title: recipe.title,
@@ -83,17 +85,19 @@ interface PageProps {
 }
 
 const getCachedRecipe = unstable_cache(
-  async (id: string) => {
-    const data = await prisma.recipe.findUnique({
-      where: { id },
+  async (idOrSlug: string) => {
+    // Try slug first, then fall back to ID for backward compatibility
+    let data = await prisma.recipe.findUnique({
+      where: { slug: idOrSlug },
       include: {
         author: { select: { id: true, name: true, image: true } },
         tags: true,
+        sponsor: { select: { id: true, name: true, logoUrl: true } },
         parentRecipe: {
-          select: { id: true, title: true, author: { select: { name: true } } },
+          select: { id: true, title: true, slug: true, author: { select: { name: true } } },
         },
         remixes: {
-          select: { id: true, title: true, author: { select: { name: true } } },
+          select: { id: true, title: true, slug: true, author: { select: { name: true } } },
           take: 5,
         },
         comments: {
@@ -103,7 +107,7 @@ const getCachedRecipe = unstable_cache(
                 name: true,
                 image: true,
                 ratings: {
-                  where: { recipeId: id },
+                  where: { recipeId: idOrSlug },
                   select: { value: true },
                 },
               },
@@ -114,7 +118,41 @@ const getCachedRecipe = unstable_cache(
         _count: { select: { likes: true, favorites: true } },
       },
     });
-    
+
+    if (!data) {
+      data = await prisma.recipe.findUnique({
+        where: { id: idOrSlug },
+        include: {
+          author: { select: { id: true, name: true, image: true } },
+          tags: true,
+          sponsor: { select: { id: true, name: true, logoUrl: true } },
+          parentRecipe: {
+            select: { id: true, title: true, slug: true, author: { select: { name: true } } },
+          },
+          remixes: {
+            select: { id: true, title: true, slug: true, author: { select: { name: true } } },
+            take: 5,
+          },
+          comments: {
+            include: {
+              author: {
+                select: {
+                  name: true,
+                  image: true,
+                  ratings: {
+                    where: { recipeId: idOrSlug },
+                    select: { value: true },
+                  },
+                },
+              },
+            },
+            orderBy: { createdAt: 'desc' },
+          },
+          _count: { select: { likes: true, favorites: true } },
+        },
+      });
+    }
+
     // Prevent 500 Server Error on Vercel: Serialize Prisma Date objects to strings
     return data ? (JSON.parse(JSON.stringify(data)) as typeof data) : null;
   },
@@ -167,6 +205,16 @@ export default async function RecipeDetailPage({ params }: PageProps) {
   const sessionUserImage = sanitizeImageSrc(session?.user?.image);
   const authorImage = sanitizeImageSrc(recipe.author.image);
 
+  // Fetch subscription status from DB (not available on session user type)
+  let isProUser = false;
+  if (session?.user?.id) {
+    const dbUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { subscriptionStatus: true },
+    });
+    isProUser = dbUser?.subscriptionStatus === 'active';
+  }
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl pb-24">
       <div className="bg-white rounded-3xl overflow-hidden shadow-sm border border-stone-100">
@@ -206,6 +254,7 @@ export default async function RecipeDetailPage({ params }: PageProps) {
               )}
               <RecipeOwnerActions
                 recipeId={recipe.id}
+                recipeSlug={recipe.slug}
                 recipeTitle={recipe.title}
                 isOwner={session?.user?.id === recipe.authorId}
                 initialImportCode={recipe.importCode}
@@ -252,7 +301,7 @@ export default async function RecipeDetailPage({ params }: PageProps) {
                         Remixed From
                       </h4>
                       <Link
-                        href={`/recipes/${recipe.parentRecipe.id}`}
+                        href={`/recipes/${recipe.parentRecipe.slug}`}
                         className="block group/link"
                       >
                         <div className="text-sm font-medium text-stone-800 group-hover/link:text-emerald-600 truncate">
@@ -273,7 +322,7 @@ export default async function RecipeDetailPage({ params }: PageProps) {
                         {recipe.remixes.map((remix) => (
                           <Link
                             key={remix.id}
-                            href={`/recipes/${remix.id}`}
+                            href={`/recipes/${remix.slug}`}
                             className="block group/link"
                           >
                             <div className="flex items-center gap-2">
@@ -362,6 +411,18 @@ export default async function RecipeDetailPage({ params }: PageProps) {
             <RecipeIngredients
               initialIngredients={ingredients}
               baseServings={recipe.servings || 4}
+            />
+
+            <OrderIngredientsCard
+              ingredients={ingredients}
+              recipeTitle={recipe.title}
+            />
+
+            <NutritionBreakdown
+              nutrition={null}
+              servings={recipe.servings || 4}
+              currentServings={recipe.servings || 4}
+              isPro={isProUser}
             />
 
             <div>

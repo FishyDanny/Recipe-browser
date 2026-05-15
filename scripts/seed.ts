@@ -18,6 +18,7 @@ async function seed() {
   const recipes = [
     {
       title: 'Classic Garlic Butter Steak Bites',
+      slug: 'classic-garlic-butter-steak-bites',
       description: 'Tender, juicy steak bites seared in brown butter and garlic. This makes a perfect quick dinner or appetizer for sharing!',
       ingredients: JSON.stringify([
         { quantity: 1.5, unit: 'lbs', name: 'Sirloin steak, cut into 1-inch cubes' },
@@ -43,6 +44,7 @@ async function seed() {
     },
     {
       title: 'Creamy Tuscan Chicken',
+      slug: 'creamy-tuscan-chicken',
       description: 'A restaurant-quality dinner featuring pan-seared chicken breasts in a rich garlic, sun-dried tomato, and spinach cream sauce.',
       ingredients: JSON.stringify([
         { quantity: 2, unit: 'large', name: 'Chicken breasts, halved horizontally' },
@@ -70,6 +72,7 @@ async function seed() {
     },
     {
       title: 'Avocado Toast with Poached Egg',
+      slug: 'avocado-toast-with-poached-egg',
       description: 'The ultimate breakfast or brunch! Crispy sourdough toast topped with creamy mashed avocado, a perfectly runny poached egg, and everything bagel seasoning.',
       ingredients: JSON.stringify([
         { quantity: 2, unit: 'slices', name: 'Sourdough bread, thick cut' },

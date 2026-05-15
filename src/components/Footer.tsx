@@ -8,6 +8,7 @@ const navLinks = [
   { href: '/login', label: 'Login' },
   { href: '/register', label: 'Register' },
   { href: '/forgot-password', label: 'Forgot Password' },
+  { href: '/pro', label: 'Pro' },
   { href: '/about', label: 'About' },
   { href: '/privacy', label: 'Privacy' },
   { href: '/terms', label: 'Terms' },
@@ -44,7 +45,7 @@ export function Footer() {
             <div className="flex flex-col gap-3">
               <h3 className="text-sm font-semibold text-stone-600 uppercase tracking-wider">Account</h3>
               <ul className="flex flex-col gap-2">
-                {navLinks.slice(3, 6).map((link) => (
+                {navLinks.slice(3, 7).map((link) => (
                   <li key={link.href}>
                     <Link href={link.href} className="text-sm text-stone-400 hover:text-emerald-600 transition-colors">
                       {link.label}
@@ -56,7 +57,7 @@ export function Footer() {
             <div className="flex flex-col gap-3">
               <h3 className="text-sm font-semibold text-stone-600 uppercase tracking-wider">Company</h3>
               <ul className="flex flex-col gap-2">
-                {navLinks.slice(6).map((link) => (
+                {navLinks.slice(7).map((link) => (
                   <li key={link.href}>
                     <Link href={link.href} className="text-sm text-stone-400 hover:text-emerald-600 transition-colors">
                       {link.label}

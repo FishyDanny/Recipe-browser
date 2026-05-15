@@ -15,16 +15,20 @@ model User {
   emailVerified Boolean
   image         String?
   password      String?
-  bio           String?   // New: User biography
-  isPublicSaved Boolean   @default(true) // New: Visibility of saved recipes
-  xp            Int       @default(0) // Gamification: Experience Points
-  achievements  String?   // Gamification: JSON stringified array of unlocked achievements
+  bio           String?
+  isPublicSaved Boolean   @default(true)
+  xp            Int       @default(0)
+  achievements  String?
+  stripeCustomerId String?  @unique
+  subscriptionStatus SubscriptionStatus @default(free)
+  subscriptionTier  String?   // "pro" etc.
+  currentPeriodEnd  DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
-  
+
   sessions      Session[]
   accounts      Account[]
-  
+
   recipes       Recipe[]
   comments      Comment[]
   likes         Like[]
@@ -32,8 +36,17 @@ model User {
   ratings       Rating[]
   followedBy    Follows[] @relation("followedBy")
   following     Follows[] @relation("following")
+  mealPlans     MealPlan[]
+  shoppingLists  ShoppingList[]
 
   @@map("user")
+}
+
+enum SubscriptionStatus {
+  free
+  active
+  past_due
+  canceled
 }
 
 model Follows {
@@ -103,18 +116,24 @@ enum Difficulty {
 model Recipe {
   id          String   @id @default(cuid())
   title       String
+  slug        String   @unique
   description String
   prepTime    Int?     // in minutes
   cookTime    Int?     // in minutes
-  servings    Int      @default(4) // Base number of servings
+  servings    Int      @default(4)
   difficulty  Difficulty?
   ingredients String   // JSON stringified array of { name: string, quantity: string }
   instructions String  // JSON stringified array of strings
   photos      String?  // JSON stringified array of strings (URLs)
   story       String?
   faqs        String?  // JSON stringified array of { question: string, answer: string }
-  importCode  String   @unique // Alphanumeric code for import
-  
+  importCode  String   @unique
+
+  // Sponsored recipe fields
+  isSponsored  Boolean  @default(false)
+  sponsorId    String?
+  sponsor      Sponsor? @relation(fields: [sponsorId], references: [id])
+
   // Remix / Fork System
   parentRecipeId String?
   parentRecipe   Recipe?  @relation("Remixes", fields: [parentRecipeId], references: [id])
@@ -130,10 +149,13 @@ model Recipe {
   comments    Comment[]
   likes       Like[]
   favorites   Favorite[]
-  ratings     Rating[] // New relation
+  ratings     Rating[]
+  impressions SponsorImpression[]
+  mealPlans   MealPlan[]
 
   @@index([createdAt])
   @@index([authorId])
+  @@index([isSponsored])
 }
 
 model Tag {
@@ -194,14 +216,105 @@ model Like {
 model Favorite {
   id        String   @id @default(cuid())
   createdAt DateTime @default(now())
-  
+
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+
   recipeId  String
   recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
 
   @@index([recipeId])
   @@index([userId])
   @@unique([userId, recipeId])
+}
+
+// --- Sponsor / Branded Recipe Models ---
+
+model Sponsor {
+  id          String   @id @default(cuid())
+  name        String
+  logoUrl     String?
+  websiteUrl  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  recipes     Recipe[]
+  impressions SponsorImpression[]
+
+  @@map("sponsor")
+}
+
+model SponsorImpression {
+  id          String   @id @default(cuid())
+  type        ImpressionType
+  recipeId    String
+  recipe      Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  sponsorId   String
+  sponsor     Sponsor  @relation(fields: [sponsorId], references: [id], onDelete: Cascade)
+  userId      String?  // null for anonymous
+  createdAt   DateTime @default(now())
+
+  @@index([recipeId])
+  @@index([sponsorId])
+  @@index([createdAt])
+  @@map("sponsor_impression")
+}
+
+enum ImpressionType {
+  view
+  click
+}
+
+// --- Meal Planner (Pro Feature) ---
+
+model MealPlan {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime // the day this meal is planned for
+  mealType  MealType
+  recipeId  String
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, date, mealType])
+  @@index([userId, date])
+  @@map("meal_plan")
+}
+
+enum MealType {
+  breakfast
+  lunch
+  dinner
+  snack
+}
+
+// --- Shopping List (Pro Feature) ---
+
+model ShoppingList {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String   @default("My Shopping List")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items     ShoppingListItem[]
+
+  @@index([userId])
+  @@map("shopping_list")
+}
+
+model ShoppingListItem {
+  id            String   @id @default(cuid())
+  shoppingListId String
+  shoppingList  ShoppingList @relation(fields: [shoppingListId], references: [id], onDelete: Cascade)
+  ingredientName String
+  quantity       String?
+  isChecked      Boolean  @default(false)
+  sourceRecipeId String?
+  createdAt      DateTime @default(now())
+
+  @@index([shoppingListId])
+  @@map("shopping_list_item")
 }

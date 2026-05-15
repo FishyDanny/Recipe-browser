@@ -24,7 +24,7 @@ export function SearchBar() {
         const res = await fetch(`/api/import/${trimmedQuery}`);
         if (res.ok) {
           const data = await res.json();
-          router.push(`/recipes/${data.id}`);
+          router.push(`/recipes/${data.slug}`);
           return;
         }
       } catch {
