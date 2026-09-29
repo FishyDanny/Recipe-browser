@@ -363,13 +363,106 @@ Then edit `.env`:
 ```bash
 npx prisma db push
 npx tsx prisma/seed.ts
-STRIPE_SECRET_KEY=sk_test_placeholder npm run build   # placeholder only until item 2 is fixed
+npm run build                                           # no Stripe key needed any more
 npx next start -p 5500                                  # or node .next/standalone/server.js with static copied
 ```
 
+Since the quality pass, use `npx prisma migrate deploy` instead of `db push`, and the demo driver in `scripts/demo/record-demo.mjs`.
+
 ## Changes made
 
-None yet (audit only).
+Implemented on `quality-pass` on 29 September 2026. Commits after the audit, oldest first.
+
+**Correction to the audit.** Item 3 named the wrong file. `20260514235313_rating_to_5_scale/migration.sql` is valid SQL (it halves 1 to 10 ratings). The captured PowerShell error was the loose `prisma/migrations/manual_rating_to_5_scale.sql`, which is deleted. The real gap was that the history never included anything added with `db push`.
+
+| Commit | What changed |
+| --- | --- |
+| `e58e99d` | Stripe client created lazily. Checkout, portal and webhook return 503 "Payments aren't switched on yet" unless `PAYMENTS_ENABLED=true` and a key are both set. `next build` passes with no Stripe key. |
+| `6a27ccd` | next 16.1.1 to 16.3.7 and better-auth 1.4.10 to 1.7.6 (both within their major versions). `npm audit` went from 40 findings (2 critical, 22 high) to 3 high. |
+| `cbfe87c` | Corrective migration `20260929010000_sync_schema_with_datamodel`, generated against a shadow database, with slugs backfilled before NOT NULL. A second migration adds `user.role`, `Recipe.measureSystem`, `Recipe.remixNote` and a CHECK keeping ratings between 1 and 5. Applied history is not rewritten. CI now runs `migrate deploy` and fails on drift. `docs/production.md` explains how to baseline a database made with `db push`. |
+| `4e57775` | New fictional seed (Nan Pearl, Kate, Sam, Tom, Casey and an admin; 12 original recipes, 3 in US measures; a remix tree). Seed users get Better Auth credential rows and can sign in. Fixed upper-case share codes (for example `PANCAKE5`). Removed the stale `scripts/seed.ts`. Added the account columns Better Auth 1.7 checks for. |
+| `6776a08` | `/admin` requires the admin role (checked in the database). Sponsor impressions are validated, take the user from the session, require a sponsored recipe and are rate limited. No wildcard or request-host trusted origins. Reset and verification emails never log tokens; the sender comes from `EMAIL_FROM`; names are escaped in email HTML. Profile updates are validated and avatars cropped to 256 px. This commit also picked up staged deletions: the old Pro page, the Amazon/Instacart/Walmart card, the nutrition upsell, `feature-gating.ts`, the duplicate `CreateRecipeForm.tsx`, the old edit form and the 6.6 MB `icon.png`. |
+| `7b9b4c0` | Likes and saves send the wanted state and return the real count (idempotent). Comment ratings, the rating route and edits are validated with zod, and edits are moderated. Photos are shrunk in the browser and capped on the server; lists use `/api/recipes/[id]/cover` instead of inline data URLs. Comment avatars fixed (initials in a positioned wrapper). Remixes copy tags, difficulty and measure system. `/api/recipes` honours `search`. Per-endpoint rate-limit buckets. The skipped comments test runs again. |
+| `4fb6c56` | **Cook it the Aussie way** (`src/lib/measures.ts`, with tests). Replaces the metric/imperial toggle. Cook Mode is a proper dialog and shows one step at a time. |
+| `2be875e` | **Family recipe tree** and the what-changed page (`src/lib/family-tree.ts`, `src/lib/recipe-diff.ts`, with tests). The recipe page looks interactions up by id, puts the method before the story, and has accessible share and remix dialogs. |
+| `75f7313` | `/pricing` with planned pricing; `/pro` redirects there. Plans and limits in `src/lib/plans.ts` with tests. |
+| `1939b62` | Kitchen design: warm paper palette with terracotta and herb green through the theme tokens, Fraunces and DM Sans, index-card covers for recipes without photos, initials avatars, a new home page, labelled forms, one shared create and edit form, the logo leak fixed. |
+| `502d609` | Reworded steps are paired in the comparison; Family plan card on the profile; plain privacy (APPs, processors, contact) and terms (no attempt to exclude consumer guarantees). |
+| `35d4497` | Playwright suite rewritten (12 tests). It found and this commit fixed: `/admin` streamed a 200 for non-admins (now a real 404 from the proxy), registration did not refresh the header, and a save during an in-flight like was dropped. |
+| `d5e8df8` | Removed mathjs (and the unused convert-units) from the client; removed the root loading skeleton; metadata in the head; `metadataBase` for canonical links; a real screenshot on the home page. |
+| `76316fa` | README rewritten to match the app; new screenshots; the Vercel guide no longer recommends `*.vercel.app`; millilitre equivalents beside converted spoons; cups inside method steps converted. |
+| `f984406`, `3976aec` | Demo driver in `scripts/demo/`; E2E stability. |
+
+### Signature features
+
+1. **Cook it the Aussie way.** Every recipe stores whether it was written in Australian or US measures. US cups of dry goods become grams (flour 125 g, white sugar 200 g, brown sugar 220 g, butter 227 g and so on), liquids become millilitres, US tablespoons become Australian spoons with the millilitre figure (never "1 tbsp" for 1 tbsp), sticks and pounds become grams, °F becomes °C with a fan-forced figure, inches become centimetres, and US names become Australian ones (heavy cream, cilantro, scallions, bell pepper, all-purpose flour, baking soda, kosher salt, Monterey Jack and more). Each converted line shows what it was. Australian recipes can be shown in US cups and ounces. The create form suggests US measures when it sees sticks, pounds, °F or US names.
+2. **Family recipe tree.** A recursive query finds the original and every remix (depth capped). The tree is a visible, keyboard-friendly section on each recipe page with the current version marked and each remix note shown. The what-changed page lines up details, ingredients (same, changed, added, removed) and method steps, and pairs reworded steps.
+
+### Planned pricing and limits
+
+- Free: everything social, with no caps.
+- Family (planned): A$4.99 a month or A$39 a year, GST included. A private cookbook for up to 6 people, private recipes and remixes, a weekly meal plan, a merged shopping list and a print or PDF cookbook.
+- `LIMITS_ENFORCED = false`: limits are shown (pricing table, profile card, remix dialog and family tree prompts) but not enforced during the free beta, and the UI says so. None of the Family features are built.
+- No checkout buttons. The pricing call to action says "Payments aren't switched on yet" and links to `mailto:hello.campsitestudio@gmail.com`.
+
+### Merge notes (owner's uncommitted redesign)
+
+The redesign in the original checkout touches the same files as this branch. Expect conflicts in:
+
+- `src/app/globals.css`: this branch remaps the `stone` and `emerald` scales to a warm palette and adds `tomato`. The redesign's "Social Table" tokens can replace these values, but check text contrast: white on `#E76F51` is 3.1:1 and on `#2A9D8F` 3.3:1, both below AA for normal text, so keep them as fills and use darker shades for text and buttons.
+- `src/app/layout.tsx`: fonts (this branch uses Fraunces and DM Sans through next/font), the header and the mobile bar. Keep the Import link and the mobile-bar fix (mobile CSS in `@layer base`).
+- `src/components/RecipeCard.tsx`: now a server component with an index-card cover and no photos inlined. The redesign's floating heart had no click handler; do not bring it back without one.
+- `src/components/StarRating.tsx`: rewritten labels and `aria-pressed`; add the redesign's `readOnly` mode on top.
+- `src/app/recipes/page.tsx`: small copy and search fixes; the redesign's Load More pagination should merge on top.
+- `src/app/page.tsx`: fully replaced. Do not bring back "Live Now / 342 viewing", "Trending Chefs" with invented follower counts, or the emoji section icons.
+- `src/app/loading.tsx` was removed because it delayed the largest paint.
 
 ## What's left
+
+In priority order.
+
+1. **Deploy this branch** so the live demo matches the video and README. Owner-only.
+2. **Email.** Set `RESEND_API_KEY` and an `EMAIL_FROM` on a verified domain, then `REQUIRE_EMAIL_VERIFICATION=true`. Until then password reset emails are not sent at all.
+3. **Photos are still data URLs in Postgres**, now shrunk and capped (1600 px, about 1.1 MB). Move them to object storage before real use.
+4. **Account deletion and data export** are by email request only, and the privacy page promises 30 days. Build self-serve buttons.
+5. **Story HTML** is sanitised with DOMPurify when shown, not when saved, and renders client-side only. Sanitise on the server so it can be server-rendered.
+6. **Family plan features** (private cookbooks, meal plan, shopping list, PDF) are not built. `MealPlanner.tsx`, `ShoppingList.tsx` and their APIs exist but are not mounted and are gated on the old subscription status.
+7. **Stripe**: before switching payments on, create the Family prices, add a subscription state machine and webhook tests.
+8. **Conversion coverage**: the density table and name list cover common baking and dinner staples; unknown dry goods in US cups fall back to millilitres. Cook Mode has no timers yet.
+9. **Rate limiting** is in memory per server instance. Use a shared store if the app runs on more than one instance.
+10. `npm audit`: 3 high findings remain, all in the prisma CLI's `deepmerge-ts`; the only offered fix is a prisma downgrade. It is a dev-time CLI dependency.
+11. `next start` warns because `output: 'standalone'` is set (the Dockerfile needs it). The Docker image build was not run in this pass.
+12. Minor: the `/share` and `/signup` routes and the profile's XP levels were left as they were.
+
+## Verification
+
+Windows, Node 24, Postgres 16 in Docker (`rbquality-db`, port 5532), app on port 5500, E2E on 5501 with a fresh database per run. All against `next build` + `next start` unless noted.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Unit tests | `npx jest` | 14 suites, 98 tests passed, 0 skipped |
+| Type check | `npx tsc --noEmit` | 0 errors, no explicit `any` |
+| Lint | `npm run lint` | 0 errors, 0 warnings |
+| Build | `npm run build` with no Stripe key | Passes |
+| Migrations | fresh database, `prisma migrate deploy`, then `prisma migrate diff --from-url <db> --to-schema-datamodel prisma/schema.prisma --exit-code` | "No difference detected", exit 0. Also replayed the history over a baseline database holding a legacy recipe and a 1 to 10 rating: slug backfilled (`nan-s-lamb-shanks-123456`), rating 8 became 4 |
+| E2E | repo Playwright config with `E2E_PORT=5501`, a fresh `rb_e2e_*` database, migrate deploy and seed | 12 passed, twice in a row, on the final build |
+| Seed login | `sam@example.com` through `/api/auth/sign-in/email` | 200 |
+| npm audit | `npm audit` | 3 high (was 40, including 2 critical) |
+| Browser click-through | Playwright script at 1440x900 and 375x812: home, explore, US recipe, Aussie view, pricing, family tree, what changed, share dialog, create form, profile, then home, recipe and Cook Mode on mobile | 0 console errors (the deliberate `/admin` 404 excluded). No horizontal overflow at 375 on the 7 pages checked; desktop logo absent from the mobile bar |
+| axe-core (WCAG 2.0, 2.1 and 2.2 A and AA tags) | same script, 13 screens | 0 violations on every screen |
+| Lighthouse 12 | kit `lh.mjs`, 3 runs per preset, medians | below; summary in `docs/lighthouse/lighthouse-summary.json` |
+
+Lighthouse medians (performance / accessibility / best practices / SEO):
+
+| Page | Mobile | Desktop |
+| --- | --- | --- |
+| `/` | 95 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| `/recipes/buttermilk-pancakes` | 94 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| `/pricing` | 95 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+
+Screenshots from the production build: `docs/screenshots/01-home-desktop.png` to `10-cook-mode-mobile.png`.
+
+**Demo video:** 76.9 s, 1920x1080, fictional seed data, signed in off camera. It searches for a US recipe, cooks it the Aussie way, scales 4 to 8 servings, uses Cook Mode (ticks ingredients, steps through), remixes Nan's lamb shanks with a note, edits and saves it, shows Sam's version in the family tree, then what changed. Files are in the lead's scratchpad under `videos/recipebrowser/`: `recipebrowser-demo.mp4` (3.8 MB, H.264), `recipebrowser-demo.webm` (3.8 MB, VP9), `recipebrowser-demo-poster.jpg` and `recipebrowser-demo.vtt`. Driver: `scripts/demo/record-demo.mjs`. The contact sheet and poster were checked: no secrets, logins, real people or error states.
+
+**Not verified:** the Docker image build, email delivery (no Resend key), Stripe (off by design) and the live Vercel site.
 
