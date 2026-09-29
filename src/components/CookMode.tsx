@@ -1,26 +1,24 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Image from 'next/image';
-import { X, CheckCircle, Circle, Maximize2, Minus, Plus } from 'lucide-react';
-import { scaleIngredientQuantity } from '@/lib/ingredientScaling';
+import { ArrowLeft, ArrowRight, ChefHat, X } from 'lucide-react';
+import { convertIngredient, convertStepText, type IngredientInput, type MeasureSystem } from '@/lib/measures';
+import { KitchenProvider, useKitchen } from './kitchen/KitchenContext';
+import { MeasureToggle } from './kitchen/MeasureToggle';
+import { ServingsStepper } from './RecipeIngredients';
 
 interface CookModeInstruction {
   text: string;
   image?: string;
 }
 
-interface CookModeIngredient {
-  name: string;
-  quantity: string | number;
-  unit?: string;
-}
-
 interface CookModeRecipe {
   title: string;
-  ingredients: CookModeIngredient[];
+  ingredients: IngredientInput[];
   instructions: Array<string | CookModeInstruction>;
   baseServings?: number;
+  measureSystem?: MeasureSystem;
 }
 
 interface CookModeProps {
@@ -30,360 +28,361 @@ interface CookModeProps {
 
 interface CookProgress {
   ingredients: number[];
-  steps: number[];
-  servings?: number;
+  step: number;
 }
 
-function getInstructionText(
-  instruction: string | CookModeInstruction
-): CookModeInstruction {
-  return typeof instruction === 'string'
-    ? { text: instruction }
-    : instruction;
+type WakeLockStatus = 'off' | 'on' | 'unsupported' | 'failed';
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function toInstruction(instruction: string | CookModeInstruction): CookModeInstruction {
+  return typeof instruction === 'string' ? { text: instruction } : instruction;
 }
 
-function CookModeModal({
-  recipe,
-  onClose,
-}: {
-  recipe: CookModeRecipe;
-  onClose: () => void;
-}) {
-  const baseServings = recipe.baseServings && recipe.baseServings > 0 ? recipe.baseServings : 4;
-  const [servings, setServings] = useState(baseServings);
-  const [keepScreenOn, setKeepScreenOn] = useState(true);
-  const [wakeLockActive, setWakeLockActive] = useState(false);
-  const wakeLockRef = useRef<WakeLockSentinel | null>(null);
+function progressKey(title: string) {
+  return `cook-progress-${title}`;
+}
 
-  // State for tracking progress
-  const [checkedIngredients, setCheckedIngredients] = useState<Set<number>>(
-    new Set()
-  );
-  const [checkedSteps, setCheckedSteps] = useState<Set<number>>(new Set());
+function readProgress(title: string): CookProgress | null {
+  try {
+    const saved = window.localStorage.getItem(progressKey(title));
+    if (!saved) return null;
+    const parsed: unknown = JSON.parse(saved);
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    const record = parsed as Partial<CookProgress>;
+    return {
+      ingredients: Array.isArray(record.ingredients) ? record.ingredients.filter((n) => Number.isInteger(n)) : [],
+      step: typeof record.step === 'number' && Number.isInteger(record.step) ? record.step : 0,
+    };
+  } catch {
+    return null;
+  }
+}
 
-  const releaseWakeLock = useCallback(async () => {
-    if (!wakeLockRef.current) {
-      return;
-    }
+function writeProgress(title: string, progress: CookProgress) {
+  try {
+    window.localStorage.setItem(progressKey(title), JSON.stringify(progress));
+  } catch {
+    // Storage may be unavailable; progress just won't survive a reload.
+  }
+}
 
-    try {
-      await wakeLockRef.current.release();
-    } finally {
-      wakeLockRef.current = null;
-      setWakeLockActive(false);
+function useWakeLock(enabled: boolean): WakeLockStatus {
+  const [status, setStatus] = useState<WakeLockStatus>('off');
+  const lockRef = useRef<WakeLockSentinel | null>(null);
+
+  const release = useCallback(async () => {
+    const lock = lockRef.current;
+    lockRef.current = null;
+    if (lock) {
+      try {
+        await lock.release();
+      } catch {
+        // Already released by the browser.
+      }
     }
   }, []);
 
-  const requestWakeLock = useCallback(async () => {
-    if (!('wakeLock' in navigator) || wakeLockRef.current) {
+  useEffect(() => {
+    if (!enabled) {
+      void release();
       return;
     }
-
-    try {
-      const lock = await navigator.wakeLock.request('screen');
-      wakeLockRef.current = lock;
-      setWakeLockActive(true);
-
-      if (typeof lock.addEventListener === 'function') {
-        lock.addEventListener('release', () => {
-          wakeLockRef.current = null;
-          setWakeLockActive(false);
+    let cancelled = false;
+    const request = () => {
+      if (!('wakeLock' in navigator) || lockRef.current) return;
+      navigator.wakeLock
+        .request('screen')
+        .then((lock) => {
+          if (cancelled) {
+            void lock.release();
+            return;
+          }
+          lockRef.current = lock;
+          setStatus('on');
+          lock.addEventListener?.('release', () => {
+            lockRef.current = null;
+          });
+        })
+        .catch(() => {
+          if (!cancelled) setStatus('failed');
         });
-      }
-    } catch (error) {
-      console.error('Wake Lock failed:', error);
-      setWakeLockActive(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!keepScreenOn) {
-      void releaseWakeLock();
-      return;
-    }
-
-    void requestWakeLock();
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && keepScreenOn) {
-        void requestWakeLock();
-      }
     };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
+    request();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') request();
+    };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      void releaseWakeLock();
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
+      void release();
     };
-  }, [keepScreenOn, releaseWakeLock, requestWakeLock]);
+  }, [enabled, release]);
 
-  // Persistence (Local Storage) - Load on mount
-  useEffect(() => {
-    const saved = localStorage.getItem(`cook-progress-${recipe.title}`);
-    if (!saved) {
-      return;
-    }
+  if (!enabled) return 'off';
+  if (typeof navigator !== 'undefined' && !('wakeLock' in navigator)) return 'unsupported';
+  return status;
+}
 
-    try {
-      const parsed = JSON.parse(saved) as CookProgress;
-      if (Array.isArray(parsed.ingredients)) {
-        setCheckedIngredients(new Set(parsed.ingredients));
-      }
-      if (Array.isArray(parsed.steps)) {
-        setCheckedSteps(new Set(parsed.steps));
-      }
-      if (
-        typeof parsed.servings === 'number' &&
-        Number.isFinite(parsed.servings) &&
-        parsed.servings >= 1
-      ) {
-        setServings(Math.floor(parsed.servings));
-      }
-    } catch {
-      // Ignore malformed local progress.
-    }
-  }, [recipe.title]);
+const WAKE_LOCK_MESSAGES: Record<WakeLockStatus, string> = {
+  on: 'Your screen will stay on while Cook Mode is open.',
+  off: 'Your screen may dim and lock as usual.',
+  unsupported: "This browser can't keep the screen on. You may want to lengthen your screen timeout.",
+  failed: "Couldn't keep the screen on (low battery mode can block it).",
+};
+
+function CookModeScreen({ recipe, onClose }: { recipe: CookModeRecipe; onClose: () => void }) {
+  const kitchen = useKitchen();
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [keepScreenOn, setKeepScreenOn] = useState(true);
+  const wakeLock = useWakeLock(keepScreenOn);
+  const steps = recipe.instructions.map(toInstruction);
+  const lastStep = Math.max(0, steps.length - 1);
+  // Cook Mode only renders in the browser (after a click), so reading saved
+  // progress in the initial state is safe.
+  const [checked, setChecked] = useState<Set<number>>(() => new Set(readProgress(recipe.title)?.ingredients ?? []));
+  const [step, setStep] = useState(() => Math.min(readProgress(recipe.title)?.step ?? 0, lastStep));
 
   useEffect(() => {
-    const payload: CookProgress = {
-      ingredients: Array.from(checkedIngredients),
-      steps: Array.from(checkedSteps),
-      servings,
+    writeProgress(recipe.title, { ingredients: Array.from(checked), step });
+  }, [checked, step, recipe.title]);
+
+  // Dialog behaviour: focus inside, Escape to close, Tab stays in the panel,
+  // and the page behind does not scroll.
+  useEffect(() => {
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const panel = panelRef.current;
+    panel?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab' || !panel) return;
+      const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE));
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('keydown', handleKey);
+      document.body.style.overflow = previousOverflow;
+      previouslyFocused?.focus?.();
     };
-
-    localStorage.setItem(`cook-progress-${recipe.title}`, JSON.stringify(payload));
-  }, [checkedIngredients, checkedSteps, servings, recipe.title]);
+  }, [onClose]);
 
   const toggleIngredient = (index: number) => {
-    const next = new Set(checkedIngredients);
-    if (next.has(index)) {
-      next.delete(index);
-    } else {
-      next.add(index);
-    }
-    setCheckedIngredients(next);
+    setChecked((previous) => {
+      const next = new Set(previous);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
   };
 
-  const toggleStep = (index: number) => {
-    const next = new Set(checkedSteps);
-    if (next.has(index)) {
-      next.delete(index);
-    } else {
-      next.add(index);
-    }
-    setCheckedSteps(next);
+  const options = {
+    source: kitchen?.source ?? recipe.measureSystem ?? 'metric',
+    view: kitchen?.view ?? 'as-written',
+    factor: kitchen?.factor ?? 1,
   };
-
-  const updateServings = (value: number) => {
-    const nextServings = Math.max(1, Math.floor(value));
-    setServings(nextServings);
-  };
+  const current = steps[step];
+  const finished = steps.length > 0 && step === lastStep;
 
   return (
-    <div className="fixed inset-0 z-[100] bg-white overflow-y-auto animate-in slide-in-from-bottom-10 duration-300">
-      <div className="sticky top-0 bg-white/90 backdrop-blur-md border-b border-stone-100 p-4 flex justify-between items-center z-10">
-        <h2 className="text-xl font-bold text-stone-800 truncate pr-4">
-          {recipe.title}
-        </h2>
-        <button
-          onClick={onClose}
-          className="p-2 bg-stone-100 rounded-full hover:bg-stone-200 transition-colors"
-          aria-label="Exit cook mode"
-        >
-          <X size={24} className="text-stone-600" />
-        </button>
+    <div
+      ref={panelRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-0 z-[100] bg-stone-50 overflow-y-auto"
+    >
+      <div className="sticky top-0 z-10 bg-stone-50 border-b border-stone-200">
+        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 min-w-0">
+            <ChefHat size={22} className="text-tomato-700 shrink-0" aria-hidden="true" />
+            <h2 id={titleId} className="text-xl font-bold text-stone-900 truncate">
+              <span className="sr-only">Cook Mode: </span>
+              {recipe.title}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-stone-900 text-white font-semibold hover:bg-stone-700"
+          >
+            <X size={18} aria-hidden="true" /> Exit
+          </button>
+        </div>
       </div>
 
-      <div className="container mx-auto px-6 py-8 max-w-3xl space-y-8">
-        <div className="flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between p-4 rounded-2xl border border-stone-200 bg-stone-50">
-          <label className="inline-flex items-center gap-3 text-stone-700 font-medium">
-            <input
-              type="checkbox"
-              className="h-4 w-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500"
-              checked={keepScreenOn}
-              onChange={(event) => setKeepScreenOn(event.target.checked)}
-            />
-            Keep Screen On
-          </label>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="p-2 rounded-full bg-white border border-stone-200 text-stone-700 hover:bg-stone-100 transition-colors"
-              onClick={() => updateServings(servings - 1)}
-              aria-label="Decrease servings"
-            >
-              <Minus size={16} />
-            </button>
-            <label htmlFor="cook-mode-servings" className="sr-only">
-              Servings
+      <div className="max-w-3xl mx-auto px-4 py-6 space-y-8">
+        <div className="rounded-2xl border border-stone-200 bg-white p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <label className="inline-flex items-center gap-3 font-semibold text-stone-800">
+              <input
+                type="checkbox"
+                className="h-5 w-5 accent-tomato-600"
+                checked={keepScreenOn}
+                onChange={(event) => setKeepScreenOn(event.target.checked)}
+              />
+              Keep screen on
             </label>
-            <input
-              id="cook-mode-servings"
-              type="number"
-              min={1}
-              className="w-16 px-2 py-1.5 text-center rounded-lg border border-stone-300 bg-white text-stone-800 font-semibold"
-              value={servings}
-              onChange={(event) =>
-                updateServings(Number.parseInt(event.target.value, 10) || 1)
-              }
-            />
-            <span className="text-sm text-stone-600">servings</span>
-            <button
-              type="button"
-              className="p-2 rounded-full bg-white border border-stone-200 text-stone-700 hover:bg-stone-100 transition-colors"
-              onClick={() => updateServings(servings + 1)}
-              aria-label="Increase servings"
-            >
-              <Plus size={16} />
-            </button>
+            {kitchen && <ServingsStepper id="cook-mode-servings" />}
           </div>
-          <p className="text-xs text-stone-500 sm:text-right">
-            Wake lock: {wakeLockActive ? 'active' : 'inactive'}
+          <p className="text-sm text-stone-600" role="status">
+            {WAKE_LOCK_MESSAGES[wakeLock]}
           </p>
+          {kitchen && <MeasureToggle />}
         </div>
 
-        <section>
-          <h3 className="text-3xl font-bold text-emerald-800 mb-6 border-b-2 border-emerald-100 pb-2 inline-block">
+        <section aria-labelledby="cook-ingredients-heading">
+          <h3 id="cook-ingredients-heading" className="text-2xl font-bold text-stone-900 mb-3">
             Ingredients
           </h3>
-          <div className="space-y-4">
+          <ul className="space-y-2">
             {recipe.ingredients.map((ingredient, index) => {
-              const scaledQuantity = scaleIngredientQuantity(
-                ingredient.quantity,
-                baseServings,
-                servings
-              );
-              const quantity =
-                scaledQuantity ??
-                (typeof ingredient.quantity === 'number'
-                  ? ingredient.quantity.toString()
-                  : ingredient.quantity);
-              const unit =
-                ingredient.unit &&
-                ingredient.unit !== 'piece' &&
-                ingredient.unit !== 'universal'
-                  ? ingredient.unit
-                  : '';
-
+              const shown = convertIngredient(ingredient, options);
+              const done = checked.has(index);
+              const text = [shown.quantity, shown.unit, shown.name].filter(Boolean).join(' ');
               return (
-                <button
-                  key={`${ingredient.name}-${index}`}
-                  onClick={() => toggleIngredient(index)}
-                  className={`w-full flex items-center gap-6 p-6 rounded-2xl text-left transition-all ${
-                    checkedIngredients.has(index)
-                      ? 'bg-stone-50 text-stone-400 line-through decoration-2'
-                      : 'bg-white border-2 border-stone-100 shadow-sm hover:border-emerald-200'
-                  }`}
-                >
-                  {checkedIngredients.has(index) ? (
-                    <CheckCircle
-                      size={32}
-                      className="text-emerald-500 shrink-0"
-                    />
-                  ) : (
-                    <Circle size={32} className="text-stone-300 shrink-0" />
-                  )}
-                  <span className="text-2xl font-medium">
-                    {quantity} {unit} {ingredient.name}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        <section>
-          <h3 className="text-3xl font-bold text-emerald-800 mb-6 border-b-2 border-emerald-100 pb-2 inline-block">
-            Instructions
-          </h3>
-          <div className="space-y-6">
-            {recipe.instructions.map((rawInstruction, index) => {
-              const instruction = getInstructionText(rawInstruction);
-
-              return (
-                <button
-                  key={index}
-                  onClick={() => toggleStep(index)}
-                  className={`w-full flex items-start gap-6 p-8 rounded-3xl text-left transition-all group ${
-                    checkedSteps.has(index)
-                      ? 'bg-stone-50 text-stone-400 opacity-60'
-                      : 'bg-emerald-50/50 border-2 border-transparent hover:border-emerald-200'
-                  }`}
-                >
-                  <div
-                    className={`flex items-center justify-center w-12 h-12 rounded-full shrink-0 font-bold text-xl ${
-                      checkedSteps.has(index)
-                        ? 'bg-emerald-100 text-emerald-600'
-                        : 'bg-emerald-600 text-white'
+                <li key={`${ingredient.name}-${index}`}>
+                  <label
+                    className={`flex items-center gap-4 p-4 rounded-xl border-2 cursor-pointer text-xl ${
+                      done ? 'border-stone-200 bg-stone-100 text-stone-500 line-through' : 'border-stone-200 bg-white text-stone-900'
                     }`}
                   >
-                    {checkedSteps.has(index) ? (
-                      <CheckCircle size={24} />
-                    ) : (
-                      index + 1
-                    )}
-                  </div>
-                  <div className="flex-1 space-y-3">
-                    <p
-                      className={`text-2xl leading-relaxed ${
-                        checkedSteps.has(index) ? '' : 'text-stone-800'
-                      }`}
-                    >
-                      {instruction.text}
-                    </p>
-                    {instruction.image && (
-                      <Image
-                        src={instruction.image}
-                        alt={`Step ${index + 1}`}
-                        width={512}
-                        height={288}
-                        unoptimized
-                        className="rounded-xl max-w-lg w-full object-cover max-h-72"
-                      />
-                    )}
-                  </div>
-                </button>
+                    <input
+                      type="checkbox"
+                      className="h-6 w-6 shrink-0 accent-emerald-600"
+                      checked={done}
+                      onChange={() => toggleIngredient(index)}
+                    />
+                    <span>{text}</span>
+                  </label>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </section>
 
-        {recipe.instructions.length > 0 &&
-          checkedSteps.size === recipe.instructions.length && (
-            <div className="p-8 bg-emerald-100 rounded-3xl text-center animate-in zoom-in duration-500">
-              <h4 className="text-4xl font-bold text-emerald-800 mb-2">
-                Bon Appetit!
-              </h4>
-              <p className="text-emerald-700 text-xl">
-                You&apos;ve completed this recipe.
+        <section aria-labelledby="cook-method-heading">
+          <h3 id="cook-method-heading" className="text-2xl font-bold text-stone-900 mb-3">
+            Method
+          </h3>
+          {current ? (
+            <div className="rounded-2xl bg-white border-2 border-stone-900 p-6">
+              <p className="text-sm font-semibold uppercase tracking-wider text-tomato-700 mb-2" aria-live="polite">
+                Step {step + 1} of {steps.length}
               </p>
-              <button
-                onClick={onClose}
-                className="mt-6 bg-emerald-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-emerald-700 transition-colors"
-              >
-                Exit Cook Mode
-              </button>
+              <p className="text-2xl leading-relaxed text-stone-900">{convertStepText(current.text, options)}</p>
+              {current.image && (
+                <Image
+                  src={current.image}
+                  alt={`Step ${step + 1}`}
+                  width={512}
+                  height={288}
+                  unoptimized
+                  className="mt-4 rounded-xl w-full object-cover max-h-72"
+                />
+              )}
+              <div className="mt-6 flex justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setStep((value) => Math.max(0, value - 1))}
+                  disabled={step === 0}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-stone-300 font-semibold text-stone-800 disabled:opacity-40"
+                >
+                  <ArrowLeft size={20} aria-hidden="true" /> Back
+                </button>
+                {finished ? (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700"
+                  >
+                    Done, enjoy
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setStep((value) => Math.min(lastStep, value + 1))}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-tomato-600 text-white font-semibold hover:bg-tomato-700"
+                  >
+                    Next step <ArrowRight size={20} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
             </div>
+          ) : (
+            <p className="text-stone-600">This recipe has no method steps yet.</p>
           )}
+          {steps.length > 1 && (
+            <ol className="mt-4 flex flex-wrap gap-2" aria-label="Jump to a step">
+              {steps.map((_, index) => (
+                <li key={index}>
+                  <button
+                    type="button"
+                    onClick={() => setStep(index)}
+                    aria-current={index === step ? 'step' : undefined}
+                    aria-label={`Go to step ${index + 1}`}
+                    className={`h-10 w-10 rounded-full font-semibold ${
+                      index === step
+                        ? 'bg-stone-900 text-white'
+                        : index < step
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-white border border-stone-300 text-stone-700'
+                    }`}
+                  >
+                    {index + 1}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
       </div>
     </div>
   );
 }
 
-export function CookMode({ recipe, className }: CookModeProps) {
+export function CookMode({ recipe, className = '' }: CookModeProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const kitchen = useKitchen();
+  const close = useCallback(() => setIsOpen(false), []);
 
-  if (!isOpen) {
-    return (
+  const screen = <CookModeScreen recipe={recipe} onClose={close} />;
+
+  return (
+    <>
       <button
+        type="button"
         onClick={() => setIsOpen(true)}
-        className={`flex items-center justify-center gap-2 px-6 py-3 bg-stone-800 text-white rounded-xl hover:bg-stone-900 transition-all font-bold text-sm shadow-md whitespace-nowrap flex-1 ${className}`}
+        className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-stone-900 text-white rounded-full hover:bg-stone-700 transition-colors font-semibold whitespace-nowrap ${className}`}
       >
-        <Maximize2 size={18} /> Cook Mode
+        <ChefHat size={18} aria-hidden="true" /> Cook Mode
       </button>
-    );
-  }
-
-  return <CookModeModal recipe={recipe} onClose={() => setIsOpen(false)} />;
+      {isOpen &&
+        (kitchen ? (
+          screen
+        ) : (
+          <KitchenProvider source={recipe.measureSystem ?? 'metric'} baseServings={recipe.baseServings ?? 4}>
+            {screen}
+          </KitchenProvider>
+        ))}
+    </>
+  );
 }

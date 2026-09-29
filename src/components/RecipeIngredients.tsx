@@ -1,185 +1,123 @@
 'use client';
 
-import { useState } from 'react';
-import { Users, Scale } from 'lucide-react';
-import convert from 'convert-units';
-import {
-  formatIngredientQuantity,
-  parseIngredientQuantity,
-} from '@/lib/ingredientScaling';
-
-interface Ingredient {
-  name: string;
-  quantity: string | number;
-  unit?: string;
-}
+import { Minus, Plus } from 'lucide-react';
+import { convertIngredient, type IngredientInput, type MeasureSystem } from '@/lib/measures';
+import { KitchenProvider, MAX_SERVINGS, useKitchen } from './kitchen/KitchenContext';
+import { MeasureToggle } from './kitchen/MeasureToggle';
 
 interface RecipeIngredientsProps {
-  initialIngredients: Ingredient[];
+  initialIngredients: IngredientInput[];
   baseServings: number;
-  servings?: number;
-  onServingsChange?: (newServings: number) => void;
+  /** Which measures the recipe was written in. Defaults to Australian metric. */
+  source?: MeasureSystem;
 }
 
-export function RecipeIngredients({
-  initialIngredients,
-  baseServings,
-  servings,
-  onServingsChange,
-}: RecipeIngredientsProps) {
-  const [internalServings, setInternalServings] = useState(baseServings);
-  const [system, setSystem] = useState<'metric' | 'imperial'>('metric');
-  const currentServings = servings ?? internalServings;
-
-  const toggleSystem = () =>
-    setSystem((prev) => (prev === 'metric' ? 'imperial' : 'metric'));
-
-  const updateServings = (nextServings: number) => {
-    if (servings === undefined) {
-      setInternalServings(nextServings);
-    }
-
-    onServingsChange?.(nextServings);
-  };
-
-  const processIngredient = (ing: Ingredient) => {
-    const parsedValue = parseIngredientQuantity(ing.quantity);
-    if (parsedValue === null) {
-      return {
-        quantity:
-          typeof ing.quantity === 'number'
-            ? ing.quantity.toString()
-            : ing.quantity,
-        unit:
-          ing.unit !== 'piece' && ing.unit !== 'universal' ? ing.unit || '' : '',
-      };
-    }
-
-    const scaledValue = parsedValue * (currentServings / baseServings);
-
-    // Unit Conversion
-    let displayValue = scaledValue;
-    let displayUnit = ing.unit;
-
-    if (ing.unit && scaledValue > 0) {
-      try {
-        const currentUnit = ing.unit.toLowerCase();
-        let targetUnit = currentUnit;
-
-        if (system === 'imperial') {
-          if (currentUnit === 'g' || currentUnit === 'gram') targetUnit = 'oz';
-          if (currentUnit === 'kg') targetUnit = 'lb';
-          if (currentUnit === 'ml') targetUnit = 'fl-oz';
-          if (currentUnit === 'l' || currentUnit === 'liter')
-            targetUnit = 'gal';
-        } else {
-          if (currentUnit === 'oz' || currentUnit === 'ounce') targetUnit = 'g';
-          if (currentUnit === 'lb' || currentUnit === 'pound')
-            targetUnit = 'kg';
-          if (currentUnit === 'fl-oz') targetUnit = 'ml';
-          if (currentUnit === 'gal' || currentUnit === 'gallon')
-            targetUnit = 'l';
-        }
-
-        if (targetUnit !== currentUnit) {
-          // Map common cooking unit names to convert-units standard
-          const unitMap: Record<string, string> = {
-            'fl-oz': 'fl-oz',
-            ounce: 'oz',
-            pound: 'lb',
-            gram: 'g',
-            liter: 'l',
-            gallon: 'gal',
-          };
-          const fromU = unitMap[currentUnit] || currentUnit;
-          const toU = unitMap[targetUnit] || targetUnit;
-
-          const result = convert(scaledValue)
-            .from(
-              fromU as unknown as Parameters<
-                ReturnType<typeof convert>['from']
-              >[0]
-            )
-            .to(
-              toU as unknown as Parameters<ReturnType<typeof convert>['to']>[0]
-            );
-          displayValue = result;
-          displayUnit = targetUnit;
-        }
-      } catch {
-        // Conversion failed, keep original
-      }
-    }
-
-    return {
-      quantity: formatIngredientQuantity(displayValue),
-      unit:
-        displayUnit !== 'piece' && displayUnit !== 'universal'
-          ? displayUnit || ''
-          : '',
-    };
-  };
+export function ServingsStepper({ id = 'servings' }: { id?: string }) {
+  const kitchen = useKitchen();
+  if (!kitchen) return null;
+  const { servings, setServings } = kitchen;
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between mb-4 gap-4">
-        <h3 className="text-xl font-bold text-stone-800">Ingredients</h3>
+    <div className="inline-flex items-center gap-2">
+      <button
+        type="button"
+        onClick={() => setServings(servings - 1)}
+        disabled={servings <= 1}
+        aria-label="Fewer servings"
+        className="h-10 w-10 inline-flex items-center justify-center rounded-full border border-stone-300 bg-white text-stone-800 hover:bg-stone-100 disabled:opacity-40"
+      >
+        <Minus size={16} aria-hidden="true" />
+      </button>
+      <label htmlFor={id} className="sr-only">
+        Servings
+      </label>
+      <input
+        id={id}
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={MAX_SERVINGS}
+        value={servings}
+        onChange={(event) => setServings(Number.parseInt(event.target.value, 10))}
+        className="w-14 rounded-lg border border-stone-300 bg-white py-1.5 text-center font-bold text-stone-900"
+      />
+      <button
+        type="button"
+        onClick={() => setServings(servings + 1)}
+        disabled={servings >= MAX_SERVINGS}
+        aria-label="More servings"
+        className="h-10 w-10 inline-flex items-center justify-center rounded-full border border-stone-300 bg-white text-stone-800 hover:bg-stone-100 disabled:opacity-40"
+      >
+        <Plus size={16} aria-hidden="true" />
+      </button>
+      <span className="text-sm text-stone-700">servings</span>
+    </div>
+  );
+}
 
-        <div className="flex gap-3">
-          {/* Unit Toggle */}
-          <div className="w-28">
-            {' '}
-            {/* Fixed width container to prevent layout jump */}
-            <button
-              onClick={toggleSystem}
-              className="w-full flex items-center justify-center gap-2 bg-stone-100 px-3 py-1.5 rounded-full text-stone-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors text-sm font-medium"
-            >
-              <Scale size={16} />
-              {system === 'metric' ? 'Metric' : 'Imperial'}
-            </button>
-          </div>
+function IngredientsPanel({ ingredients }: { ingredients: IngredientInput[] }) {
+  const kitchen = useKitchen();
+  if (!kitchen) return null;
+  const options = { source: kitchen.source, view: kitchen.view, factor: kitchen.factor };
+  const showingConversion = kitchen.view !== 'as-written';
 
-          {/* Servings Scaler */}
-          <div className="flex items-center gap-2 bg-stone-100 px-3 py-1.5 rounded-full">
-            <Users size={16} className="text-stone-500" />
-            <input
-              type="number"
-              min="1"
-              className="w-12 bg-transparent text-center font-bold text-stone-700 focus:outline-none text-sm"
-              value={currentServings}
-              onChange={(e) =>
-                updateServings(Math.max(1, Number.parseInt(e.target.value, 10) || 1))
-              }
-            />
-            <span className="text-sm text-stone-500">servings</span>
-          </div>
-        </div>
+  return (
+    <section aria-labelledby="ingredients-heading">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 id="ingredients-heading" className="text-2xl font-bold text-stone-900">
+          Ingredients
+        </h2>
+        <ServingsStepper />
+      </div>
+      <div className="mb-5">
+        <MeasureToggle />
       </div>
 
-      <ul className="space-y-3">
-        {initialIngredients.map((ing, i) => {
-          const { quantity, unit } = processIngredient(ing);
-          return (
-            <li
-              key={i}
-              className="flex items-start gap-3 p-3 bg-stone-50 rounded-lg text-stone-700"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2 shrink-0" />
-              <span>
-                <span className="font-bold text-stone-900 transition-all duration-300">
-                  {quantity}
-                </span>
-                {unit && (
-                  <span className="text-stone-500 font-medium ml-1">
-                    {unit}
-                  </span>
-                )}
-                <span className="ml-1">{ing.name}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+      {ingredients.length === 0 ? (
+        <p className="text-stone-600">No ingredients listed yet.</p>
+      ) : (
+        <ul className="divide-y divide-stone-200 border-y border-stone-200" data-testid="ingredient-list">
+          {ingredients.map((ingredient, index) => {
+            const shown = convertIngredient(ingredient, options);
+            const original = convertIngredient(ingredient, { ...options, view: 'as-written' });
+            const changed = showingConversion && (shown.converted || shown.renamed);
+            return (
+              <li key={`${ingredient.name}-${index}`} className="py-3 flex gap-3">
+                <span className="mt-2 h-2 w-2 rounded-full bg-tomato-500 shrink-0" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="text-stone-900">
+                    {shown.quantity && <span className="font-bold">{shown.quantity}</span>}
+                    {shown.unit && <span className="font-semibold text-stone-700"> {shown.unit}</span>}
+                    <span> {shown.name}</span>
+                  </p>
+                  {changed && (
+                    <p className="text-sm text-stone-600">
+                      was {[original.quantity, original.unit, original.name].filter(Boolean).join(' ')}
+                      {shown.note ? `. ${shown.note}` : ''}
+                    </p>
+                  )}
+                  {!changed && shown.note && showingConversion && <p className="text-sm text-stone-600">{shown.note}</p>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Ingredient list with servings scaling and measure conversion. Uses the
+ * surrounding KitchenProvider when there is one (so Cook Mode and the method
+ * stay in step), otherwise provides its own.
+ */
+export function RecipeIngredients({ initialIngredients, baseServings, source = 'metric' }: RecipeIngredientsProps) {
+  const kitchen = useKitchen();
+  if (kitchen) return <IngredientsPanel ingredients={initialIngredients} />;
+  return (
+    <KitchenProvider source={source} baseServings={baseServings}>
+      <IngredientsPanel ingredients={initialIngredients} />
+    </KitchenProvider>
   );
 }

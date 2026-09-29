@@ -1,70 +1,73 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import { RecipeIngredients } from '../RecipeIngredients'
 
-describe('RecipeIngredients Component', () => {
-  const defaultProps = {
+function listText() {
+  return within(screen.getByTestId('ingredient-list'))
+    .getAllByRole('listitem')
+    .map((item) => item.textContent?.replace(/\s+/g, ' ').trim())
+}
+
+describe('RecipeIngredients', () => {
+  beforeEach(() => localStorage.clear())
+
+  const metricProps = {
     initialIngredients: [
-      { name: 'Flour', quantity: '500', unit: 'g' },
-      { name: 'Water', quantity: '250', unit: 'ml' },
-      { name: 'Eggs', quantity: '2', unit: 'piece' }
+      { name: 'plain flour', quantity: '500', unit: 'g' },
+      { name: 'milk', quantity: '250', unit: 'ml' },
+      { name: 'eggs', quantity: '2', unit: 'piece' },
     ],
-    baseServings: 4
+    baseServings: 4,
   }
 
-  it('renders initial ingredients correctly', () => {
-    render(<RecipeIngredients {...defaultProps} />)
-    expect(screen.getByText('500')).toBeInTheDocument()
-    expect(screen.getByText('Flour')).toBeInTheDocument()
-    expect(screen.getByText('g')).toBeInTheDocument()
+  it('lists the ingredients as written', () => {
+    render(<RecipeIngredients {...metricProps} />)
+    expect(listText()).toEqual(['500 g plain flour', '250 ml milk', '2 eggs'])
   })
 
-  it('scales quantities when servings change', () => {
-    render(<RecipeIngredients {...defaultProps} />)
-    
-    const input = screen.getByRole('spinbutton') // Number input
-    fireEvent.change(input, { target: { value: '8' } }) // Double servings
-    
-    expect(screen.getByText('1000')).toBeInTheDocument() // 500 * 2
-    expect(screen.getByText('500')).toBeInTheDocument() // 250 * 2
-    expect(screen.getByText('4')).toBeInTheDocument() // 2 * 2
+  it('scales quantities with the servings stepper and the labelled input', () => {
+    render(<RecipeIngredients {...metricProps} />)
+    fireEvent.change(screen.getByLabelText('Servings'), { target: { value: '8' } })
+    expect(listText()).toEqual(['1000 g plain flour', '500 ml milk', '4 eggs'])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fewer servings' }))
+    expect(screen.getByLabelText('Servings')).toHaveValue(7)
   })
 
-  it('converts units when switching to Imperial', () => {
-    render(<RecipeIngredients {...defaultProps} />)
-    
-    const toggleBtn = screen.getByText('Metric')
-    fireEvent.click(toggleBtn)
-    
-    // Expect "Imperial" text on button
-    expect(screen.getByText('Imperial')).toBeInTheDocument()
-    
-    // 500g approx 17.64 oz -> 17 2/3 (0.64 is close to 0.66)
-    // The component logic for fractions might round to 2/3
-    expect(screen.getByText(/17 2\/3/)).toBeInTheDocument()
-    expect(screen.getByText('oz')).toBeInTheDocument()
-    
-    // 250ml approx 8.45 fl-oz -> 8 1/2 (0.45 close to 0.5)
-    expect(screen.getByText(/8 1\/2/)).toBeInTheDocument()
-    expect(screen.getByText('fl-oz')).toBeInTheDocument()
-    
-    // "Eggs" unit 'piece' should not change
-    expect(screen.getByText('2')).toBeInTheDocument()
+  it('shows an Australian recipe in US cups and ounces on request', () => {
+    render(<RecipeIngredients {...metricProps} />)
+    fireEvent.click(screen.getByRole('button', { name: 'US cups and ounces' }))
+    const text = listText()
+    expect(text[0]).toMatch(/^1 lb 2 oz plain flour/)
+    expect(text[1]).toMatch(/^1 cup milk/)
+    expect(text[1]).toMatch(/was 250 ml milk/)
   })
 
-  it('handles fraction parsing', () => {
-    const fractionProps = {
-      initialIngredients: [{ name: 'Sugar', quantity: '1/2', unit: 'cup' }],
-      baseServings: 4
-    }
-    render(<RecipeIngredients {...fractionProps} />)
-    
-    // Initial 1/2 (0.5 converted to fraction)
-    expect(screen.getByText('1/2')).toBeInTheDocument()
-    
-    // Scale to 8 servings (double -> 1)
-    const input = screen.getByRole('spinbutton')
-    fireEvent.change(input, { target: { value: '8' } })
-    
-    expect(screen.getByText('1')).toBeInTheDocument()
+  it('cooks a US recipe the Aussie way and keeps the original visible', () => {
+    render(
+      <RecipeIngredients
+        initialIngredients={[
+          { name: 'all-purpose flour', quantity: '2', unit: 'cup' },
+          { name: 'heavy cream', quantity: '1', unit: 'cup' },
+        ]}
+        baseServings={4}
+        source="us"
+      />
+    )
+    expect(listText()[0]).toBe('2 cups all-purpose flour')
+
+    const aussie = screen.getByRole('button', { name: 'Cook it the Aussie way' })
+    fireEvent.click(aussie)
+    expect(aussie).toHaveAttribute('aria-pressed', 'true')
+    const text = listText()
+    expect(text[0]).toMatch(/^250 g plain flour/)
+    expect(text[0]).toMatch(/was 2 cups all-purpose flour/)
+    expect(text[1]).toMatch(/^235 ml thickened cream/)
+  })
+
+  it('handles fractions', () => {
+    render(<RecipeIngredients initialIngredients={[{ name: 'sugar', quantity: '1/2', unit: 'cup' }]} baseServings={4} />)
+    expect(listText()[0]).toBe('1/2 cup sugar')
+    fireEvent.change(screen.getByLabelText('Servings'), { target: { value: '8' } })
+    expect(listText()[0]).toBe('1 cup sugar')
   })
 })
