@@ -72,6 +72,17 @@ export function parseRecipePhotos(
     .filter((photo): photo is string => photo !== null);
 }
 
+/**
+ * The cover image URL to use in lists and cards. Uploaded photos are data
+ * URLs that can be megabytes long, so lists link to the cover route instead
+ * of embedding them in the HTML.
+ */
+export function coverImageFor(recipeId: string, photos: string | null | undefined): string | null {
+  const first = parseRecipePhotos(photos)[0];
+  if (!first) return null;
+  return first.startsWith('data:') ? `/api/recipes/${recipeId}/cover` : first;
+}
+
 export function parseRecipeIngredients(
   value: string | null | undefined
 ): SafeRecipeIngredient[] {

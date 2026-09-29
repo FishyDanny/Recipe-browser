@@ -4,6 +4,7 @@ import { CreateRecipeInput } from '@/schemas/recipe';
 import { generateImportCode } from '@/lib/import-code';
 import { generateUniqueSlug } from '@/lib/slug';
 import type { Prisma } from '@prisma/client';
+import type { FamilyTreeEntry } from '@/lib/family-tree';
 
 const MAX_IMPORT_CODE_ATTEMPTS = 5;
 
@@ -13,10 +14,28 @@ const recipeCardSelect = {
   title: true,
   description: true,
   prepTime: true,
+  cookTime: true,
+  servings: true,
+  difficulty: true,
+  measureSystem: true,
+  parentRecipeId: true,
   photos: true,
   author: { select: { id: true, name: true, image: true } },
   _count: { select: { likes: true, favorites: true, comments: true } },
 } satisfies Prisma.RecipeSelect;
+
+export type FamilyTreeNode = FamilyTreeEntry;
+
+interface FamilyTreeRow {
+  id: string;
+  parentRecipeId: string | null;
+  depth: number | bigint;
+  title: string;
+  slug: string;
+  remixNote: string | null;
+  createdAt: Date;
+  authorName: string;
+}
 
 type HomeRecipe = Prisma.RecipeGetPayload<{ select: typeof recipeCardSelect }> & {
   avgRating: string | null;
@@ -41,6 +60,24 @@ function normalizeTags(tags?: string[]) {
       create: { name: tag },
     })),
   };
+}
+
+function prepareRecipeMedia(data: CreateRecipeInput) {
+  const sanitizedPhotos = (data.photos ?? [])
+    .map((photo) => sanitizeImageSrc(photo))
+    .filter((photo): photo is string => photo !== null);
+  const sanitizedImageUrl = sanitizeImageSrc(data.imageUrl);
+  const photos =
+    sanitizedPhotos.length > 0
+      ? JSON.stringify(sanitizedPhotos)
+      : sanitizedImageUrl
+        ? JSON.stringify([sanitizedImageUrl])
+        : null;
+  const instructions = data.instructions.map((instruction) => {
+    const image = sanitizeImageSrc(instruction.image);
+    return image ? { text: instruction.text, image } : { text: instruction.text };
+  });
+  return { photos, instructions };
 }
 
 async function buildUniqueImportCode() {
@@ -68,23 +105,7 @@ export class RecipeService {
       return !!existing;
     });
 
-    const sanitizedPhotos = (data.photos ?? [])
-      .map((photo) => sanitizeImageSrc(photo))
-      .filter((photo): photo is string => photo !== null);
-    const sanitizedImageUrl = sanitizeImageSrc(data.imageUrl);
-    const photos =
-      sanitizedPhotos.length > 0
-        ? JSON.stringify(sanitizedPhotos)
-        : sanitizedImageUrl
-          ? JSON.stringify([sanitizedImageUrl])
-          : null;
-    const instructions = data.instructions.map((instruction) => {
-      const image = sanitizeImageSrc(instruction.image);
-
-      return image
-        ? { text: instruction.text, image }
-        : { text: instruction.text };
-    });
+    const { photos, instructions } = prepareRecipeMedia(data);
 
     return prisma.recipe.create({
       data: {
@@ -96,6 +117,8 @@ export class RecipeService {
         prepTime: data.prepTime ?? null,
         cookTime: data.cookTime ?? null,
         servings: data.servings,
+        difficulty: data.difficulty ?? null,
+        measureSystem: data.measureSystem ?? 'metric',
         story: data.story || null,
         photos,
         faqs:
@@ -103,6 +126,32 @@ export class RecipeService {
         authorId: userId,
         importCode,
         tags,
+      },
+    });
+  }
+
+  /** Replaces a recipe's content. The caller checks ownership and moderation. */
+  static async updateRecipe(id: string, data: CreateRecipeInput) {
+    const { photos, instructions } = prepareRecipeMedia(data);
+    const tags = normalizeTags(data.tags);
+
+    return prisma.recipe.update({
+      where: { id },
+      data: {
+        title: data.title,
+        description: data.description || '',
+        ingredients: JSON.stringify(data.ingredients),
+        instructions: JSON.stringify(instructions),
+        prepTime: data.prepTime ?? null,
+        cookTime: data.cookTime ?? null,
+        servings: data.servings,
+        difficulty: data.difficulty ?? null,
+        measureSystem: data.measureSystem ?? undefined,
+        remixNote: data.remixNote === undefined ? undefined : data.remixNote.trim() || null,
+        story: data.story || null,
+        photos,
+        faqs: data.faqs && data.faqs.length > 0 ? JSON.stringify(data.faqs) : null,
+        tags: { set: [], ...(tags ?? {}) },
       },
     });
   }
@@ -141,20 +190,27 @@ export class RecipeService {
     });
   }
 
-  static async remixRecipe(originalId: string, userId: string) {
+  static async remixRecipe(
+    originalId: string,
+    userId: string,
+    options: { note?: string | null; remixerName?: string | null } = {}
+  ) {
     const original = await prisma.recipe.findUnique({
       where: { id: originalId },
+      include: { tags: { select: { id: true } } },
     });
     if (!original) throw new Error('Recipe not found');
     const importCode = await buildUniqueImportCode();
-    const slug = await generateUniqueSlug(`remix-of-${original.title}`, async (s) => {
+    const firstName = options.remixerName?.trim().split(/\s+/)[0];
+    const title = firstName ? `${original.title} (${firstName}'s version)` : `Remix of ${original.title}`;
+    const slug = await generateUniqueSlug(title, async (s) => {
       const existing = await prisma.recipe.findUnique({ where: { slug: s }, select: { id: true } });
       return !!existing;
     });
 
     return prisma.recipe.create({
       data: {
-        title: `Remix of ${original.title}`,
+        title,
         slug,
         description: original.description,
         ingredients: original.ingredients,
@@ -162,14 +218,65 @@ export class RecipeService {
         servings: original.servings,
         prepTime: original.prepTime,
         cookTime: original.cookTime,
+        difficulty: original.difficulty,
+        measureSystem: original.measureSystem,
         story: original.story,
         faqs: original.faqs,
         photos: original.photos,
         authorId: userId,
         parentRecipeId: original.id,
+        remixNote: options.note ?? null,
         importCode,
+        tags: original.tags.length ? { connect: original.tags.map((tag) => ({ id: tag.id })) } : undefined,
       },
     });
+  }
+
+  /**
+   * The whole family of versions a recipe belongs to: walks up to the
+   * original (at most 10 generations), then back down through every remix
+   * (at most 6 generations, 60 recipes). Depth caps also stop any cycle.
+   */
+  static async getFamilyTree(recipeId: string): Promise<FamilyTreeNode[]> {
+    const rootRows = await prisma.$queryRaw<{ id: string }[]>`
+      WITH RECURSIVE up AS (
+        SELECT "id", "parentRecipeId", 0 AS depth FROM "Recipe" WHERE "id" = ${recipeId}
+        UNION ALL
+        SELECT r."id", r."parentRecipeId", up.depth + 1
+        FROM "Recipe" r JOIN up ON r."id" = up."parentRecipeId"
+        WHERE up.depth < 10
+      )
+      SELECT "id" FROM up ORDER BY depth DESC LIMIT 1
+    `;
+    const rootId = rootRows[0]?.id;
+    if (!rootId) return [];
+
+    const rows = await prisma.$queryRaw<FamilyTreeRow[]>`
+      WITH RECURSIVE down AS (
+        SELECT "id", "parentRecipeId", 0 AS depth FROM "Recipe" WHERE "id" = ${rootId}
+        UNION ALL
+        SELECT r."id", r."parentRecipeId", down.depth + 1
+        FROM "Recipe" r JOIN down ON r."parentRecipeId" = down."id"
+        WHERE down.depth < 6
+      )
+      SELECT d."id", d."parentRecipeId", d.depth, r."title", r."slug", r."remixNote", r."createdAt", u."name" AS "authorName"
+      FROM down d
+      JOIN "Recipe" r ON r."id" = d."id"
+      JOIN "user" u ON u."id" = r."authorId"
+      ORDER BY d.depth, r."createdAt"
+      LIMIT 60
+    `;
+
+    return rows.map((row) => ({
+      id: row.id,
+      parentId: row.parentRecipeId,
+      depth: Number(row.depth),
+      title: row.title,
+      slug: row.slug,
+      remixNote: row.remixNote,
+      authorName: row.authorName,
+      createdAt: new Date(row.createdAt).toISOString(),
+    }));
   }
 
   static async getRecipeIdByImportCode(importCode: string) {
@@ -303,20 +410,16 @@ static async getTrendingRecipes(limit = 5, days = 7) {
       this.getRecentRecipesWithCache(),
     ]);
 
-    // Apply deduplication: trending > popular > recent
-    // Recipes in Trending excluded from Popular
-    // Recipes in Trending/Popular excluded from Recent
-    const trendingIds = new Set(trending.map((r) => r.id));
-    const popularIds = new Set(popular.filter((r) => !trendingIds.has(r.id)).map((r) => r.id));
-
-    const deduplicatedRecent = recent.filter(
-      (r) => !trendingIds.has(r.id) && !popularIds.has(r.id)
-    );
+    // Newest recipes always show; popular skips anything already shown as
+    // new, and "liked this week" skips both, so no card appears twice.
+    const recentIds = new Set(recent.map((r) => r.id));
+    const dedupedPopular = popular.filter((r) => !recentIds.has(r.id));
+    const shownIds = new Set([...recentIds, ...dedupedPopular.map((r) => r.id)]);
 
     return {
-      trending,
-      popular: popular.filter((r) => !trendingIds.has(r.id)),
-      recent: deduplicatedRecent,
+      trending: trending.filter((r) => !shownIds.has(r.id)),
+      popular: dedupedPopular,
+      recent,
     };
   }
 
@@ -377,7 +480,7 @@ static async getTrendingRecipes(limit = 5, days = 7) {
 
   private static async getRecentRecipesWithCache(): Promise<HomeRecipe[]> {
     const recipes = await prisma.recipe.findMany({
-      take: 5,
+      take: 4,
       orderBy: { createdAt: 'desc' },
       select: recipeCardSelect,
     });

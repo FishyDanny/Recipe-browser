@@ -1,31 +1,24 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { CommentsSection } from '../CommentsSection';
-import { useSession } from '@/lib/auth-client';
 
-// Mock mocks
 const mockPush = jest.fn();
 const mockRefresh = jest.fn();
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({
-    push: mockPush,
-    refresh: mockRefresh,
-  }),
+  useRouter: () => ({ push: mockPush, refresh: mockRefresh }),
+  usePathname: () => '/recipes/test-recipe',
 }));
 
-// We need to type the mock to change its implementation
-const mockUseSession = useSession as jest.Mock;
-
-describe.skip('CommentsSection Component', () => {
+describe('CommentsSection', () => {
   const defaultProps = {
     recipeId: '123',
     initialComments: [
       {
         id: 'c1',
         content: 'Great recipe!',
-        createdAt: new Date().toISOString(),
+        createdAt: '2026-09-20T10:00:00.000Z',
         authorId: 'u1',
-        author: { name: 'User 1', image: null, ratings: [] },
+        author: { name: 'Kate Mercer', image: null, ratings: [{ value: 5 }] },
       },
     ],
     isAuthenticated: true,
@@ -35,98 +28,78 @@ describe.skip('CommentsSection Component', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    // Default to authenticated
-    mockUseSession.mockReturnValue({
-      data: { user: { id: 'u1', name: 'User 1' } },
-      isPending: false,
-    });
   });
 
-  it('renders comments correctly', () => {
-    render(<CommentsSection {...defaultProps} />);
-
+  it('renders comments with initials instead of a photo, and the rating badge', () => {
+    const { container } = render(<CommentsSection {...defaultProps} />);
     expect(screen.getByText('Great recipe!')).toBeInTheDocument();
-    expect(screen.getByText('User 1')).toBeInTheDocument();
+    expect(screen.getByText('Kate Mercer')).toBeInTheDocument();
+    expect(screen.getByText('KM')).toBeInTheDocument();
+    expect(screen.getByText('5/5')).toBeInTheDocument();
+    expect(container.querySelector('img')).not.toBeInTheDocument();
   });
 
-  it('submits a new comment when authenticated', async () => {
-    // Mock fetch for comment creation
+  it('submits a new comment from the labelled field', async () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       json: async () => ({
         id: 'c2',
         content: 'New comment',
-        createdAt: new Date().toISOString(),
+        createdAt: '2026-09-21T10:00:00.000Z',
         authorId: 'u1',
-        author: { name: 'User 1', image: null, ratings: [] },
+        author: { name: 'Kate Mercer', image: null, ratings: [] },
       }),
     });
 
-    const { container } = render(<CommentsSection {...defaultProps} />);
+    render(<CommentsSection {...defaultProps} />);
+    fireEvent.change(screen.getByLabelText('Add a comment'), { target: { value: 'New comment' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Post comment' }));
 
-    // Type in textarea
-    const textarea = screen.getByPlaceholderText(/Share your thoughts.../i);
-    fireEvent.change(textarea, { target: { value: 'New comment' } });
-
-    // Click submit - target by type="submit"
-    const submitBtn = container.querySelector('button[type="submit"]');
-    if (!submitBtn) throw new Error('Submit button not found');
-    fireEvent.click(submitBtn);
-
-    // Assert API call
     expect(global.fetch).toHaveBeenCalledWith(
       '/api/recipes/123/comments',
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({
-          content: 'New comment',
-          rating: null,
-          photos: [],
-        }),
+        body: JSON.stringify({ content: 'New comment', rating: null, photos: [] }),
       })
     );
+    await waitFor(() => expect(screen.getByText('New comment')).toBeInTheDocument());
+  });
 
-    // Assert UI update (optimistic or via returned data)
-    await waitFor(() => {
-      expect(screen.getByText('New comment')).toBeInTheDocument();
+  it('shows the server error when a comment is rejected', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({ error: 'Please reword your comment.' }),
     });
+    render(<CommentsSection {...defaultProps} />);
+    fireEvent.change(screen.getByLabelText('Add a comment'), { target: { value: 'Something rude' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Post comment' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please reword your comment.');
   });
 
-  it('redirects to login if unauthenticated user tries to comment', () => {
+  it('asks signed-out visitors to log in and sends them back afterwards', () => {
     render(<CommentsSection {...defaultProps} isAuthenticated={false} />);
+    expect(screen.queryByLabelText('Add a comment')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute(
+      'href',
+      '/login?callbackUrl=%2Frecipes%2Ftest-recipe'
+    );
 
-    // The placeholder should change
-    expect(
-      screen.getByPlaceholderText('Log in to comment')
-    ).toBeInTheDocument();
-
-    // Try to submit anyway (though UI usually disables/hides)
-    const form = screen.getByRole('textbox').closest('form');
-    fireEvent.submit(form!);
-
-    expect(mockPush).toHaveBeenCalledWith('/login');
+    fireEvent.click(screen.getByRole('button', { name: '4 out of 5' }));
+    expect(mockPush).toHaveBeenCalledWith('/login?callbackUrl=%2Frecipes%2Ftest-recipe');
   });
 
-  it('handles optimistic rating updates', async () => {
-    // Mock fetch
-    (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: true });
-
+  it('saves a rating optimistically and confirms it', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: true, json: async () => ({ success: true }) });
     render(<CommentsSection {...defaultProps} />);
 
-    // Click 5 stars
-    const starBtn = screen.getByText('5');
-    fireEvent.click(starBtn);
+    const fifthStar = screen.getByRole('button', { name: '5 out of 5' });
+    fireEvent.click(fifthStar);
 
-    // Assert immediate UI change (optimistic)
-    expect(starBtn).toHaveClass('bg-amber-400');
-
-    // Assert API call
+    expect(screen.getByRole('button', { name: /5 out of 5, selected/ })).toHaveAttribute('aria-pressed', 'true');
     expect(global.fetch).toHaveBeenCalledWith(
       '/api/recipes/123/rating',
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({ rating: 5 }),
-      })
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ rating: 5 }) })
     );
+    expect(await screen.findByText('Saved: 5 out of 5')).toBeInTheDocument();
   });
 });

@@ -1,47 +1,34 @@
 'use server';
 
-import { redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
-import { createRecipeSchema } from '@/schemas/recipe';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { RecipeService } from '@/services/recipe-service';
 import { getSession } from '@/lib/auth-utils';
+import { isProfane } from '@/lib/moderation';
 
-export async function createRecipeAction(formData: unknown) {
+export type RemixResult =
+  | { success: true; newRecipeId: string; newRecipeSlug: string }
+  | { error: string };
+
+const MAX_REMIX_NOTE_LENGTH = 280;
+
+export async function remixRecipeAction(originalId: string, note?: string): Promise<RemixResult> {
   const session = await getSession();
   if (!session?.user) {
-    return { error: 'Unauthorized' };
+    return { error: 'Log in to remix a recipe.' };
   }
 
-  const result = createRecipeSchema.safeParse(formData);
-
-  if (!result.success) {
-    return { error: 'Validation failed', issues: result.error.issues };
+  const trimmedNote = (note ?? '').trim().slice(0, MAX_REMIX_NOTE_LENGTH);
+  if (trimmedNote && isProfane(trimmedNote)) {
+    return { error: 'Please reword your note.' };
   }
 
   try {
-    const recipe = await RecipeService.createRecipe(
-      result.data,
-      session.user.id
-    );
+    const newRecipe = await RecipeService.remixRecipe(originalId, session.user.id, {
+      note: trimmedNote || null,
+      remixerName: session.user.name,
+    });
     revalidatePath('/recipes');
-    redirect(`/recipes/${recipe.slug}`);
-  } catch {
-    return { error: 'Failed to create recipe' };
-  }
-}
-
-export async function remixRecipeAction(originalId: string) {
-  const session = await getSession();
-  if (!session?.user) {
-    return { error: 'Unauthorized' };
-  }
-
-  try {
-    const newRecipe = await RecipeService.remixRecipe(
-      originalId,
-      session.user.id
-    );
-    revalidatePath('/recipes');
+    revalidateTag('recipes', 'max');
     return { success: true, newRecipeId: newRecipe.id, newRecipeSlug: newRecipe.slug };
   } catch {
     return { error: 'Failed to remix recipe' };

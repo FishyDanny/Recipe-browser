@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth-utils';
-import { parsePositiveIntegerParam } from '@/lib/recipeDataSafety';
+import { coverImageFor, parsePositiveIntegerParam } from '@/lib/recipeDataSafety';
 import { createRecipeSchema } from '@/schemas/recipe';
 import { RecipeService } from '@/services/recipe-service';
 import { isProfane } from '@/lib/moderation';
@@ -16,7 +16,7 @@ const MAX_PAGE = 10_000;
 export async function GET(req: Request) {
   try {
     const ip = req.headers.get('x-forwarded-for') || '127.0.0.1';
-    const { success } = rateLimit(ip, 60, 60000); // 60 GETs per min
+    const { success } = rateLimit(`recipes-list:${ip}`, 60, 60000); // 60 GETs per min
     if (!success) return new NextResponse('Rate limit exceeded', { status: 429 });
 
     const { searchParams } = new URL(req.url);
@@ -34,13 +34,33 @@ export async function GET(req: Request) {
     );
     const skip = (page - 1) * limit;
 
+    const search = searchParams.get('search')?.trim().slice(0, 100);
     const recipes = await prisma.recipe.findMany({
       take: limit,
       skip: skip,
+      where: search
+        ? {
+            OR: [
+              { title: { contains: search, mode: 'insensitive' } },
+              { description: { contains: search, mode: 'insensitive' } },
+            ],
+          }
+        : undefined,
       orderBy: {
         createdAt: 'desc',
       },
-      include: {
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        description: true,
+        prepTime: true,
+        cookTime: true,
+        servings: true,
+        difficulty: true,
+        measureSystem: true,
+        photos: true,
+        createdAt: true,
         author: {
           select: { id: true, name: true, image: true },
         },
@@ -51,7 +71,13 @@ export async function GET(req: Request) {
       },
     });
 
-    return NextResponse.json(recipes);
+    // Never send uploaded photos inline in a list; point at the cover route.
+    const withCovers = recipes.map(({ photos, ...recipe }) => ({
+      ...recipe,
+      coverImage: coverImageFor(recipe.id, photos),
+    }));
+
+    return NextResponse.json(withCovers);
   } catch {
     return new NextResponse('Internal Error', { status: 500 });
   }
@@ -69,7 +95,7 @@ export async function POST(req: Request) {
     const parsed = createRecipeSchema.safeParse(body);
 
     const ip = req.headers.get('x-forwarded-for') || '127.0.0.1';
-    const { success } = rateLimit(ip, 10, 60000); // 10 creations per min
+    const { success } = rateLimit(`recipes-create:${ip}`, 10, 60000); // 10 creations per min
     if (!success) return new NextResponse('Rate limit exceeded', { status: 429 });
 
     if (!parsed.success) {

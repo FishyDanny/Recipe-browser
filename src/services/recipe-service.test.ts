@@ -72,6 +72,9 @@ describe('RecipeService', () => {
         instructions: '[]',
         servings: 2,
         importCode: 'OLDCODE1',
+        difficulty: 'Easy',
+        measureSystem: 'us',
+        tags: [{ id: 'tag-1' }, { id: 'tag-2' }],
       };
 
       (prisma.recipe.findUnique as jest.Mock)
@@ -83,16 +86,35 @@ describe('RecipeService', () => {
         parentRecipeId: originalRecipe.id,
       });
 
-      await RecipeService.remixRecipe('original-1', userId);
+      await RecipeService.remixRecipe('original-1', userId, { note: 'Less salt', remixerName: 'Sam Rivers' });
 
       expect(prisma.recipe.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
-          title: 'Remix of Original Pasta',
+          title: "Original Pasta (Sam's version)",
           parentRecipeId: 'original-1',
           authorId: userId,
           importCode: expect.any(String),
+          remixNote: 'Less salt',
+          difficulty: 'Easy',
+          measureSystem: 'us',
+          tags: { connect: [{ id: 'tag-1' }, { id: 'tag-2' }] },
         }),
       });
+    });
+
+    it('falls back to "Remix of" when the remixer has no name', async () => {
+      (prisma.recipe.findUnique as jest.Mock).mockResolvedValueOnce({
+        id: 'original-1',
+        title: 'Original Pasta',
+        tags: [],
+      }).mockResolvedValue(null);
+      (prisma.recipe.create as jest.Mock).mockResolvedValue({ id: 'remix-2', slug: 'remix-of-original-pasta' });
+
+      await RecipeService.remixRecipe('original-1', 'user-3');
+
+      const callArgs = (prisma.recipe.create as jest.Mock).mock.calls[0][0];
+      expect(callArgs.data.title).toBe('Remix of Original Pasta');
+      expect(callArgs.data.tags).toBeUndefined();
     });
 
     it('should throw if original recipe not found', async () => {
