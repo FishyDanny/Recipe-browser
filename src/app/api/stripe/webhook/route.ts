@@ -1,8 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
+import type Stripe from 'stripe';
 import { getStripe, paymentsOffResponse } from '@/lib/stripe';
 import prisma from '@/lib/prisma';
-import type Stripe from 'stripe';
+import { subscriptionChangeFor } from '@/lib/subscription';
 
+type Outcome = 'applied' | 'ignored' | 'stale' | 'unknown-customer';
+
+class DuplicateEvent extends Error {}
+
+/**
+ * Stripe webhook. Payments are off unless PAYMENTS_ENABLED=true and a key
+ * and webhook secret are set; until then it answers 503.
+ *
+ * Each event is applied once (its id is stored in the same transaction as
+ * the change), events older than the one behind the cook's current state are
+ * ignored, and events for customers we do not know are acknowledged rather
+ * than failed, so Stripe does not retry them for days.
+ */
 export async function POST(req: NextRequest) {
   const stripe = getStripe();
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -12,102 +27,61 @@ export async function POST(req: NextRequest) {
 
   const body = await req.text();
   const sig = req.headers.get('stripe-signature');
-
   if (!sig) {
     return NextResponse.json({ error: 'Missing signature' }, { status: 400 });
   }
 
   let event: Stripe.Event;
-
   try {
-    event = stripe.webhooks.constructEvent(
-      body,
-      sig,
-      webhookSecret
-    );
+    event = stripe.webhooks.constructEvent(body, sig, webhookSecret);
   } catch (err) {
-    console.error('Webhook signature verification failed:', err);
+    console.error('Webhook signature verification failed:', err instanceof Error ? err.message : err);
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
   }
 
+  const change = subscriptionChangeFor(event);
+
   try {
-    switch (event.type) {
-      case 'checkout.session.completed': {
-        const session = event.data.object as Stripe.Checkout.Session;
-        const userId = session.metadata?.userId;
-        const planKey = session.metadata?.planKey;
-
-        if (userId && session.customer) {
-          await prisma.user.update({
-            where: { id: userId },
-            data: {
-              stripeCustomerId: session.customer as string,
-              subscriptionStatus: 'active',
-              subscriptionTier: planKey || 'family',
-            },
-          });
+    const outcome = await prisma.$transaction(async (tx): Promise<Outcome> => {
+      try {
+        await tx.stripeEvent.create({ data: { id: event.id, type: event.type } });
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+          throw new DuplicateEvent(event.id);
         }
-        break;
+        throw error;
       }
 
-      case 'customer.subscription.updated': {
-        const subscription = event.data.object as Stripe.Subscription;
-        const customerId = subscription.customer as string;
+      if (!change) return 'ignored';
 
-        const statusMap: Record<string, string> = {
-          active: 'active',
-          past_due: 'past_due',
-          canceled: 'canceled',
-          trialing: 'active',
-        };
-
-        await prisma.user.update({
-          where: { stripeCustomerId: customerId },
-          data: {
-            subscriptionStatus: (statusMap[subscription.status] || subscription.status) as 'free' | 'active' | 'past_due' | 'canceled',
-            currentPeriodEnd: subscription.items.data[0]?.current_period_end
-              ? new Date(subscription.items.data[0].current_period_end * 1000)
-              : null,
-          },
-        });
-        break;
+      const user = change.userId
+        ? await tx.user.findUnique({ where: { id: change.userId }, select: { id: true } })
+        : change.customerId
+          ? await tx.user.findUnique({ where: { stripeCustomerId: change.customerId }, select: { id: true } })
+          : null;
+      if (!user) {
+        console.warn(`[stripe] ${event.type} ${event.id} is for a customer we do not know; acknowledged without changes.`);
+        return 'unknown-customer';
       }
 
-      case 'customer.subscription.deleted': {
-        const subscription = event.data.object as Stripe.Subscription;
-        const customerId = subscription.customer as string;
+      // Compare and set in one statement, so two events racing for the same
+      // cook cannot let the older one win.
+      const { count } = await tx.user.updateMany({
+        where: {
+          id: user.id,
+          OR: [{ subscriptionUpdatedAt: null }, { subscriptionUpdatedAt: { lte: change.occurredAt } }],
+        },
+        data: { ...change.data, subscriptionUpdatedAt: change.occurredAt },
+      });
+      return count === 1 ? 'applied' : 'stale';
+    });
 
-        await prisma.user.update({
-          where: { stripeCustomerId: customerId },
-          data: {
-            subscriptionStatus: 'canceled',
-            subscriptionTier: null,
-            currentPeriodEnd: null,
-          },
-        });
-        break;
-      }
-
-      case 'invoice.payment_failed': {
-        const invoice = event.data.object as Stripe.Invoice;
-        const customerId = invoice.customer as string;
-
-        if (customerId) {
-          await prisma.user.update({
-            where: { stripeCustomerId: customerId },
-            data: { subscriptionStatus: 'past_due' },
-          });
-        }
-        break;
-      }
-
-      default:
-        break;
-    }
+    return NextResponse.json({ received: true, outcome });
   } catch (error) {
+    if (error instanceof DuplicateEvent) {
+      return NextResponse.json({ received: true, outcome: 'duplicate' });
+    }
     console.error('Webhook handler error:', error);
     return NextResponse.json({ error: 'Webhook handler failed' }, { status: 500 });
   }
-
-  return NextResponse.json({ received: true });
 }

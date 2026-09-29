@@ -24,6 +24,9 @@ model User {
   subscriptionStatus SubscriptionStatus @default(free)
   subscriptionTier  String?   // "pro" etc.
   currentPeriodEnd  DateTime?
+  // When the Stripe event behind the current subscription state happened, so
+  // a late or replayed older event cannot roll the state back.
+  subscriptionUpdatedAt DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -111,6 +114,16 @@ model RateLimit {
   lastRequest BigInt
 
   @@map("rate_limit")
+}
+
+// Stripe webhook events already applied, so a retried or replayed event is
+// acknowledged without being applied twice.
+model StripeEvent {
+  id          String   @id
+  type        String
+  processedAt DateTime @default(now())
+
+  @@map("stripe_event")
 }
 
 // Fixed-window counters for the app's own API limits (src/lib/rate-limit.ts).
