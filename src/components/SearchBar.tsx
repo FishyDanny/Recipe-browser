@@ -4,7 +4,11 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, Loader2 } from 'lucide-react';
 
-export function SearchBar() {
+interface SearchBarProps {
+  id?: string;
+}
+
+export function SearchBar({ id = 'site-search' }: SearchBarProps) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -38,18 +42,23 @@ export function SearchBar() {
   };
 
   return (
-    <form onSubmit={handleSearch} className="relative w-full max-w-md">
+    <form onSubmit={handleSearch} role="search" className="relative w-full max-w-md">
+      <label htmlFor={id} className="sr-only">
+        Search recipes or enter a share code
+      </label>
       <input
-        type="text"
-        placeholder="Search recipes or enter code..."
-        className="w-full pl-10 pr-10 py-2 rounded-full border border-stone-200 bg-stone-50 focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+        id={id}
+        type="search"
+        placeholder="Search recipes or enter a code"
+        className="w-full pl-10 pr-10 py-2 rounded-full border border-stone-300 bg-white focus:ring-2 focus:ring-tomato-600 focus:border-transparent transition-all"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         disabled={isLoading}
       />
       <Search
         size={18}
-        className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"
+        aria-hidden="true"
+        className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500"
       />
       {isLoading && (
         <Loader2

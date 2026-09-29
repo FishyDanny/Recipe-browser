@@ -1,77 +1,74 @@
 import Link from 'next/link'
-import Image from 'next/image'
+import { BrandMark } from './BrandMark'
 
-const navLinks = [
-  { href: '/', label: 'Home' },
-  { href: '/recipes', label: 'Recipes' },
-  { href: '/recipes/create', label: 'Share a Recipe' },
-  { href: '/login', label: 'Login' },
-  { href: '/register', label: 'Register' },
-  { href: '/forgot-password', label: 'Forgot Password' },
-  { href: '/pro', label: 'Pro' },
-  { href: '/about', label: 'About' },
-  { href: '/privacy', label: 'Privacy' },
-  { href: '/terms', label: 'Terms' },
+const GROUPS = [
+  {
+    heading: 'Cook',
+    links: [
+      { href: '/recipes', label: 'Explore recipes' },
+      { href: '/recipes/create', label: 'Share a recipe' },
+      { href: '/import', label: 'Import by code' },
+    ],
+  },
+  {
+    heading: 'Account',
+    links: [
+      { href: '/login', label: 'Log in' },
+      { href: '/register', label: 'Create an account' },
+      { href: '/forgot-password', label: 'Forgot password' },
+    ],
+  },
+  {
+    heading: 'RecipeBrowser',
+    links: [
+      { href: '/about', label: 'About' },
+      { href: '/pricing', label: 'Pricing' },
+      { href: '/privacy', label: 'Privacy' },
+      { href: '/terms', label: 'Terms' },
+    ],
+  },
 ]
 
 export function Footer() {
   return (
-    <footer className="bg-stone-50 border-t border-stone-200">
-      <div className="container mx-auto px-6 py-12 md:py-16">
-        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-8">
-          <div className="flex flex-col gap-3">
-            <Link href="/" className="flex items-center gap-3 text-emerald-800 font-bold text-xl hover:opacity-80 transition-opacity">
-              <Image src="/pestle-mortar-logo.png" alt="Recipe Browser Logo" width={40} height={40} className="rounded-xl shadow-sm flex-shrink-0" />
-              <span className="tracking-tight">Recipe Browser</span>
+    <footer className="bg-stone-100 border-t border-stone-200">
+      <div className="container mx-auto px-6 py-12">
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-10">
+          <div className="flex flex-col gap-3 max-w-xs">
+            <Link href="/" className="flex items-center gap-3 text-stone-900 hover:opacity-80 transition-opacity">
+              <BrandMark size={34} />
+              <span className="font-display text-xl font-semibold">RecipeBrowser</span>
             </Link>
-            <p className="text-sm text-stone-400 max-w-xs">
-              An organic recipe sharing community. Discover, share, and enjoy wholesome meals.
+            <p className="text-sm text-stone-700">
+              Family recipes in one place, in Australian measures. Recipes are shared by home cooks; conversions are
+              kitchen estimates, not nutrition or allergy advice.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-12 gap-y-6 md:gap-x-16">
-            <div className="flex flex-col gap-3">
-              <h3 className="text-sm font-semibold text-stone-600 uppercase tracking-wider">Discover</h3>
-              <ul className="flex flex-col gap-2">
-                {navLinks.slice(0, 3).map((link) => (
-                  <li key={link.href}>
-                    <Link href={link.href} className="text-sm text-stone-400 hover:text-emerald-600 transition-colors">
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="flex flex-col gap-3">
-              <h3 className="text-sm font-semibold text-stone-600 uppercase tracking-wider">Account</h3>
-              <ul className="flex flex-col gap-2">
-                {navLinks.slice(3, 7).map((link) => (
-                  <li key={link.href}>
-                    <Link href={link.href} className="text-sm text-stone-400 hover:text-emerald-600 transition-colors">
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="flex flex-col gap-3">
-              <h3 className="text-sm font-semibold text-stone-600 uppercase tracking-wider">Company</h3>
-              <ul className="flex flex-col gap-2">
-                {navLinks.slice(7).map((link) => (
-                  <li key={link.href}>
-                    <Link href={link.href} className="text-sm text-stone-400 hover:text-emerald-600 transition-colors">
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-12 gap-y-8">
+            {GROUPS.map((group) => (
+              <nav key={group.heading} aria-label={group.heading} className="flex flex-col gap-3">
+                <h2 className="text-sm font-semibold text-stone-900 uppercase tracking-wider font-sans">{group.heading}</h2>
+                <ul className="flex flex-col gap-2">
+                  {group.links.map((link) => (
+                    <li key={link.href}>
+                      <Link href={link.href} className="text-sm text-stone-700 hover:text-tomato-700 hover:underline">
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
           </div>
         </div>
 
-        <div className="mt-12 pt-8 border-t border-stone-200 text-center md:text-left">
-          <p className="text-sm text-stone-400">&copy; {new Date().getFullYear()} Recipe Browser</p>
-        </div>
+        <p className="mt-10 pt-6 border-t border-stone-200 text-sm text-stone-600">
+          &copy; {new Date().getFullYear()} RecipeBrowser. Contact{' '}
+          <a href="mailto:hello.campsitestudio@gmail.com" className="underline hover:text-tomato-700">
+            hello.campsitestudio@gmail.com
+          </a>
+        </p>
       </div>
     </footer>
   )

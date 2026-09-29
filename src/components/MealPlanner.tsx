@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Calendar, Plus, X, Loader2 } from 'lucide-react';
 import type { MealType } from '@prisma/client';
 
@@ -38,7 +38,7 @@ function formatDate(date: Date): string {
 }
 
 function formatDayLabel(date: Date): string {
-  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  return date.toLocaleDateString('en-AU', { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 export function MealPlanner({ isPro }: MealPlannerProps) {
@@ -48,13 +48,9 @@ export function MealPlanner({ isPro }: MealPlannerProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<{ id: string; title: string; slug: string }[]>([]);
 
-  const weekDays = getWeekDays();
+  const [weekDays] = useState(getWeekDays);
 
-  useEffect(() => {
-    fetchWeekPlans();
-  }, []);
-
-  async function fetchWeekPlans() {
+  const fetchWeekPlans = useCallback(async () => {
     try {
       const start = formatDate(weekDays[0]);
       const end = formatDate(weekDays[6]);
@@ -68,7 +64,12 @@ export function MealPlanner({ isPro }: MealPlannerProps) {
     } finally {
       setLoading(false);
     }
-  }
+  }, [weekDays]);
+
+  useEffect(() => {
+    // Load this week's plan once on mount; state updates happen after the fetch resolves.
+    fetchWeekPlans().catch(() => undefined);
+  }, [fetchWeekPlans]);
 
   async function searchRecipes(query: string) {
     if (!query.trim()) {

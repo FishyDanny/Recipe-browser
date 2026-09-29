@@ -13,16 +13,17 @@ import {
   Heading1,
   Heading2,
   Image as ImageIcon,
-  Upload,
 } from 'lucide-react';
 import { useState } from 'react';
 
 interface RichTextEditorProps {
   content: string;
   onChange: (content: string) => void;
+  /** Accessible name for the editing area. */
+  ariaLabel?: string;
 }
 
-export function RichTextEditor({ content, onChange }: RichTextEditorProps) {
+export function RichTextEditor({ content, onChange, ariaLabel = 'Story' }: RichTextEditorProps) {
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
 
@@ -43,7 +44,10 @@ export function RichTextEditor({ content, onChange }: RichTextEditorProps) {
     },
     editorProps: {
       attributes: {
-        class: 'prose max-w-none focus:outline-none min-h-[200px] px-4 py-3',
+        class: 'prose max-w-none min-h-[200px] px-4 py-3',
+        role: 'textbox',
+        'aria-multiline': 'true',
+        'aria-label': ariaLabel,
       },
     },
   });
@@ -55,21 +59,6 @@ export function RichTextEditor({ content, onChange }: RichTextEditorProps) {
       editor.chain().focus().setImage({ src: imageUrl }).run();
       setImageUrl('');
       setShowUrlInput(false);
-    }
-  };
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        editor
-          .chain()
-          .focus()
-          .setImage({ src: reader.result as string })
-          .run();
-      };
-      reader.readAsDataURL(file);
     }
   };
 
@@ -99,7 +88,7 @@ export function RichTextEditor({ content, onChange }: RichTextEditorProps) {
           onClick={() => editor.chain().focus().toggleStrike().run()}
           isActive={editor.isActive('strike')}
           icon={<Strikethrough size={18} />}
-          title="Strike"
+          title="Strikethrough"
         />
         <div className="w-px h-6 bg-stone-300 mx-1" />
         <ToolbarButton
@@ -108,7 +97,7 @@ export function RichTextEditor({ content, onChange }: RichTextEditorProps) {
           }
           isActive={editor.isActive('heading', { level: 2 })}
           icon={<Heading1 size={18} />}
-          title="Heading 1"
+          title="Heading"
         />
         <ToolbarButton
           onClick={() =>
@@ -116,7 +105,7 @@ export function RichTextEditor({ content, onChange }: RichTextEditorProps) {
           }
           isActive={editor.isActive('heading', { level: 3 })}
           icon={<Heading2 size={18} />}
-          title="Heading 2"
+          title="Subheading"
         />
         <div className="w-px h-6 bg-stone-300 mx-1" />
 
@@ -126,27 +115,17 @@ export function RichTextEditor({ content, onChange }: RichTextEditorProps) {
             type="button"
             onClick={() => setShowUrlInput(!showUrlInput)}
             className={`p-1.5 rounded hover:bg-stone-200 transition-colors ${showUrlInput ? 'bg-stone-200 text-emerald-600' : 'text-stone-600'}`}
-            title="Image URL"
+            title="Add an image from a web address"
+            aria-label="Add an image from a web address"
+            aria-expanded={showUrlInput}
           >
-            <ImageIcon size={18} />
+            <ImageIcon size={18} aria-hidden="true" />
           </button>
-          <label
-            className="p-1.5 rounded hover:bg-stone-200 transition-colors text-stone-600 cursor-pointer"
-            title="Upload Image"
-          >
-            <Upload size={18} />
-            <input
-              type="file"
-              className="hidden"
-              accept="image/*"
-              onChange={handleFileUpload}
-            />
-          </label>
-
           {showUrlInput && (
             <div className="absolute top-full left-0 mt-2 p-2 bg-white border border-stone-200 shadow-lg rounded-lg z-10 flex gap-2 w-64">
               <input
                 type="url"
+                aria-label="Image web address"
                 placeholder="https://..."
                 className="flex-1 px-2 py-1 text-sm border border-stone-200 rounded"
                 value={imageUrl}
@@ -184,8 +163,10 @@ function ToolbarButton({
     <button
       type="button"
       onClick={onClick}
-      className={`p-1.5 rounded hover:bg-stone-200 transition-colors ${isActive ? 'bg-stone-200 text-emerald-600' : 'text-stone-600'}`}
+      className={`p-1.5 rounded hover:bg-stone-200 transition-colors ${isActive ? 'bg-stone-200 text-emerald-700' : 'text-stone-700'}`}
       title={title}
+      aria-label={title}
+      aria-pressed={isActive}
     >
       {icon}
     </button>

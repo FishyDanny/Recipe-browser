@@ -1,61 +1,59 @@
 import { render, screen } from '@testing-library/react'
 import { RecipeCard, type RecipeWithDetails } from '../RecipeCard'
 
-// Mock Recipe type structure
-const mockRecipe = {
+const baseRecipe: RecipeWithDetails = {
   id: 'r1',
+  slug: 'delicious-cake',
   title: 'Delicious Cake',
   description: 'A very tasty cake',
-  ingredients: '[]',
-  instructions: '[]',
   photos: JSON.stringify(['https://example.com/cake.jpg']),
   prepTime: 45,
   cookTime: 30,
   servings: 8,
-  tags: '[]',
-  story: '',
-  sourceUrl: null,
-  createdAt: new Date(),
-  updatedAt: new Date(),
-  authorId: 'u1',
-  importCode: 'TESTCODE',
-  difficulty: 'Easy' as const,
-  faqs: null,
+  difficulty: 'Easy',
+  measureSystem: 'metric',
   parentRecipeId: null,
-  author: { id: 'u1', name: 'Baker Bob', image: 'https://example.com/bob.jpg' },
+  author: { id: 'u1', name: 'Baker Bob', image: null },
   _count: { likes: 10, favorites: 5, comments: 3 },
-  avgRating: '4.5'
-} as unknown as RecipeWithDetails;
+  avgRating: '4.5',
+}
 
-describe('RecipeCard Component', () => {
-  it('renders recipe details correctly', () => {
-    render(<RecipeCard recipe={mockRecipe} />)
-    
-    expect(screen.getByText('Delicious Cake')).toBeInTheDocument()
+describe('RecipeCard', () => {
+  it('renders the title as a link to the recipe with its details', () => {
+    render(<RecipeCard recipe={baseRecipe} />)
+
+    expect(screen.getByRole('link', { name: 'Delicious Cake' })).toHaveAttribute('href', '/recipes/delicious-cake')
     expect(screen.getByText('A very tasty cake')).toBeInTheDocument()
-    expect(screen.getByText('4.5')).toBeInTheDocument() // Rating
-    expect(screen.getByText('75m')).toBeInTheDocument() // Total time (prep 45m + cook 30m)
+    expect(screen.getByText('4.5')).toBeInTheDocument()
+    expect(screen.getByText('1 h 15 min')).toBeInTheDocument()
     expect(screen.getByText('Baker Bob')).toBeInTheDocument()
+    expect(screen.getByText('BB')).toBeInTheDocument() // initials avatar, not a photo
   })
 
-  it('renders stats correctly', () => {
-    render(<RecipeCard recipe={mockRecipe} />)
-    
-    expect(screen.getByText('10')).toBeInTheDocument() // Likes
-    expect(screen.getByText('5')).toBeInTheDocument() // Favorites
-    expect(screen.getByText('3')).toBeInTheDocument() // Comments
+  it('shows likes and comments with screen reader labels', () => {
+    render(<RecipeCard recipe={baseRecipe} />)
+    expect(screen.getByText('10')).toBeInTheDocument()
+    expect(screen.getByText('3')).toBeInTheDocument()
+    expect(screen.getByText('Likes', { exact: false })).toHaveClass('sr-only')
   })
 
-  it('renders placeholder image if no photos', () => {
-    const noPhotoRecipe = { ...mockRecipe, photos: null }
-    // We can check if the img tag is absent or check for the placeholder div class
-    const { container } = render(<RecipeCard recipe={noPhotoRecipe} />)
-    
-    const img = container.querySelector('img[alt="Delicious Cake"]')
-    expect(img).not.toBeInTheDocument()
-    
-    // Placeholder div
-    const placeholder = container.querySelector('.bg-gradient-to-br')
-    expect(placeholder).toBeInTheDocument()
+  it('draws a typographic card instead of a stock photo when there is no photo', () => {
+    const { container } = render(<RecipeCard recipe={{ ...baseRecipe, photos: null }} />)
+    expect(container.querySelector('img')).not.toBeInTheDocument()
+    expect(screen.getByText('Serves 8 · 1 h 15 min')).toBeInTheDocument()
+  })
+
+  it('never puts an uploaded data URL into the page, using the cover route instead', () => {
+    const dataUrl = 'data:image/jpeg;base64,' + 'A'.repeat(5000)
+    const { container } = render(<RecipeCard recipe={{ ...baseRecipe, photos: JSON.stringify([dataUrl]) }} />)
+    const img = container.querySelector('img')
+    expect(img?.getAttribute('src')).toBe('/api/recipes/r1/cover')
+    expect(container.innerHTML).not.toContain('base64')
+  })
+
+  it('labels US recipes and remixes', () => {
+    render(<RecipeCard recipe={{ ...baseRecipe, measureSystem: 'us', parentRecipeId: 'r0' }} />)
+    expect(screen.getByText('US cups')).toBeInTheDocument()
+    expect(screen.getByText('Remix')).toBeInTheDocument()
   })
 })

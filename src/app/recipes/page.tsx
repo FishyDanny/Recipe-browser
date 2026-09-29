@@ -10,12 +10,8 @@ import { FilterChips } from '@/components/FilterChips';
 import { getSession } from '@/lib/auth-utils';
 
 export const metadata: Metadata = {
-  title: 'Explore Recipes - Recipe Browser',
-  description: 'Discover and browse recipes from the community. Filter by cuisine, dietary needs, or cooking time.',
-  openGraph: {
-    title: 'Explore Recipes - Recipe Browser',
-    description: 'Discover and browse recipes from the community. Filter by cuisine, dietary needs, or cooking time.',
-  },
+  title: 'Explore recipes',
+  description: 'Browse family recipes shared by home cooks. Filter by tag, or find a US recipe to cook the Aussie way.',
 };
 
 interface SearchParams {
@@ -93,9 +89,9 @@ async function getRecipes(
 
   if (search) {
     where.OR = [
-      { title: { contains: search } },
-      { description: { contains: search } },
-      { tags: { some: { name: { contains: search } } } },
+      { title: { contains: search, mode: 'insensitive' } },
+      { description: { contains: search, mode: 'insensitive' } },
+      { tags: { some: { name: { contains: search, mode: 'insensitive' } } } },
     ];
   }
 
@@ -148,7 +144,7 @@ export default async function RecipesPage({ searchParams }: PageProps) {
     <div className="container mx-auto px-4 py-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
         <h1 className="text-3xl font-bold text-stone-800">
-          {search ? `Results for "${search}"` : 'Explore Recipes'}
+          {search ? `Results for "${search}"` : 'Explore recipes'}
         </h1>
 
         <div className="flex flex-col gap-4 w-full md:w-auto">
@@ -161,7 +157,7 @@ export default async function RecipesPage({ searchParams }: PageProps) {
                   : 'text-stone-500 hover:bg-stone-100'
               }`}
             >
-              <Globe size={14} /> Recent
+              <Globe size={14} aria-hidden="true" /> Recent
             </Link>
             <Link
               href={`/recipes?sort=popular${search ? `&search=${encodeURIComponent(search)}` : ''}${filter ? `&filter=${filter}` : ''}`}
@@ -219,16 +215,17 @@ export default async function RecipesPage({ searchParams }: PageProps) {
                       : 'text-stone-500 hover:text-stone-700'
                   }`}
                 >
-                  <Globe size={16} /> Saved
+                  <Globe size={16} aria-hidden="true" /> Saved
                 </Link>
               </div>
             )}
 
             <Link
               href="/recipes/create"
-              className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-full flex items-center gap-2 transition-colors btn-bounce shadow-md ml-2"
+              aria-label="Share a recipe"
+              className="bg-tomato-600 hover:bg-tomato-700 text-white px-4 py-2.5 rounded-full flex items-center gap-2 transition-colors btn-bounce shadow-md ml-2"
             >
-              <Plus size={20} />
+              <Plus size={20} aria-hidden="true" />
               <span className="hidden sm:inline font-bold">Share</span>
             </Link>
           </div>
@@ -240,27 +237,27 @@ export default async function RecipesPage({ searchParams }: PageProps) {
       </div>
 
       <div className="recipe-grid">
-        {recipes.map((recipe) => (
+        {recipes.map((recipe, index) => (
           <div key={recipe.id} className="h-full">
-            <RecipeCard recipe={recipe as RecipeWithDetails} />
+            <RecipeCard recipe={recipe as RecipeWithDetails} priority={index < 4} />
           </div>
         ))}
       </div>
 
       {recipes.length === 0 && (
         <div className="text-center py-20 bg-stone-50 rounded-3xl border border-stone-100">
-          <p className="text-stone-500 text-lg">No recipes found.</p>
+          <p className="text-stone-700 text-lg">No recipes match that yet.</p>
           {filter === 'own' && (
-            <p className="text-stone-400 text-sm mt-2">
+            <p className="text-stone-600 text-sm mt-2">
               You haven&apos;t shared any recipes yet.
             </p>
           )}
           {search && (
             <Link
               href="/recipes"
-              className="text-emerald-600 font-bold hover:underline mt-2 inline-block"
+              className="text-tomato-700 font-bold hover:underline mt-2 inline-block"
             >
-              Clear Search
+              Clear search
             </Link>
           )}
         </div>

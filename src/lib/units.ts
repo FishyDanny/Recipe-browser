@@ -1,28 +1,82 @@
-export const UNITS = [
-  // Metric
-  { label: 'Grams (g)', value: 'g', system: 'metric' },
-  { label: 'Kilograms (kg)', value: 'kg', system: 'metric' },
-  { label: 'Milliliters (ml)', value: 'ml', system: 'metric' },
-  { label: 'Liters (l)', value: 'l', system: 'metric' },
-  
-  // Imperial
-  { label: 'Ounces (oz)', value: 'oz', system: 'imperial' },
-  { label: 'Pounds (lb)', value: 'lb', system: 'imperial' },
-  { label: 'Teaspoons (tsp)', value: 'tsp', system: 'imperial' },
-  { label: 'Tablespoons (tbsp)', value: 'Tbs', system: 'imperial' }, // convert-units uses 'Tbs'
-  { label: 'Cups (cup)', value: 'cup', system: 'imperial' },
-  { label: 'Pints (pnt)', value: 'pnt', system: 'imperial' },
-  { label: 'Quarts (qt)', value: 'qt', system: 'imperial' },
-  { label: 'Gallons (gal)', value: 'gal', system: 'imperial' },
+/** Units offered in the recipe form. Values are what gets stored with each ingredient. */
+export interface UnitOption {
+  value: string;
+  label: string;
+}
 
-  // Standard / Universal
-  { label: 'Piece', value: 'piece', system: 'universal' },
-  { label: 'Pinch', value: 'pinch', system: 'universal' },
-  { label: 'Bunch', value: 'bunch', system: 'universal' },
-  { label: 'Clove', value: 'clove', system: 'universal' },
-  { label: 'Slice', value: 'slice', system: 'universal' },
-  { label: 'Can', value: 'can', system: 'universal' },
-]
+export interface UnitGroup {
+  label: string;
+  units: UnitOption[];
+}
 
-export const METRIC_UNITS = UNITS.filter(u => u.system === 'metric' || u.system === 'universal')
-export const IMPERIAL_UNITS = UNITS.filter(u => u.system === 'imperial' || u.system === 'universal')
+export const UNIT_GROUPS: UnitGroup[] = [
+  {
+    label: 'Spoons and cups',
+    units: [
+      { value: 'tsp', label: 'tsp' },
+      { value: 'tbsp', label: 'tbsp' },
+      { value: 'cup', label: 'cup' },
+    ],
+  },
+  {
+    label: 'Weight',
+    units: [
+      { value: 'g', label: 'g' },
+      { value: 'kg', label: 'kg' },
+      { value: 'oz', label: 'oz' },
+      { value: 'lb', label: 'lb' },
+    ],
+  },
+  {
+    label: 'Liquid',
+    units: [
+      { value: 'ml', label: 'ml' },
+      { value: 'l', label: 'litres' },
+      { value: 'fl oz', label: 'fl oz' },
+      { value: 'pint', label: 'US pint' },
+      { value: 'quart', label: 'US quart' },
+    ],
+  },
+  {
+    label: 'Other',
+    units: [
+      { value: 'stick', label: 'stick (butter)' },
+      { value: 'clove', label: 'clove' },
+      { value: 'pinch', label: 'pinch' },
+      { value: 'bunch', label: 'bunch' },
+      { value: 'can', label: 'can' },
+      { value: 'slice', label: 'slice' },
+      { value: 'sprig', label: 'sprig' },
+    ],
+  },
+];
+
+const KNOWN_VALUES = new Set(UNIT_GROUPS.flatMap((group) => group.units.map((unit) => unit.value)));
+
+/**
+ * Maps a stored unit to a value the form's select understands. Older recipes
+ * used convert-units names such as "Tbs", "fl-oz" or "piece".
+ */
+export function toFormUnit(unit: string | undefined): string {
+  const raw = (unit ?? '').trim();
+  const lower = raw.toLowerCase();
+  const aliases: Record<string, string> = {
+    tbs: 'tbsp',
+    tablespoon: 'tbsp',
+    teaspoon: 'tsp',
+    'fl-oz': 'fl oz',
+    pnt: 'pint',
+    qt: 'quart',
+    piece: '',
+    whole: '',
+    universal: '',
+    cups: 'cup',
+    litre: 'l',
+    liter: 'l',
+    gram: 'g',
+    grams: 'g',
+  };
+  if (lower in aliases) return aliases[lower];
+  if (KNOWN_VALUES.has(lower)) return lower;
+  return raw;
+}

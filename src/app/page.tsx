@@ -1,275 +1,212 @@
-import React from 'react';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  Flame,
-  Clock,
-  Trophy,
-  ChefHat,
-  Share2,
-  Heart,
-} from 'lucide-react';
+import Image from 'next/image';
+import { ArrowRight, Plus, GitFork, ChefHat } from 'lucide-react';
 
 import { RecipeCard, type RecipeWithDetails } from '@/components/RecipeCard';
 import { getSession } from '@/lib/auth-utils';
 import { RecipeService } from '@/services/recipe-service';
+import { convertIngredient, convertStepText, type IngredientInput } from '@/lib/measures';
 
-// --- Components ---
+export const metadata = {
+  title: { absolute: 'RecipeBrowser: family recipes in Australian measures' },
+};
+
+// A real run of the converter, rendered on the server, so the home page shows
+// what the feature actually does rather than an illustration of it.
+const SAMPLE_US_INGREDIENTS: IngredientInput[] = [
+  { name: 'all-purpose flour', quantity: 2, unit: 'cup' },
+  { name: 'buttermilk', quantity: 2, unit: 'cup' },
+  { name: 'unsalted butter, melted', quantity: '1/2', unit: 'stick' },
+  { name: 'granulated sugar', quantity: 2, unit: 'tbsp' },
+];
+const SAMPLE_US_STEP = 'Heat the oven to 350°F and grab a skillet.';
+
+function describe(ingredient: IngredientInput, view: 'as-written' | 'australian') {
+  const shown = convertIngredient(ingredient, { source: 'us', view });
+  return [shown.quantity, shown.unit, shown.name].filter(Boolean).join(' ');
+}
+
+function ConversionSample() {
+  return (
+    <figure className="rounded-3xl bg-white border border-stone-200 shadow-sm overflow-hidden">
+      <figcaption className="px-5 py-3 bg-stone-900 text-stone-50 flex items-center justify-between gap-3">
+        <span className="font-display text-lg">Cook it the Aussie way</span>
+        <span className="text-xs uppercase tracking-wider text-stone-300">Live output</span>
+      </figcaption>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-stone-700 border-b border-stone-200">
+            <th scope="col" className="px-5 py-2 font-semibold w-1/2">
+              US recipe says
+            </th>
+            <th scope="col" className="px-5 py-2 font-semibold w-1/2 text-tomato-800">
+              You measure
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {SAMPLE_US_INGREDIENTS.map((ingredient) => (
+            <tr key={ingredient.name} className="border-b border-stone-100">
+              <td className="px-5 py-2.5 text-stone-600">{describe(ingredient, 'as-written')}</td>
+              <td className="px-5 py-2.5 font-semibold text-stone-900">{describe(ingredient, 'australian')}</td>
+            </tr>
+          ))}
+          <tr>
+            <td className="px-5 py-2.5 text-stone-600">{SAMPLE_US_STEP}</td>
+            <td className="px-5 py-2.5 font-semibold text-stone-900">
+              {convertStepText(SAMPLE_US_STEP, { source: 'us', view: 'australian' })}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </figure>
+  );
+}
+
+function RecipeRow({
+  title,
+  link,
+  recipes,
+  priorityCount = 0,
+}: {
+  title: string;
+  link: string;
+  recipes: RecipeWithDetails[];
+  priorityCount?: number;
+}) {
+  if (recipes.length === 0) return null;
+  return (
+    <section aria-labelledby={`${link}-heading`}>
+      <div className="flex justify-between items-end mb-6 gap-4">
+        <h2 id={`${link}-heading`} className="text-3xl font-bold text-stone-900">
+          {title}
+        </h2>
+        <Link href={link} className="text-tomato-700 font-semibold flex items-center gap-1 hover:underline shrink-0">
+          See all <span className="sr-only">{title.toLowerCase()}</span> <ArrowRight size={18} aria-hidden="true" />
+        </Link>
+      </div>
+      <div className="recipe-grid">
+        {recipes.slice(0, 4).map((recipe, index) => (
+          <RecipeCard key={recipe.id} recipe={recipe} priority={index < priorityCount} />
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export default async function HomePage() {
   const session = await getSession();
   const isAuthenticated = !!session;
 
   const { trending, popular, recent } = await RecipeService.getHomepageData();
-
   const savedRecipes =
-    isAuthenticated && session?.user?.id
-      ? await RecipeService.getSavedRecipes(session.user.id)
-      : [];
-
-  const showTrending = trending.length > 0;
+    isAuthenticated && session?.user?.id ? await RecipeService.getSavedRecipes(session.user.id) : [];
 
   return (
-    <main className="min-h-screen bg-stone-50">
-      {/* Landing Page State (Unauthenticated) */}
-      {!isAuthenticated && (
-        <section className="bg-gradient-to-b from-emerald-900 to-stone-50 pt-24 pb-32 px-4 relative overflow-hidden">
-          <div className="absolute inset-0 opacity-20 pointer-events-none">
-            <div className="absolute -top-24 -right-24 w-96 h-96 bg-emerald-400 rounded-full blur-[128px]" />
-            <div className="absolute top-1/2 -left-24 w-64 h-64 bg-emerald-600 rounded-full blur-[96px]" />
+    <div className="bg-stone-50">
+      {!isAuthenticated ? (
+        <section className="border-b border-stone-200">
+          <div className="container mx-auto px-4 py-12 md:py-20 grid lg:grid-cols-[1.1fr_1fr] gap-10 items-center">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-wider text-tomato-700 mb-4">
+                For whoever keeps the family recipes
+              </p>
+              <h1 className="text-4xl md:text-6xl font-bold text-stone-900 leading-[1.05]">
+                Nan&apos;s recipe, your sister&apos;s version and that US blog, all in Australian measures.
+              </h1>
+              <p className="mt-6 text-lg md:text-xl text-stone-700 max-w-xl">
+                Keep every family recipe in one place. Convert US cups, sticks and °F with one tap, scale for how many
+                you are feeding, and see exactly what changed when someone makes it their own.
+              </p>
+              <div className="mt-8 flex flex-col sm:flex-row gap-3">
+                <Link
+                  href="/recipes"
+                  className="inline-flex justify-center items-center gap-2 px-6 py-3.5 rounded-full bg-tomato-600 text-white font-semibold text-lg hover:bg-tomato-700"
+                >
+                  Browse recipes <ArrowRight size={20} aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/register"
+                  className="inline-flex justify-center items-center px-6 py-3.5 rounded-full border border-stone-300 bg-white text-stone-900 font-semibold text-lg hover:bg-stone-100"
+                >
+                  Create a free account
+                </Link>
+              </div>
+              <p className="mt-4 text-sm text-stone-600">Free during the beta. No card needed.</p>
+            </div>
+            <ConversionSample />
           </div>
-
-          <div className="container mx-auto max-w-5xl text-center relative z-10">
-            <h1 className="text-5xl md:text-7xl font-bold mb-8 tracking-tight leading-tight text-white drop-shadow-sm">
-              Cooking Made <br />
-              <span className="text-emerald-200">Simple & Social</span>
-            </h1>
-            <p className="text-xl md:text-2xl text-emerald-100/90 mb-12 max-w-2xl mx-auto font-light leading-relaxed">
-              The hassle-free way to share recipes with your friends, family,
-              and community. No clutter, just good food.
-            </p>
-
-            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-24">
+        </section>
+      ) : (
+        <section className="border-b border-stone-200">
+          <div className="container mx-auto px-4 py-10 md:py-14">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10">
+              <div>
+                <h1 className="text-4xl font-bold text-stone-900 mb-1">Welcome back, {session.user?.name}</h1>
+                <p className="text-stone-700 text-lg">What are we cooking?</p>
+              </div>
               <Link
-                href="/register"
-                className="bg-white text-emerald-900 px-8 py-4 rounded-full font-bold hover:bg-emerald-50 transition-all shadow-xl hover:shadow-2xl text-lg flex items-center justify-center gap-2"
+                href="/recipes/create"
+                className="bg-tomato-600 hover:bg-tomato-700 text-white px-6 py-3 rounded-full font-semibold flex items-center gap-2"
               >
-                Join the Community
-              </Link>
-              <Link
-                href="/recipes"
-                className="bg-emerald-800/40 backdrop-blur-md text-white border border-white/20 px-8 py-4 rounded-full font-bold hover:bg-emerald-800/60 transition-all text-lg flex items-center justify-center gap-2"
-              >
-                Browse Recipes
+                <Plus size={20} aria-hidden="true" /> Add a recipe
               </Link>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto text-left">
-              <FeatureBox
-                icon={<Share2 />}
-                title="Easy Sharing"
-                desc="Import recipes via QR code or link instantly."
-              />
-              <FeatureBox
-                icon={<Heart />}
-                title="Save Favorites"
-                desc="Curate your personal cookbook with one tap."
-              />
-              <FeatureBox
-                icon={<ChefHat />}
-                title="Cook Together"
-                desc="Share your culinary stories and inspirations."
-              />
-            </div>
+            <h2 className="text-2xl font-bold text-stone-900 mb-5">Your saved recipes</h2>
+            {savedRecipes.length > 0 ? (
+              <div className="recipe-grid">
+                {savedRecipes.map((recipe) => (
+                  <RecipeCard key={recipe.id} recipe={recipe} />
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-8 text-center">
+                <ChefHat size={32} className="mx-auto text-stone-500 mb-3" aria-hidden="true" />
+                <p className="text-xl font-semibold text-stone-900">Your cookbook is empty</p>
+                <p className="text-stone-700 mt-1 mb-4">Tap Save on any recipe and it lands here.</p>
+                <Link href="/recipes" className="inline-flex items-center gap-2 text-tomato-700 font-semibold hover:underline">
+                  Find something to cook <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+              </div>
+            )}
           </div>
         </section>
       )}
 
-      {/* Dashboard State (Authenticated) */}
-      {isAuthenticated && (
-        <div className="bg-stone-50 pt-12 pb-16 px-4">
-          <div className="container mx-auto">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-12 gap-6">
-              <div>
-                <h1 className="text-4xl font-bold text-stone-800 mb-2">
-                  Welcome back, {session.user?.name}
-                </h1>
-                <p className="text-stone-500 text-lg">
-                  Ready to cook something new?
-                </p>
-              </div>
-              <Link
-                href="/recipes/create"
-                className="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-4 rounded-2xl font-bold flex items-center gap-3 transition-colors shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-              >
-                <PlusIcon /> New Recipe
-              </Link>
-            </div>
-
-            <div className="mb-20">
-              <h2 className="text-2xl font-bold text-stone-800 mb-6 flex items-center gap-2">
-                <Trophy className="text-amber-500" /> Saved Recipes
-              </h2>
-              {savedRecipes.length > 0 ? (
-                <div className="recipe-grid">
-                  {savedRecipes.map((recipe) => (
-                    <div key={recipe.id} className="h-full">
-                      <RecipeCard recipe={recipe as RecipeWithDetails} />
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-20 bg-white border border-stone-200 rounded-3xl shadow-sm">
-                  <div className="w-16 h-16 bg-stone-100 rounded-full flex items-center justify-center mx-auto mb-6 text-stone-400">
-                    <ChefHat size={32} />
-                  </div>
-                  <p className="text-xl text-stone-600 font-bold mb-2">
-                    Your cookbook is empty
-                  </p>
-                  <p className="text-stone-400 mb-8 max-w-sm mx-auto">
-                    Save recipes you love to build your personal collection.
-                  </p>
-                  <Link
-                    href="/recipes"
-                    className="inline-flex items-center gap-2 text-emerald-600 font-bold hover:text-emerald-700 hover:underline text-lg"
-                  >
-                    Browse Community Recipes <ArrowRight size={20} />
-                  </Link>
-                </div>
-              )}
-            </div>
+      {!isAuthenticated && (
+        <section aria-labelledby="tree-intro" className="container mx-auto px-4 py-16 grid md:grid-cols-2 gap-10 items-center">
+          <div className="order-2 md:order-1 rounded-3xl overflow-hidden border border-stone-200 shadow-sm bg-white">
+            <Image
+              src="/screenshots/family-tree.png"
+              alt="The family recipe tree on Kate's slow-cooker lamb shanks: Nan's original, Kate's and Tom's versions, with a link to what changed."
+              width={1200}
+              height={760}
+              sizes="(min-width: 768px) 50vw, 100vw"
+              className="w-full h-auto"
+            />
           </div>
-        </div>
+          <div className="order-1 md:order-2">
+            <p className="text-sm font-semibold uppercase tracking-wider text-emerald-800 mb-3 flex items-center gap-2">
+              <GitFork size={16} aria-hidden="true" /> Family recipe tree
+            </p>
+            <h2 className="text-3xl md:text-4xl font-bold text-stone-900 mb-4">See how everyone makes it</h2>
+            <p className="text-lg text-stone-700">
+              Remix a recipe and your version stays linked to the original. Everyone can follow the tree from Nan&apos;s
+              card to Mum&apos;s slow-cooker shortcut, and compare any two versions ingredient by ingredient.
+            </p>
+            <Link href="/recipes/kates-slow-cooker-lamb-shanks" className="mt-5 inline-flex items-center gap-2 text-tomato-700 font-semibold hover:underline">
+              See an example <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
       )}
 
-      {/* Discovery Sections (Visible to All) */}
-      <div className="container mx-auto px-4 space-y-24 pb-20">
-        {/* Trending Section */}
-        {showTrending && (
-          <Section
-            title="Trending Now"
-            icon={<Flame className="text-orange-500" />}
-            link="/recipes?sort=trending"
-          >
-            {trending.map((recipe) => (
-              <RecipeCard
-                key={recipe.id}
-                recipe={recipe as RecipeWithDetails}
-              />
-            ))}
-          </Section>
-        )}
-
-        {/* Popular Section */}
-        <Section
-          title="Community Favorites"
-          icon={<Trophy className="text-amber-500" />}
-          link="/recipes?sort=popular"
-        >
-          {popular.map((recipe) => (
-            <RecipeCard
-              key={recipe.id}
-              recipe={recipe as RecipeWithDetails}
-            />
-          ))}
-        </Section>
-
-        {/* Recent Section */}
-        <Section
-          title="Fresh from the Kitchen"
-          icon={<Clock className="text-emerald-500" />}
-          link="/recipes?sort=recent"
-        >
-          {recent.map((recipe) => (
-            <RecipeCard key={recipe.id} recipe={recipe as RecipeWithDetails} />
-          ))}
-        </Section>
-      </div>
-    </main>
-  );
-}
-
-function FeatureBox({
-  icon,
-  title,
-  desc,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  desc: string;
-}) {
-  return (
-    <div className="bg-emerald-950/40 backdrop-blur-md p-8 rounded-3xl border border-white/10 hover:bg-emerald-950/50 transition-colors shadow-lg">
-      <div className="text-emerald-300 mb-6 scale-125 origin-left drop-shadow-sm">
-        {icon}
-      </div>
-      <h3 className="text-xl font-bold text-white mb-3 drop-shadow-md">
-        {title}
-      </h3>
-      <p className="text-emerald-50/80 leading-relaxed font-medium drop-shadow-sm">
-        {desc}
-      </p>
-    </div>
-  );
-}
-
-function Section({
-  title,
-  icon,
-  link,
-  children,
-}: {
-  title: string;
-  icon: React.ReactNode;
-  link: string;
-  children: React.ReactNode;
-}) {
-  if (React.Children.count(children) === 0) return null;
-
-  return (
-    <div>
-      <div className="flex justify-between items-end mb-8 border-b border-stone-200 pb-6">
-        <h2 className="text-3xl font-bold text-stone-800 flex items-center gap-4">
-          <span className="p-3 bg-white shadow-sm border border-stone-100 rounded-2xl text-stone-600">
-            {icon}
-          </span>
-          {title}
-        </h2>
-        <Link
-          href={link}
-          className="text-emerald-700 font-bold text-base flex items-center gap-2 hover:text-emerald-800 btn-bounce bg-emerald-50 px-4 py-2 rounded-lg transition-colors"
-        >
-          View All <ArrowRight size={18} />
-        </Link>
-      </div>
-
-      {/* Horizontal Scroll Container */}
-      <div className="flex overflow-x-auto gap-6 pb-8 -mx-4 px-4 no-scrollbar snap-x snap-mandatory items-stretch">
-        {React.Children.map(children, (child) => (
-          <div className="min-w-[280px] md:min-w-[320px] snap-center h-full">
-            {child}
-          </div>
-        ))}
+      <div className="container mx-auto px-4 space-y-16 py-12 md:py-16">
+        <RecipeRow title="Fresh from the kitchen" link="/recipes?sort=recent" recipes={recent} priorityCount={0} />
+        <RecipeRow title="Family favourites" link="/recipes?sort=popular" recipes={popular} />
+        <RecipeRow title="Liked this week" link="/recipes?sort=trending" recipes={trending} />
       </div>
     </div>
-  );
-}
-
-function PlusIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M5 12h14" />
-      <path d="M12 5v14" />
-    </svg>
   );
 }

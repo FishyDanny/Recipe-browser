@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
-import { Settings, User, LogOut, ChevronDown } from 'lucide-react';
+import { User, LogOut, ChevronDown } from 'lucide-react';
+import { Avatar } from './Avatar';
 import { signOut } from '@/lib/auth-client';
 
 interface UserMenuProps {
@@ -27,8 +27,15 @@ export function UserMenu({ user }: UserMenuProps) {
         setIsOpen(false);
       }
     }
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setIsOpen(false);
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   if (!user) {
@@ -38,13 +45,13 @@ export function UserMenu({ user }: UserMenuProps) {
           href="/login"
           className="text-sm font-semibold text-stone-600 hover:text-emerald-700 transition-colors"
         >
-          Log In
+          Log in
         </Link>
         <Link
           href="/register"
           className="bg-emerald-600 text-white px-5 py-2.5 rounded-full text-sm font-bold hover:bg-emerald-700 transition-all shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
         >
-          Sign Up
+          Sign up
         </Link>
       </div>
     );
@@ -54,21 +61,12 @@ export function UserMenu({ user }: UserMenuProps) {
     <div className="relative" ref={menuRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 pl-2 hover:opacity-80 transition-opacity"
+        className="flex items-center gap-2 pl-2 hover:opacity-80 transition-opacity rounded-full"
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        aria-label={`Account menu for ${user.name}`}
       >
-        <div className="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-700 font-bold overflow-hidden border border-emerald-200">
-          {user.image ? (
-            <Image
-              src={user.image}
-              alt={user.name}
-              fill
-              unoptimized
-              className="object-cover"
-            />
-          ) : (
-            user.name.charAt(0).toUpperCase()
-          )}
-        </div>
+        <Avatar name={user.name} image={user.image} size={40} />
         <ChevronDown
           size={16}
           className={`text-stone-400 transition-transform ${isOpen ? 'rotate-180' : ''}`}
@@ -87,12 +85,8 @@ export function UserMenu({ user }: UserMenuProps) {
             className="flex items-center gap-3 px-4 py-2.5 text-sm text-stone-600 hover:bg-stone-50 hover:text-emerald-700 transition-colors"
             onClick={() => setIsOpen(false)}
           >
-            <User size={18} /> Profile
+            <User size={18} /> Your profile
           </Link>
-
-          <button className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-stone-600 hover:bg-stone-50 hover:text-emerald-700 transition-colors text-left">
-            <Settings size={18} /> Settings
-          </button>
 
           <div className="border-t border-stone-100 my-2 pt-2">
             <button
@@ -109,7 +103,7 @@ export function UserMenu({ user }: UserMenuProps) {
               }}
               className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors text-left"
             >
-              <LogOut size={18} /> Log Out
+              <LogOut size={18} /> Log out
             </button>
           </div>
         </div>

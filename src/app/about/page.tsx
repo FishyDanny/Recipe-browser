@@ -2,63 +2,53 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'About - Recipe Browser',
-  description: 'Learn about Recipe Browser, a community-driven platform for discovering, sharing, and organising recipes from around the world.',
-  openGraph: {
-    title: 'About - Recipe Browser',
-    description: 'Learn about Recipe Browser, a community-driven platform for discovering, sharing, and organising recipes from around the world.',
-  },
+  title: 'About',
+  description:
+    'RecipeBrowser keeps a family’s recipes in one place, converts US recipes to Australian measures and shows how each version has changed.',
 };
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-stone-50 px-4 py-12">
-      <div className="bg-white p-8 rounded-3xl shadow-lg border border-stone-100 w-full max-w-3xl">
-        <h1 className="text-3xl font-bold text-stone-800 mb-6">
-          Welcome to Recipe Browser
-        </h1>
+    <div className="container mx-auto px-4 py-10 md:py-16 max-w-3xl">
+      <h1 className="text-4xl font-bold text-stone-900 mb-6">About RecipeBrowser</h1>
 
-        <p className="text-stone-600 mb-6">
-          Recipe Browser is a community-driven platform for discovering, sharing,
-          and organising recipes from around the world. Whether you are a seasoned
-          chef or just starting out in the kitchen, we give you the tools to save
-          your favourite meals and share them with others.
+      <div className="space-y-6 text-stone-700 text-lg leading-relaxed">
+        <p>
+          RecipeBrowser is for the person in the family who keeps the recipes: the screenshots of US food blogs, the
+          photo of Mum&apos;s handwritten card in the group chat, the version your sister swears is better.
         </p>
 
-        <h2 className="text-xl font-semibold text-stone-800 mb-3">Our Mission</h2>
-        <p className="text-stone-600 mb-6">
-          We believe cooking should be accessible to everyone. Recipe Browser
-          removes the noise of ad-heavy recipe blogs and puts the food front and
-          centre. No pop-ups, no long backstories, just the recipes you need,
-          shared by real home cooks.
-        </p>
-
-        <h2 className="text-xl font-semibold text-stone-800 mb-3">How It Works</h2>
-        <ul className="list-disc list-inside text-stone-600 space-y-2 mb-8">
+        <h2 className="text-2xl font-bold text-stone-900 pt-2">What it does</h2>
+        <ul className="list-disc pl-6 space-y-2">
+          <li>Keeps each recipe in one place, with servings you can scale and a Cook Mode for the phone on the bench.</li>
           <li>
-            <strong>Create an account</strong> to save recipes and build your
-            personal collection.
+            Converts US recipes the Aussie way: US cups and sticks become grams and millilitres, spoons become
+            Australian spoons, °F becomes °C, and names like heavy cream and cilantro become thickened cream and
+            coriander.
           </li>
           <li>
-            <strong>Browse recipes</strong> shared by the community, filtered by
-            cuisine, dietary needs, or cooking time.
+            Links every remix back to the recipe it came from, so you can see the whole family recipe tree and exactly
+            what changed between versions.
           </li>
-          <li>
-            <strong>Share your own recipes</strong> with step-by-step instructions
-            and ingredient lists.
-          </li>
-          <li>
-            <strong>Favourite and organise</strong> recipes into collections so
-            you can always find what you need.
-          </li>
+          <li>Hands a recipe to someone else with an 8-character code or a QR code.</li>
         </ul>
 
-        <Link
-          href="/"
-          className="inline-block text-emerald-600 font-semibold hover:underline"
-        >
-          &larr; Back to Home
-        </Link>
+        <h2 className="text-2xl font-bold text-stone-900 pt-2">What it is not</h2>
+        <p>
+          Recipes are written by home cooks. Conversions are kitchen estimates (a cup of flour is weighed at 125 g, for
+          example), and nothing here is nutrition, allergy or food safety advice. During the beta every recipe is
+          public, so don&apos;t post anything you want kept within the family yet.
+        </p>
+
+        <h2 className="text-2xl font-bold text-stone-900 pt-2">Contact</h2>
+        <p>
+          Questions or problems:{' '}
+          <a href="mailto:hello.campsitestudio@gmail.com" className="text-tomato-700 underline font-semibold">
+            hello.campsitestudio@gmail.com
+          </a>
+          . See <Link href="/pricing" className="text-tomato-700 underline font-semibold">pricing</Link> for the
+          planned Family plan.
+        </p>
       </div>
     </div>
   );

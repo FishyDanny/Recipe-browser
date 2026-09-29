@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
-import { User, Settings } from 'lucide-react';
+import { Avatar } from './Avatar';
+import { Settings } from 'lucide-react';
 import { EditProfileModal } from './EditProfileModal';
 
 interface ProfileHeaderProps {
@@ -47,19 +47,7 @@ export function ProfileHeader({
 
       <div className="flex flex-col md:flex-row items-center gap-8 relative z-10">
         <div className="relative">
-          <div className="w-32 h-32 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-700 text-5xl font-bold border-4 border-white shadow-lg overflow-hidden shrink-0">
-            {user.image ? (
-              <Image
-                src={user.image}
-                alt={user.name || ''}
-                fill
-                unoptimized
-                className="object-cover"
-              />
-            ) : (
-              user.name?.charAt(0).toUpperCase() || <User size={48} />
-            )}
-          </div>
+          <Avatar name={user.name} image={user.image} size={128} className="border-4 border-white shadow-lg" />
           {/* Level Badge */}
           <div
             className="absolute -bottom-2 -right-2 bg-amber-400 text-white w-10 h-10 rounded-full flex items-center justify-center font-bold border-4 border-white shadow-md"
