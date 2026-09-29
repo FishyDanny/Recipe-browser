@@ -88,6 +88,7 @@ export default async function PublicProfilePage({
         user={userData}
         isCurrentUser={false}
         isFollowing={profile.isFollowing}
+        isAuthenticated={Boolean(session)}
       />
 
       {/* Tabs */}

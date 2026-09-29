@@ -1,34 +1,38 @@
 'use client';
 
 import { useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { Avatar } from './Avatar';
 import { Settings } from 'lucide-react';
 import { EditProfileModal } from './EditProfileModal';
+import type { ProfileHeaderUser } from '@/lib/server/profile';
 
 interface ProfileHeaderProps {
-  user: {
-    id: string;
-    name: string | null;
-    image: string | null;
-    bio: string | null;
-    isPublicSaved: boolean;
-    xp?: number | null; // Allow null
-    _count: {
-      recipes: number;
-      followers: number;
-      following: number;
-    };
-  };
+  user: ProfileHeaderUser;
   isCurrentUser: boolean;
   isFollowing?: boolean;
+  /** Whether the visitor is signed in; anonymous visitors are sent to log in to follow. */
+  isAuthenticated?: boolean;
+}
+
+interface FollowResponse {
+  following: boolean;
+  followers: number;
 }
 
 export function ProfileHeader({
   user,
   isCurrentUser,
-  isFollowing,
+  isFollowing = false,
+  isAuthenticated = true,
 }: ProfileHeaderProps) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [showEditModal, setShowEditModal] = useState(false);
+  const [following, setFollowing] = useState(isFollowing);
+  const [followers, setFollowers] = useState(user._count.followers);
+  const [followPending, setFollowPending] = useState(false);
+  const [followError, setFollowError] = useState<string | null>(null);
 
   // Level Calculation
   const xp = user.xp || 0;
@@ -37,7 +41,30 @@ export function ProfileHeader({
   const progress = ((xp % 100) / xpForNextLevel) * 100;
 
   const handleFollow = async () => {
-    // ... existing logic ...
+    if (!isAuthenticated) {
+      router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
+      return;
+    }
+    if (followPending) return;
+    const wanted = !following;
+    setFollowPending(true);
+    setFollowError(null);
+    try {
+      // Send the wanted state, not "toggle", so a stale page cannot undo a follow.
+      const res = await fetch(`/api/user/${user.id}/follow`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ following: wanted }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      const data: FollowResponse = await res.json();
+      setFollowing(data.following);
+      setFollowers(data.followers);
+    } catch {
+      setFollowError(wanted ? "Couldn't follow this cook. Try again." : "Couldn't unfollow. Try again.");
+    } finally {
+      setFollowPending(false);
+    }
   };
 
   return (
@@ -87,7 +114,7 @@ export function ProfileHeader({
             </div>
             <div className="text-center md:text-left">
               <span className="block font-bold text-lg text-stone-800">
-                {user._count.followers}
+                {followers}
               </span>
               Followers
             </div>
@@ -109,16 +136,25 @@ export function ProfileHeader({
               <Settings size={18} /> Edit Profile
             </button>
           ) : (
-            <button
-              onClick={handleFollow}
-              className={`px-8 py-2.5 rounded-full font-bold transition-all transform active:scale-95 ${
-                isFollowing
-                  ? 'bg-stone-100 text-stone-700 hover:bg-red-50 hover:text-red-600'
-                  : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-md'
-              }`}
-            >
-              {isFollowing ? 'Unfollow' : 'Follow'}
-            </button>
+            <div className="flex flex-col items-center gap-2">
+              <button
+                type="button"
+                onClick={handleFollow}
+                disabled={followPending}
+                className={`px-8 py-2.5 rounded-full font-bold transition-all transform active:scale-95 disabled:opacity-60 ${
+                  following
+                    ? 'bg-stone-100 text-stone-700 hover:bg-red-50 hover:text-red-600'
+                    : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-md'
+                }`}
+              >
+                {following ? 'Unfollow' : 'Follow'}
+              </button>
+              {followError && (
+                <p role="alert" className="text-sm text-red-700">
+                  {followError}
+                </p>
+              )}
+            </div>
           )}
         </div>
       </div>
