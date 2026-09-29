@@ -28,4 +28,16 @@ const config: Config = {
   },
 };
 
-export default createJestConfig(config);
+// sanitize-html depends on htmlparser2 12, which ships only ES modules. Let the
+// SWC transformer compile that one package tree; everything else in
+// node_modules keeps next/jest's ignore patterns.
+const ESM_PACKAGES = '(?!.*/node_modules/sanitize-html/)';
+
+export default async function jestConfig(): Promise<Config> {
+  const resolved = await createJestConfig(config)();
+  const [nodeModulesPattern, ...rest] = resolved.transformIgnorePatterns ?? [];
+  return {
+    ...resolved,
+    transformIgnorePatterns: nodeModulesPattern ? [`^${ESM_PACKAGES}.*${nodeModulesPattern}`, ...rest] : rest,
+  };
+}

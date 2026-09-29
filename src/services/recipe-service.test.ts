@@ -11,6 +11,7 @@ jest.mock('@/lib/prisma', () => ({
   default: {
     recipe: {
       create: jest.fn(),
+      update: jest.fn(),
       findUnique: jest.fn(),
       findMany: jest.fn(),
     },
@@ -59,6 +60,40 @@ describe('RecipeService', () => {
 
       expect(result).toHaveProperty('id', 'recipe-1');
     });
+
+    it('sanitises the story before saving it', async () => {
+      (prisma.recipe.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.recipe.create as jest.Mock).mockResolvedValue({ id: 'recipe-2' });
+
+      await RecipeService.createRecipe(
+        {
+          title: 'Scones',
+          ingredients: [],
+          instructions: [],
+          servings: 4,
+          story: '<p onclick="x()">Nan made these.</p><img src=x onerror="alert(1)"><script>alert(2)</script>',
+        },
+        'user-1'
+      );
+
+      const callArgs = (prisma.recipe.create as jest.Mock).mock.calls[0][0];
+      expect(callArgs.data.story).toBe('<p>Nan made these.</p>');
+    });
+  });
+
+  describe('updateRecipe', () => {
+    it('sanitises the story, and stores null when nothing is left', async () => {
+      (prisma.recipe.update as jest.Mock).mockResolvedValue({ id: 'recipe-1', slug: 'scones' });
+      const base = { title: 'Scones', ingredients: [], instructions: [], servings: 4 };
+
+      await RecipeService.updateRecipe('recipe-1', { ...base, story: '<p>Kept</p><a href="javascript:alert(1)">x</a>' });
+      expect((prisma.recipe.update as jest.Mock).mock.calls[0][0].data.story).toBe(
+        '<p>Kept</p><a rel="noopener noreferrer nofollow" target="_blank">x</a>'
+      );
+
+      await RecipeService.updateRecipe('recipe-1', { ...base, story: '<script>alert(1)</script>' });
+      expect((prisma.recipe.update as jest.Mock).mock.calls[1][0].data.story).toBeNull();
+    });
   });
 
   describe('remixRecipe', () => {
@@ -74,6 +109,7 @@ describe('RecipeService', () => {
         importCode: 'OLDCODE1',
         difficulty: 'Easy',
         measureSystem: 'us',
+        story: "<p>Nan's story</p><img src='x' onerror='alert(1)'>",
         tags: [{ id: 'tag-1' }, { id: 'tag-2' }],
       };
 
@@ -97,6 +133,7 @@ describe('RecipeService', () => {
           remixNote: 'Less salt',
           difficulty: 'Easy',
           measureSystem: 'us',
+          story: "<p>Nan's story</p>",
           tags: { connect: [{ id: 'tag-1' }, { id: 'tag-2' }] },
         }),
       });

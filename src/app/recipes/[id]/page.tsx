@@ -10,7 +10,7 @@ import { RecipeCover } from '@/components/RecipeCover';
 import { FAQViewer } from '@/components/FAQViewer';
 import { RecipeIngredients } from '@/components/RecipeIngredients';
 import { CookMode } from '@/components/CookMode';
-import { SafeHTML } from '@/components/SafeHTML';
+import { StoryHtml } from '@/components/StoryHtml';
 import { Avatar } from '@/components/Avatar';
 import { FamilyTree } from '@/components/FamilyTree';
 import { KitchenProvider } from '@/components/kitchen/KitchenContext';
@@ -220,7 +220,7 @@ export default async function RecipeDetailPage({ params }: PageProps) {
                   The story behind it
                 </h2>
                 <div className="prose prose-stone max-w-none text-stone-700 leading-relaxed space-y-4">
-                  <SafeHTML html={recipe.story} />
+                  <StoryHtml html={recipe.story} />
                 </div>
               </section>
             )}

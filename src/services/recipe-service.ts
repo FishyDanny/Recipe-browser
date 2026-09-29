@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import { sanitizeImageSrc } from '@/lib/recipeDataSafety';
 import { CreateRecipeInput } from '@/schemas/recipe';
 import { generateImportCode } from '@/lib/import-code';
+import { sanitiseStoryForStorage } from '@/lib/server/story-html';
 import { generateUniqueSlug } from '@/lib/slug';
 import type { Prisma } from '@prisma/client';
 import type { FamilyTreeEntry } from '@/lib/family-tree';
@@ -119,7 +120,7 @@ export class RecipeService {
         servings: data.servings,
         difficulty: data.difficulty ?? null,
         measureSystem: data.measureSystem ?? 'metric',
-        story: data.story || null,
+        story: sanitiseStoryForStorage(data.story),
         photos,
         faqs:
           data.faqs && data.faqs.length > 0 ? JSON.stringify(data.faqs) : null,
@@ -148,7 +149,7 @@ export class RecipeService {
         difficulty: data.difficulty ?? null,
         measureSystem: data.measureSystem ?? undefined,
         remixNote: data.remixNote === undefined ? undefined : data.remixNote.trim() || null,
-        story: data.story || null,
+        story: sanitiseStoryForStorage(data.story),
         photos,
         faqs: data.faqs && data.faqs.length > 0 ? JSON.stringify(data.faqs) : null,
         tags: { set: [], ...(tags ?? {}) },
@@ -220,7 +221,7 @@ export class RecipeService {
         cookTime: original.cookTime,
         difficulty: original.difficulty,
         measureSystem: original.measureSystem,
-        story: original.story,
+        story: sanitiseStoryForStorage(original.story),
         faqs: original.faqs,
         photos: original.photos,
         authorId: userId,
