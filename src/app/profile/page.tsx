@@ -8,6 +8,7 @@ import { planForSubscription } from '@/lib/plans';
 import { ProfileHeader } from '@/components/ProfileHeader';
 import { getProfileHeaderData } from '@/lib/server/profile';
 import { SignOutButton } from '@/components/SignOutButton';
+import { AccountDataSection } from '@/components/AccountDataSection';
 
 async function getUserRecipes(userId: string) {
   return await prisma.recipe.findMany({
@@ -128,6 +129,8 @@ export default async function ProfilePage({
           </p>
         </div>
       )}
+
+      <AccountDataSection />
     </div>
   );
 }

@@ -9,7 +9,7 @@ export default function PrivacyPage() {
   return (
     <div className="container mx-auto px-4 py-10 md:py-16 max-w-3xl">
       <h1 className="text-4xl font-bold text-stone-900 mb-2">Privacy</h1>
-      <p className="text-stone-600 mb-8">Last updated 29 September 2026</p>
+      <p className="text-stone-600 mb-8">Last updated 30 September 2026</p>
 
       <div className="space-y-6 text-stone-800 leading-relaxed">
         <p>
@@ -45,10 +45,20 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-2xl font-bold text-stone-900 mb-2">Access, correction and deletion</h2>
           <p>
-            You can edit your profile and delete your recipes and comments yourself. To get a copy of your data, or to
-            have your account and everything you posted deleted, email us and we will do it within 30 days. A self-serve
-            export and delete button is on our list.
+            You can edit your profile and delete your recipes and comments yourself. Under &ldquo;Your data&rdquo; on your
+            profile page you can also:
           </p>
+          <ul className="list-disc pl-6 space-y-1 mt-2">
+            <li>
+              download a copy of everything you have added (profile, recipes, comments, ratings, likes, saves, follows,
+              meal plan and shopping list) as a JSON file, and
+            </li>
+            <li>
+              delete your account. You confirm with your password, and your account and everything listed above is
+              removed straight away. Remixes other cooks made of your recipes stay, without the link back to yours.
+            </li>
+          </ul>
+          <p className="mt-2">If you can&apos;t sign in, email us and we will help within 30 days.</p>
         </section>
 
         <section>
