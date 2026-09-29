@@ -1,18 +1,18 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { RecipeOwnerActions } from '../RecipeOwnerActions'
 
-// Mock dependencies
 const mockPush = jest.fn()
 const mockRefresh = jest.fn()
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({
-    push: mockPush,
-    refresh: mockRefresh,
-  }),
+  useRouter: () => ({ push: mockPush, refresh: mockRefresh }),
 }))
 
-describe('RecipeOwnerActions Component', () => {
+jest.mock('qrcode.react', () => ({
+  QRCodeCanvas: () => <canvas data-testid="qr" />,
+}))
+
+describe('RecipeOwnerActions', () => {
   const defaultProps = {
     recipeId: '123',
     recipeSlug: 'test-recipe',
@@ -25,107 +25,69 @@ describe('RecipeOwnerActions Component', () => {
     jest.clearAllMocks()
   })
 
-  it('opens the menu when the button is clicked', () => {
+  it('opens a labelled share dialog with the code and QR, and closes on Escape', () => {
     render(<RecipeOwnerActions {...defaultProps} />)
-    
-    // Menu should be hidden initially
-    expect(screen.queryByText('Share Link')).not.toBeInTheDocument()
-    
-    // Click the trigger button (MoreVertical icon)
-    const trigger = screen.getByRole('button')
-    fireEvent.click(trigger)
-    
-    // Assert menu items are visible
-    expect(screen.getByText('Share Link')).toBeInTheDocument()
-    expect(screen.getByText('Share Code')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }))
+
+    expect(screen.getByRole('dialog', { name: 'Share this recipe' })).toBeInTheDocument()
+    expect(screen.getByTestId('import-code')).toHaveTextContent('CODE1234')
+    expect(screen.getByTestId('qr')).toBeInTheDocument()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('copies link to clipboard when "Share Link" is clicked', async () => {
+  it('copies the recipe link', async () => {
     render(<RecipeOwnerActions {...defaultProps} />)
-    
-    // Open menu
-    fireEvent.click(screen.getByRole('button'))
-    
-    // Click Share Link which opens modal
-    fireEvent.click(screen.getByText('Share Link'))
-    
-    // Wait for modal and click "Copy"
-    const copyBtn = screen.getByText('Copy')
-    fireEvent.click(copyBtn)
-    
-    // Assert clipboard write
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }))
+    fireEvent.click(screen.getByRole('button', { name: /copy link/i }))
+
     await waitFor(() => {
-      expect(navigator.clipboard.writeText).toHaveBeenCalled()
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith(expect.stringContaining('/recipes/test-recipe'))
     })
-    
-    // Assert success message (wait for state update)
-    await waitFor(() => {
-        expect(screen.getByText('Copied!')).toBeInTheDocument()
-    })
+    await waitFor(() => expect(screen.getByRole('button', { name: /link copied/i })).toBeInTheDocument())
   })
 
-  it('displays the import code when "Share Code" is clicked', () => {
-    render(<RecipeOwnerActions {...defaultProps} />)
-    
-    // Open menu
-    fireEvent.click(screen.getByRole('button'))
-    
-    // Click Share Code
-    fireEvent.click(screen.getByText('Share Code'))
-    
-    // Assert code is displayed
-    expect(screen.getByText('CODE1234')).toBeInTheDocument()
+  it('lets anyone share but only the author edit or delete', () => {
+    render(<RecipeOwnerActions {...defaultProps} isOwner={false} />)
+    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
   })
 
-  it('calls delete API and redirects when confirmed', async () => {
-    // Mock successful fetch
-    (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: true })
-    
+  it('deletes after confirming and returns to the recipe list', async () => {
+    ;(global.fetch as jest.Mock).mockResolvedValueOnce({ ok: true })
     render(<RecipeOwnerActions {...defaultProps} />)
-    
-    // Open menu
-    fireEvent.click(screen.getByRole('button'))
-    
-    // Click Delete
-    fireEvent.click(screen.getByText('Delete Recipe'))
-    
-    // Confirm delete in modal
-    const deleteBtn = screen.getByText('Delete', { selector: 'button.bg-red-600' }) // Specific button
-    fireEvent.click(deleteBtn)
-    
-    // Assert API call
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(screen.getByRole('dialog', { name: 'Delete this recipe?' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete recipe' }))
+
     expect(global.fetch).toHaveBeenCalledWith('/api/recipes/123', { method: 'DELETE' })
-    
-    // Assert redirection
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalledWith('/recipes')
       expect(mockRefresh).toHaveBeenCalled()
     })
   })
 
-  it('regenerates code when requested', async () => {
-    // Mock regeneration response
-    (global.fetch as jest.Mock).mockResolvedValueOnce({
+  it('shows an error instead of an alert when delete fails', async () => {
+    ;(global.fetch as jest.Mock).mockResolvedValueOnce({ ok: false })
+    render(<RecipeOwnerActions {...defaultProps} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete recipe' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't delete the recipe")
+  })
+
+  it('regenerates the share code for the author', async () => {
+    ;(global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       json: async () => ({ importCode: 'NEWCODE8' }),
     })
-
     render(<RecipeOwnerActions {...defaultProps} />)
-    
-    // Open menu -> Share Code Modal
-    fireEvent.click(screen.getByRole('button'))
-    fireEvent.click(screen.getByText('Share Code'))
-    
-    // Click Generate New Code
-    const generateBtn = screen.getByText('Generate New Code')
-    fireEvent.click(generateBtn)
-    
-    // Assert API call
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }))
+    fireEvent.click(screen.getByRole('button', { name: /new code/i }))
+
     expect(global.fetch).toHaveBeenCalledWith('/api/recipes/123/regenerate-code', { method: 'POST' })
-    
-    // Assert UI update
-    await waitFor(() => {
-      expect(screen.getByText('NEWCODE8')).toBeInTheDocument()
-    })
+    await waitFor(() => expect(screen.getByTestId('import-code')).toHaveTextContent('NEWCODE8'))
   })
 })

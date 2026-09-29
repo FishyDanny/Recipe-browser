@@ -10,10 +10,10 @@ export function FAQViewer({ faqs }: { faqs: FAQ[] }) {
   if (!faqs || faqs.length === 0) return null
 
   return (
-    <div className="mt-12 pt-8 border-t border-stone-100">
+    <div className="pt-8 border-t border-stone-200">
       <div className="flex items-center gap-2 mb-6">
-        <HelpCircle className="text-emerald-600" size={24} />
-        <h3 className="text-2xl font-bold text-stone-800">Recipe FAQs</h3>
+        <HelpCircle className="text-emerald-700" size={24} aria-hidden="true" />
+        <h2 className="text-2xl font-bold text-stone-900">Questions about this recipe</h2>
       </div>
       
       <div className="space-y-2">
