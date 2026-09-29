@@ -392,7 +392,7 @@ Implemented on `quality-pass` on 29 September 2026. Commits after the audit, old
 | `d5e8df8` | Removed mathjs (and the unused convert-units) from the client; removed the root loading skeleton; metadata in the head; `metadataBase` for canonical links; a real screenshot on the home page. |
 | `76316fa` | README rewritten to match the app; new screenshots; the Vercel guide no longer recommends `*.vercel.app`; millilitre equivalents beside converted spoons; cups inside method steps converted. |
 | `f984406`, `3976aec` | Demo driver in `scripts/demo/`; E2E stability. |
-| (last commit) | Unknown recipes return a real 404 status (the recipe loading skeletons, which made Next stream a 200 before the page could call `notFound()`, are removed); the cover route no longer redirects to stored web addresses; the Vercel guide gives the safe migration order for a database made with `db push`. |
+| `efbb39f` | Unknown recipes return a real 404 status (the recipe loading skeletons, which made Next stream a 200 before the page could call `notFound()`, are removed); the cover route no longer redirects to stored web addresses; the Vercel guide gives the safe migration order for a database made with `db push`. |
 
 ### Signature features
 
