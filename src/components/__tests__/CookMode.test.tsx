@@ -66,4 +66,64 @@ describe('CookMode', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Go to step 2' }))
     expect(screen.getByText('Bake it at 180°C (160°C fan-forced)')).toBeInTheDocument()
   })
+
+  describe('timers', () => {
+    const timed = {
+      title: 'Timed Recipe',
+      ingredients: [{ name: 'Rice', quantity: '1', unit: 'cup' }],
+      instructions: ['Simmer for 2 minutes, then rest 1-2 mins.', 'Fluff with a fork.'],
+      measureSystem: 'metric' as const,
+    }
+
+    beforeEach(() => {
+      jest.useFakeTimers()
+    })
+
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it('offers a timer for each time in the step, and none when there is no time', async () => {
+      render(<CookMode recipe={timed} />)
+      await open()
+      expect(screen.getAllByRole('button', { name: /^Start a .* timer$/ }).map((button) => button.textContent)).toEqual([
+        'Start a 2 min timer',
+      ])
+      fireEvent.click(screen.getByRole('button', { name: /Next step/ }))
+      expect(screen.queryByRole('button', { name: /^Start a/ })).not.toBeInTheDocument()
+    })
+
+    it('counts down across steps, pauses, resumes and announces when it finishes', async () => {
+      render(<CookMode recipe={timed} />)
+      await open()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Start a 2 min timer' }))
+      expect(screen.getByRole('button', { name: '2 min timer running' })).toBeDisabled()
+      expect(screen.getByLabelText('2 min timer for step 1: 2:00 left')).toBeInTheDocument()
+
+      // Moving to the next step keeps the timer.
+      fireEvent.click(screen.getByRole('button', { name: /Next step/ }))
+      act(() => {
+        jest.advanceTimersByTime(30_000)
+      })
+      expect(screen.getByLabelText('2 min timer for step 1: 1:30 left')).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Pause the 2 min timer for step 1' }))
+      act(() => {
+        jest.advanceTimersByTime(60_000)
+      })
+      expect(screen.getByLabelText('2 min timer for step 1: 1:30 left')).toBeInTheDocument()
+      expect(screen.getByText('Paused')).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Resume the 2 min timer for step 1' }))
+      act(() => {
+        jest.advanceTimersByTime(91_000)
+      })
+      expect(screen.getByText("Time's up")).toBeInTheDocument()
+      expect(screen.getByText(/Time's up: the 2 min timer for step 1 has finished\./)).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Clear the 2 min timer for step 1' }))
+      expect(screen.queryByText("Time's up")).not.toBeInTheDocument()
+    })
+  })
 })

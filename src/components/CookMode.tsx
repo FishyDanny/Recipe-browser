@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Image from 'next/image';
-import { ArrowLeft, ArrowRight, ChefHat, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChefHat, Timer, X } from 'lucide-react';
 import { convertIngredient, convertStepText, type IngredientInput, type MeasureSystem } from '@/lib/measures';
 import { KitchenProvider, useKitchen } from './kitchen/KitchenContext';
 import { MeasureToggle } from './kitchen/MeasureToggle';
 import { ServingsStepper } from './RecipeIngredients';
+import { CookTimerPanel, useCookTimers } from './kitchen/CookTimers';
+import { findStepDurations } from '@/lib/step-timers';
 
 interface CookModeInstruction {
   text: string;
@@ -139,6 +141,7 @@ function CookModeScreen({ recipe, onClose }: { recipe: CookModeRecipe; onClose: 
   const panelRef = useRef<HTMLDivElement>(null);
   const [keepScreenOn, setKeepScreenOn] = useState(true);
   const wakeLock = useWakeLock(keepScreenOn);
+  const timerApi = useCookTimers();
   const steps = recipe.instructions.map(toInstruction);
   const lastStep = Math.max(0, steps.length - 1);
   // Cook Mode only renders in the browser (after a click), so reading saved
@@ -201,6 +204,8 @@ function CookModeScreen({ recipe, onClose }: { recipe: CookModeRecipe; onClose: 
   };
   const current = steps[step];
   const finished = steps.length > 0 && step === lastStep;
+  const currentText = current ? convertStepText(current.text, options) : '';
+  const durations = current ? findStepDurations(currentText) : [];
 
   return (
     <div
@@ -285,12 +290,36 @@ function CookModeScreen({ recipe, onClose }: { recipe: CookModeRecipe; onClose: 
           <h3 id="cook-method-heading" className="text-2xl font-bold text-stone-900 mb-3">
             Method
           </h3>
+          <div className="mb-4">
+            <CookTimerPanel api={timerApi} />
+          </div>
           {current ? (
             <div className="rounded-2xl bg-white border-2 border-stone-900 p-6">
               <p className="text-sm font-semibold uppercase tracking-wider text-tomato-700 mb-2" aria-live="polite">
                 Step {step + 1} of {steps.length}
               </p>
-              <p className="text-2xl leading-relaxed text-stone-900">{convertStepText(current.text, options)}</p>
+              <p className="text-2xl leading-relaxed text-stone-900">{currentText}</p>
+              {durations.length > 0 && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {durations.map((duration) => {
+                    const running = timerApi.timers.some(
+                      (timer) => timer.step === step + 1 && timer.seconds === duration.seconds && !timer.finished
+                    );
+                    return (
+                      <button
+                        key={duration.seconds}
+                        type="button"
+                        onClick={() => timerApi.start(step + 1, duration.seconds)}
+                        disabled={running}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-tomato-600 text-tomato-800 font-semibold hover:bg-tomato-50 disabled:opacity-60"
+                      >
+                        <Timer size={18} aria-hidden="true" />
+                        {running ? `${duration.label} timer running` : `Start a ${duration.label} timer`}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {current.image && (
                 <Image
                   src={current.image}
