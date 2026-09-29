@@ -88,13 +88,13 @@ export default function ImportPage() {
     <div className="container mx-auto px-4 py-12 max-w-xl">
       <div className="text-center mb-12">
         <div className="inline-flex p-4 bg-emerald-100 text-emerald-700 rounded-3xl mb-6">
-          <QrCode size={40} />
+          <QrCode size={40} aria-hidden="true" />
         </div>
         <h1 className="text-4xl font-bold text-stone-900 mb-4">
-          Import Recipe
+          Open a shared recipe
         </h1>
-        <p className="text-stone-500">
-          Scan a QR code or enter a recipe code to add it to your collection.
+        <p className="text-stone-700">
+          Someone shared a recipe with you? Type its 8-character code or scan its QR code to open it.
         </p>
       </div>
 
@@ -106,7 +106,7 @@ export default function ImportPage() {
               <Hash size={20} />
             </div>
             <h2 className="text-xl font-bold text-stone-800">
-              Alphanumeric Code
+              Share code
             </h2>
           </div>
 
@@ -118,13 +118,13 @@ export default function ImportPage() {
             className="flex gap-2"
           >
             <label htmlFor="import-code-input" className="sr-only">
-              8-character recipe code
+              8-character share code
             </label>
             <input
               id="import-code-input"
               type="text"
               placeholder="e.g. A1B2C3D4"
-              className="flex-1 px-4 py-3 rounded-2xl border-stone-200 focus:ring-emerald-500 focus:border-emerald-500 font-mono text-center uppercase tracking-widest"
+              className="flex-1 px-4 py-3 rounded-2xl border border-stone-300 focus:ring-2 focus:ring-tomato-600 focus:border-transparent font-mono text-center uppercase tracking-widest"
               value={code}
               onChange={(e) =>
                 setCode(
@@ -141,20 +141,20 @@ export default function ImportPage() {
             <button
               type="submit"
               disabled={loading || code.length !== 8}
-              className="bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-200 text-white p-3 rounded-2xl transition-all"
-              aria-label="Import recipe"
+              className="bg-tomato-600 hover:bg-tomato-700 disabled:bg-stone-300 text-white p-3 rounded-2xl transition-all"
+              aria-label="Open recipe"
             >
               {loading ? (
                 <Loader2 className="animate-spin" size={24} />
               ) : (
-                <ArrowRight size={24} />
+                <ArrowRight size={24} aria-hidden="true" />
               )}
             </button>
           </form>
           {error && (
             <p
-              className="mt-3 text-red-500 text-sm text-center font-medium"
-              aria-live="polite"
+              className="mt-3 text-red-700 text-sm text-center font-medium"
+              role="alert"
             >
               {error}
             </p>
@@ -176,7 +176,7 @@ export default function ImportPage() {
                 <h2 className="text-xl font-bold text-stone-800">
                   Scan QR Code
                 </h2>
-                <p className="text-sm text-stone-400">
+                <p className="text-sm text-stone-600">
                   Use your camera or upload a photo
                 </p>
               </div>
@@ -196,11 +196,6 @@ export default function ImportPage() {
         />
       )}
 
-      <div className="mt-12 text-center">
-        <p className="text-xs text-stone-400 uppercase tracking-widest font-bold">
-          Safe & Secure Sharing
-        </p>
-      </div>
     </div>
   );
 }

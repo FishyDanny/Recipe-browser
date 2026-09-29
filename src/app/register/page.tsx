@@ -36,7 +36,9 @@ function RegisterForm() {
         },
         onSuccess: () => {
           setLoading(false);
-          router.push('/recipes');
+          // Refresh so the server-rendered header picks up the new session.
+          router.push(searchParams.get('callbackUrl') || '/recipes');
+          router.refresh();
         },
       },
     });

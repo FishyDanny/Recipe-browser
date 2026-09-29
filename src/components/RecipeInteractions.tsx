@@ -39,7 +39,8 @@ export function RecipeInteractions({
   const [favorites, setFavorites] = useState(initialFavorites);
   const [liked, setLiked] = useState(isLiked);
   const [favorited, setFavorited] = useState(isFavorited);
-  const [pending, setPending] = useState<ToggleKind | null>(null);
+  // Tracked per button, so saving while a like is still in flight is not dropped.
+  const [pending, setPending] = useState<Record<ToggleKind, boolean>>({ like: false, favorite: false });
   const [error, setError] = useState<string | null>(null);
   const [showRemix, setShowRemix] = useState(false);
   const [remixNote, setRemixNote] = useState('');
@@ -53,14 +54,14 @@ export function RecipeInteractions({
       router.push(loginHref);
       return;
     }
-    if (pending) return;
+    if (pending[kind]) return;
 
     const wasActive = kind === 'like' ? liked : favorited;
     const nextActive = !wasActive;
     const setActive = kind === 'like' ? setLiked : setFavorited;
     const setCount = kind === 'like' ? setLikes : setFavorites;
 
-    setPending(kind);
+    setPending((current) => ({ ...current, [kind]: true }));
     setError(null);
     setActive(nextActive);
     setCount((count) => Math.max(0, count + (nextActive ? 1 : -1)));
@@ -82,7 +83,7 @@ export function RecipeInteractions({
       setCount((count) => Math.max(0, count + (nextActive ? -1 : 1)));
       setError(kind === 'like' ? "Couldn't save your like. Try again." : "Couldn't save this recipe. Try again.");
     } finally {
-      setPending(null);
+      setPending((current) => ({ ...current, [kind]: false }));
     }
   };
 
@@ -117,7 +118,7 @@ export function RecipeInteractions({
           onClick={() => handleToggle('like')}
           aria-pressed={liked}
           aria-label={`${liked ? 'Unlike' : 'Like'} this recipe, ${likes} ${likes === 1 ? 'like' : 'likes'}`}
-          disabled={pending === 'like'}
+          disabled={pending.like}
           className={`${pillBase} ${
             liked ? 'bg-tomato-50 border-tomato-300 text-tomato-700' : 'bg-white border-stone-300 text-stone-700 hover:bg-tomato-50'
           }`}
@@ -131,7 +132,7 @@ export function RecipeInteractions({
           onClick={() => handleToggle('favorite')}
           aria-pressed={favorited}
           aria-label={favorited ? 'Saved to your cookbook. Remove it' : 'Save to your cookbook'}
-          disabled={pending === 'favorite'}
+          disabled={pending.favorite}
           className={`${pillBase} ${
             favorited ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-white border-stone-300 text-stone-700 hover:bg-amber-50'
           }`}
