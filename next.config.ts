@@ -1,4 +1,4 @@
-import { withSentryConfig } from '@sentry/nextjs';
+import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
 import path from 'path';
 
@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   distDir: process.env.TEST_DIST_DIR || '.next',
   turbopack: {
     root: path.resolve(__dirname),
+  },
+  async redirects() {
+    return [{ source: '/pro', destination: '/pricing', permanent: true }];
   },
   async headers() {
     return [
