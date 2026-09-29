@@ -52,12 +52,30 @@ describe('diffIngredients', () => {
 });
 
 describe('diffSteps', () => {
-  it('keeps shared steps in order and shows removed and added ones', () => {
+  it('keeps shared steps in order and shows removed, changed and added ones', () => {
     expect(diffSteps(nans.instructions, kates.instructions)).toEqual([
       { kind: 'removed', text: 'Heat the oven to 160°C.' },
       { kind: 'same', text: 'Brown the shanks.' },
-      { kind: 'removed', text: 'Bake for 2 hours.' },
-      { kind: 'added', text: 'Cook on low for 8 hours.' },
+      { kind: 'changed', text: 'Cook on low for 8 hours.', before: 'Bake for 2 hours.' },
+    ]);
+    expect(diffSteps(['Stir.'], ['Stir.', 'Serve with crusty bread.'])).toEqual([
+      { kind: 'same', text: 'Stir.' },
+      { kind: 'added', text: 'Serve with crusty bread.' },
+    ]);
+  });
+
+  it('pairs a reworded step with the one it replaced', () => {
+    expect(
+      diffSteps(
+        ['Toss the shanks in the flour with a good pinch of salt and pepper.'],
+        ['Toss the shanks in the flour with salt and pepper.']
+      )
+    ).toEqual([
+      {
+        kind: 'changed',
+        text: 'Toss the shanks in the flour with salt and pepper.',
+        before: 'Toss the shanks in the flour with a good pinch of salt and pepper.',
+      },
     ]);
   });
 
@@ -78,11 +96,12 @@ describe('diffRecipes', () => {
       ingredientsAdded: 1,
       ingredientsRemoved: 1,
       ingredientsChanged: 2,
-      stepsAdded: 1,
-      stepsRemoved: 2,
+      stepsAdded: 0,
+      stepsRemoved: 1,
+      stepsChanged: 1,
     });
     expect(summariseDiff(diff)).toBe(
-      '1 ingredient added, 1 ingredient removed, 2 amounts changed, 2 steps rewritten, name, prep time, cook time changed'
+      '1 ingredient added, 1 ingredient removed, 2 amounts changed, 1 step reworded, 1 step dropped, name, prep time, cook time changed'
     );
   });
 

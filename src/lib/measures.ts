@@ -576,11 +576,11 @@ export function detectMeasureSystem(ingredients: IngredientInput[], steps: strin
 export function availableViews(source: MeasureSystem): Array<{ view: MeasureView; label: string }> {
   return source === 'us'
     ? [
-        { view: 'as-written', label: 'As written (US cups)' },
+        { view: 'as-written', label: 'As written (US)' },
         { view: 'australian', label: 'Cook it the Aussie way' },
       ]
     : [
-        { view: 'as-written', label: 'Australian (as written)' },
+        { view: 'as-written', label: 'Australian' },
         { view: 'us', label: 'US cups and ounces' },
       ];
 }

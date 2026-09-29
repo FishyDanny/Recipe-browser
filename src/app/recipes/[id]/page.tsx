@@ -209,13 +209,6 @@ export default async function RecipeDetailPage({ params }: PageProps) {
               />
             )}
 
-            {recipe.remixNote && recipe.parentRecipe && (
-              <aside className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4">
-                <p className="text-sm font-semibold text-emerald-900">What {recipe.author.name ?? 'the cook'} changed</p>
-                <p className="text-stone-800">{recipe.remixNote}</p>
-              </aside>
-            )}
-
             <div id="recipe-content" className="grid md:grid-cols-[2fr_3fr] gap-10 scroll-mt-24">
               <RecipeIngredients initialIngredients={ingredients} baseServings={baseServings} source={recipe.measureSystem} />
               <RecipeSteps steps={instructions} baseServings={baseServings} />

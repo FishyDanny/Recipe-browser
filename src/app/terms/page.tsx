@@ -1,71 +1,77 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Terms of Service - Recipe Browser',
-  description: 'Read the Recipe Browser terms of service. Understand your rights and responsibilities when using our platform.',
-  openGraph: {
-    title: 'Terms of Service - Recipe Browser',
-    description: 'Read the Recipe Browser terms of service. Understand your rights and responsibilities when using our platform.',
-  },
+  title: 'Terms',
+  description: 'The terms for using RecipeBrowser during its free beta.',
 };
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-stone-50 px-4 py-12">
-      <div className="bg-white p-8 rounded-3xl shadow-lg border border-stone-100 w-full max-w-3xl">
-        <h1 className="text-3xl font-bold text-stone-800 mb-6">
-          Terms of Service
-        </h1>
+    <div className="container mx-auto px-4 py-10 md:py-16 max-w-3xl">
+      <h1 className="text-4xl font-bold text-stone-900 mb-2">Terms</h1>
+      <p className="text-stone-600 mb-8">Last updated 29 September 2026</p>
 
-        <p className="text-stone-600 mb-6">
-          Last updated: May 2026
-        </p>
+      <div className="space-y-6 text-stone-800 leading-relaxed">
+        <section>
+          <h2 className="text-2xl font-bold text-stone-900 mb-2">Using RecipeBrowser</h2>
+          <p>
+            RecipeBrowser is in a free beta. By creating an account you agree to these terms. You need to be 16 or older
+            to create an account.
+          </p>
+        </section>
 
-        <h2 className="text-xl font-semibold text-stone-800 mb-3">
-          Acceptance of Terms
-        </h2>
-        <p className="text-stone-600 mb-6">
-          By creating an account or using Recipe Browser, you agree to these
-          terms. If you do not agree, please do not use the service.
-        </p>
+        <section>
+          <h2 className="text-2xl font-bold text-stone-900 mb-2">Your recipes</h2>
+          <p>
+            Recipes, photos and comments you post stay yours. By posting them you let us store and show them on
+            RecipeBrowser and let other cooks remix them, with a link back to your version. During the beta everything
+            you post is public. Only post photos you have the right to share, and ask before posting photos of other
+            people.
+          </p>
+        </section>
 
-        <h2 className="text-xl font-semibold text-stone-800 mb-3">
-          User Content
-        </h2>
-        <p className="text-stone-600 mb-6">
-          Recipes and other content you publish on Recipe Browser remain yours.
-          By sharing a recipe publicly, you grant us a licence to display and
-          distribute it within the platform. You are responsible for making sure
-          your content does not infringe on anyone else&apos;s rights.
-        </p>
+        <section>
+          <h2 className="text-2xl font-bold text-stone-900 mb-2">Conversions and food safety</h2>
+          <p>
+            Recipes are written by home cooks. Measure conversions are kitchen estimates (for example, a cup of flour
+            is taken as 125 g) and oven temperatures are rounded. Nothing on RecipeBrowser is nutrition, allergy or
+            food safety advice. Check labels and cook food to safe temperatures.
+          </p>
+        </section>
 
-        <h2 className="text-xl font-semibold text-stone-800 mb-3">
-          Disclaimers
-        </h2>
-        <p className="text-stone-600 mb-6">
-          Recipe Browser is provided as is, without warranties of any kind. We
-          do not guarantee the accuracy of recipes, cooking times, or nutritional
-          information. Use your own judgement and take appropriate safety
-          precautions when preparing food.
-        </p>
+        <section>
+          <h2 className="text-2xl font-bold text-stone-900 mb-2">Payments</h2>
+          <p>
+            RecipeBrowser does not take payments. The Family plan on the pricing page is planned pricing only. If we
+            start charging, we will ask you to agree before anything is charged.
+          </p>
+        </section>
 
-        <h2 className="text-xl font-semibold text-stone-800 mb-3">
-          Changes to These Terms
-        </h2>
-        <p className="text-stone-600 mb-8">
-          We may update these terms from time to time. We will notify registered
-          users by email when material changes are made. Continued use of the
-          service after changes take effect constitutes acceptance of the revised
-          terms.
-        </p>
+        <section>
+          <h2 className="text-2xl font-bold text-stone-900 mb-2">Behaviour</h2>
+          <p>
+            Don&apos;t post anything unlawful, abusive or that you copied without permission. We may remove content or
+            close accounts that break these terms.
+          </p>
+        </section>
 
-        <Link
-          href="/"
-          className="inline-block text-emerald-600 font-semibold hover:underline"
-        >
-          &larr; Back to Home
-        </Link>
+        <section>
+          <h2 className="text-2xl font-bold text-stone-900 mb-2">Your rights</h2>
+          <p>
+            Nothing in these terms limits your rights under the Australian Consumer Law. As a beta, the service may
+            change or have outages, and we will tell registered cooks by email before any material change to these
+            terms.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-2xl font-bold text-stone-900 mb-2">Contact</h2>
+          <p>
+            <a href="mailto:hello.campsitestudio@gmail.com" className="text-tomato-700 underline font-semibold">
+              hello.campsitestudio@gmail.com
+            </a>
+          </p>
+        </section>
       </div>
     </div>
   );

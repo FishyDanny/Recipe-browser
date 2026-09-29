@@ -166,8 +166,17 @@ export default async function CompareRecipePage({ params, searchParams }: PagePr
               <span className="shrink-0 w-24">
                 <KindBadge kind={change.kind} />
               </span>
-              <span className={change.kind === 'removed' ? 'line-through text-stone-600' : 'text-stone-900'}>
-                {change.text}
+              <span className="flex-1">
+                {change.before && (
+                  <span className="block line-through text-stone-600 mb-1">
+                    <span className="sr-only">Was: </span>
+                    {change.before}
+                  </span>
+                )}
+                <span className={change.kind === 'removed' ? 'line-through text-stone-600' : 'text-stone-900'}>
+                  {change.before && <span className="sr-only">Now: </span>}
+                  {change.text}
+                </span>
               </span>
             </li>
           ))}

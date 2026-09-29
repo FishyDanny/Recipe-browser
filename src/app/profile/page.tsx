@@ -3,6 +3,8 @@ import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth-utils';
 import { redirect } from 'next/navigation';
 import { RecipeCard, RecipeWithDetails } from '@/components/RecipeCard';
+import { FamilyPlanCard } from '@/components/FamilyPlanCard';
+import { planForSubscription } from '@/lib/plans';
 import { ProfileHeader } from '@/components/ProfileHeader';
 import { SignOutButton } from '@/components/SignOutButton';
 
@@ -99,6 +101,8 @@ export default async function ProfilePage({
         isCurrentUser={true}
       />
 
+      <FamilyPlanCard plan={planForSubscription(userData.subscriptionStatus)} familyMembers={0} />
+
       {/* Tabs */}
       <div className="flex gap-8 border-b border-stone-200 mb-8">
         <Link
@@ -106,20 +110,20 @@ export default async function ProfilePage({
           className={`pb-4 px-2 font-bold text-lg transition-colors border-b-2 ${
             activeTab === 'recipes'
               ? 'border-emerald-600 text-emerald-800'
-              : 'border-transparent text-stone-400 hover:text-stone-600'
+              : 'border-transparent text-stone-600 hover:text-stone-900'
           }`}
         >
-          Created Recipes
+          Your recipes
         </Link>
         <Link
           href="/profile?tab=saved"
           className={`pb-4 px-2 font-bold text-lg transition-colors border-b-2 ${
             activeTab === 'saved'
               ? 'border-emerald-600 text-emerald-800'
-              : 'border-transparent text-stone-400 hover:text-stone-600'
+              : 'border-transparent text-stone-600 hover:text-stone-900'
           }`}
         >
-          Saved Collection
+          Saved
         </Link>
       </div>
 
@@ -133,7 +137,7 @@ export default async function ProfilePage({
 
       {displayRecipes.length === 0 && (
         <div className="text-center py-20 bg-stone-50 rounded-3xl border border-stone-100">
-          <p className="text-stone-500 text-lg">
+          <p className="text-stone-700 text-lg">
             {activeTab === 'saved'
               ? "You haven't saved any recipes yet."
               : "You haven't created any recipes yet."}

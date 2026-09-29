@@ -1,76 +1,67 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy - Recipe Browser',
-  description: 'Read the Recipe Browser privacy policy. Learn how we collect, use, and protect your personal data.',
-  openGraph: {
-    title: 'Privacy Policy - Recipe Browser',
-    description: 'Read the Recipe Browser privacy policy. Learn how we collect, use, and protect your personal data.',
-  },
+  title: 'Privacy',
+  description: 'What RecipeBrowser collects, why, who processes it and how to get it changed or deleted.',
 };
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-stone-50 px-4 py-12">
-      <div className="bg-white p-8 rounded-3xl shadow-lg border border-stone-100 w-full max-w-3xl">
-        <h1 className="text-3xl font-bold text-stone-800 mb-6">
-          Privacy Policy
-        </h1>
+    <div className="container mx-auto px-4 py-10 md:py-16 max-w-3xl">
+      <h1 className="text-4xl font-bold text-stone-900 mb-2">Privacy</h1>
+      <p className="text-stone-600 mb-8">Last updated 29 September 2026</p>
 
-        <p className="text-stone-600 mb-6">
-          Last updated: May 2026
+      <div className="space-y-6 text-stone-800 leading-relaxed">
+        <p>
+          We handle personal information in line with the Australian Privacy Principles. This page says what we
+          collect, why, and what you can ask us to do with it.
         </p>
 
-        <h2 className="text-xl font-semibold text-stone-800 mb-3">
-          Data We Collect
-        </h2>
-        <p className="text-stone-600 mb-6">
-          When you create an account, we store your name and email address. We also
-          keep the recipes and collections you save. We do not collect any data
-          from third-party analytics services beyond basic, anonymised page view
-          counts.
-        </p>
+        <section>
+          <h2 className="text-2xl font-bold text-stone-900 mb-2">What we collect</h2>
+          <ul className="list-disc pl-6 space-y-1">
+            <li>Your name, email address and a scrambled (hashed) password when you create an account.</li>
+            <li>The recipes, photos, comments, ratings, likes and saves you post, and who you follow.</li>
+            <li>An optional profile photo and bio.</li>
+            <li>Sign-in session records, including IP address and browser, to keep your account secure.</li>
+          </ul>
+          <p className="mt-2">
+            During the beta, recipes, comments, profiles and photos you post are public. Please don&apos;t post photos
+            of other people, especially children, without their permission.
+          </p>
+        </section>
 
-        <h2 className="text-xl font-semibold text-stone-800 mb-3">
-          How We Use Your Data
-        </h2>
-        <p className="text-stone-600 mb-6">
-          Your data is used solely to provide the Recipe Browser service. That
-          means powering your profile, showing your saved recipes, and sending
-          you transactional emails such as password resets. We never sell your
-          personal information to advertisers.
-        </p>
+        <section>
+          <h2 className="text-2xl font-bold text-stone-900 mb-2">Who processes it</h2>
+          <ul className="list-disc pl-6 space-y-1">
+            <li>Our hosting and database provider stores the site and its data.</li>
+            <li>Resend sends account emails such as password resets, when email is switched on.</li>
+            <li>Sentry receives error reports, when error monitoring is switched on, to help us fix problems.</li>
+            <li>Stripe would process payments for the Family plan. Payments are not switched on, so no payment data is collected.</li>
+          </ul>
+          <p className="mt-2">Some of these providers store data outside Australia. We don&apos;t sell personal information or use it for advertising.</p>
+        </section>
 
-        <h2 className="text-xl font-semibold text-stone-800 mb-3">Cookies</h2>
-        <p className="text-stone-600 mb-6">
-          We use cookies to keep you logged in and to remember your preferences.
-          We do not use tracking cookies from ad networks. You can disable
-          cookies in your browser settings, though some features of the site may
-          not work without them.
-        </p>
+        <section>
+          <h2 className="text-2xl font-bold text-stone-900 mb-2">Access, correction and deletion</h2>
+          <p>
+            You can edit your profile and delete your recipes and comments yourself. To get a copy of your data, or to
+            have your account and everything you posted deleted, email us and we will do it within 30 days. A self-serve
+            export and delete button is on our list.
+          </p>
+        </section>
 
-        <h2 className="text-xl font-semibold text-stone-800 mb-3">
-          Third Parties
-        </h2>
-        <p className="text-stone-600 mb-6">
-          We use a managed database provider to store your data securely. We do
-          not share your personal data with any other third parties unless
-          required by law.
-        </p>
-
-        <h2 className="text-xl font-semibold text-stone-800 mb-3">Contact</h2>
-        <p className="text-stone-600 mb-8">
-          If you have questions about this policy, reach out to us at
-          privacy@recipebrowser.app.
-        </p>
-
-        <Link
-          href="/"
-          className="inline-block text-emerald-600 font-semibold hover:underline"
-        >
-          &larr; Back to Home
-        </Link>
+        <section>
+          <h2 className="text-2xl font-bold text-stone-900 mb-2">Contact and complaints</h2>
+          <p>
+            Email{' '}
+            <a href="mailto:hello.campsitestudio@gmail.com" className="text-tomato-700 underline font-semibold">
+              hello.campsitestudio@gmail.com
+            </a>
+            . If you are not happy with our answer, you can contact the Office of the Australian Information
+            Commissioner at oaic.gov.au.
+          </p>
+        </section>
       </div>
     </div>
   );
