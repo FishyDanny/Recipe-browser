@@ -37,11 +37,19 @@ The person in the family who keeps the recipes: screenshots of US food blogs, a 
 **Cooking and sharing**
 
 - Scale servings; the ingredient list, method and Cook Mode stay in step.
-- Cook Mode: one step at a time in large type, an ingredient checklist, and the screen kept awake with the Wake Lock API.
+- Cook Mode: one step at a time in large type, an ingredient checklist, timers offered for any step that gives a time, and the screen kept awake with the Wake Lock API.
 - Share by an 8-character code or a QR code; the other person types the code into Import or the search bar.
 - Likes, saves, ratings, comments and following other cooks.
 
-**Pricing.** Everything above is free. A Family plan (a private cookbook shared by up to 6 people, a meal plan, a merged shopping list and a PDF cookbook) is planned at A$4.99 a month or A$39 a year, GST included. It is not built yet and payments are switched off. Plans and limits live in [`src/lib/plans.ts`](src/lib/plans.ts).
+**Planning the week**
+
+- A weekly meal plan (`/plan`), and one shopping list filled from it: US recipes are converted to Australian measures, amounts are added only when ingredient, unit and measuring system match, and the list is grouped by supermarket aisle.
+
+**Your data**
+
+- Download everything you have added as JSON, or delete your account (confirmed with your password), from your profile page.
+
+**Pricing.** Everything above is free. A Family plan (a private cookbook shared by up to 6 people, a meal plan, a merged shopping list and a PDF cookbook) is planned at A$4.99 a month or A$39 a year, GST included. The meal plan and shopping list are built and free for every signed-in cook during the beta; the private cookbook and PDF cookbook are not built yet, and payments are switched off. Plans and limits live in [`src/lib/plans.ts`](src/lib/plans.ts).
 
 **Limits.** Recipes are written by home cooks and conversions are kitchen estimates (a cup of flour is taken as 125 g). Nothing here is nutrition, allergy or food safety advice. During the beta every recipe is public.
 
@@ -74,8 +82,9 @@ e2e/                        # Playwright specs
 | Recursive CTE for the family tree | One query walks up to the original and one walks down through remixes, with depth caps |
 | Migrations are the source of truth | CI applies `prisma migrate deploy` to an empty database and fails if it differs from the schema |
 | Random import codes rather than ids | Codes are public and regenerable, so they cannot be used to enumerate the catalogue |
-| DOMPurify on render, zod and a profanity filter on input | Story HTML is sanitised where it is shown; every write is validated, including edits |
-| Payments off by default | Stripe only runs with `PAYMENTS_ENABLED=true` and a key; otherwise checkout returns 503 |
+| Story HTML sanitised on the server, zod and a profanity filter on input | sanitize-html cleans stories with an allowlist when saved and again when rendered, so the story is in the page's HTML; every write is validated, including edits |
+| Rate limits in Postgres | One atomic upsert per request, keyed by user or client IP, so limits hold across serverless instances and restarts |
+| Payments off by default | Stripe only runs with `PAYMENTS_ENABLED=true` and a key; otherwise checkout returns 503. The webhook maps every Stripe status, applies each event once and ignores out-of-order events |
 
 ## Tech stack
 

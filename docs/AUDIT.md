@@ -418,24 +418,61 @@ The redesign in the original checkout touches the same files as this branch. Exp
 - `src/app/page.tsx`: fully replaced. Do not bring back "Live Now / 342 viewing", "Trending Chefs" with invented follower counts, or the emoji section icons.
 - `src/app/loading.tsx`, `src/app/recipes/loading.tsx` and `src/app/recipes/[id]/loading.tsx` were removed: they delayed the largest paint and turned 404s into streamed 200s.
 
+### Stories round (30 September 2026)
+
+Filed and resolved as GitHub issues on `FishyDanny/Recipe-browser`, all on the local `quality-pass` branch (not pushed). The epic is #10.
+
+| Issue | What changed | Commit |
+| --- | --- | --- |
+| #1 (bug, security) | Public and own profile pages sent the whole `user` row, including the email address, role and Stripe fields, to the browser. Both now use one explicit `select` (`src/lib/server/profile.ts`). | `ac81646` |
+| #7 (bug) | Following set a toggle and a missing user was a 500; the profile's follow button was an empty stub. The API now takes the wanted state, is idempotent and returns the real count; the button works. | `0a6db32` |
+| #2 (bug, security) | Stories were stored raw and cleaned only in the browser. sanitize-html now cleans them on create, edit and remix and again on render (server component `StoryHtml`); links keep http, https and mailto with `rel="noopener noreferrer nofollow"`, images keep https or raster data URLs. DOMPurify removed. | `dac51ff` |
+| #3 (story) | "Your data" on the profile: JSON export of everything a cook added (no password hashes or tokens), and account deletion confirmed with the password (follows cleared first, remixes by others kept). Privacy page updated. | `383a208` |
+| #4 (story, security) | Rate limits in Postgres (`rate_limit_bucket`, one atomic upsert), per user or client IP, 429 with `Retry-After`, in-memory fallback. Better Auth's sign-in limiter uses the database too (`rate_limit`). | `654f3eb` |
+| #5 (story) | `/plan`: weekly meal plan and a shopping list filled from it, US recipes converted first, merged only on matching name, unit and measuring system, grouped by aisle. One gate (`canUseFamilyFeature`) respects `LIMITS_ENFORCED`; open to everyone in the beta. | `922cf7a` |
+| #6 (bug) | Stripe webhook maps every subscription status, stores processed event ids, ignores older events and acknowledges unknown customers. Payments stay off. | `662f670` |
+| #9 (story) | Cook Mode offers a timer for any time in a step; timers pause, resume, clear, run across steps and announce when done. | `30b0db0` |
+| #8 (bug, security) | npm override moves `@prisma/config`'s `deepmerge-ts` to 8.0.2: `npm audit` is 0 vulnerabilities, no Prisma downgrade. | `71041e2` |
+| (#3, #5) | Playwright journey: plan a dinner, fill the list, export, refuse a wrong password, delete the account. | `a78fabf` |
+
+Three migrations were added in this round (`20260930010000`, `20260930020000` and `20260930030000`); they are additive (new tables and nullable columns).
+
+**Merge notes for the owner's redesign.** Besides the files listed above, this round touched `src/components/UserMenu.tsx` (a "Meal plan and shopping" link), `src/app/profile/page.tsx` (explicit profile select, "Your data" section), `src/components/ProfileHeader.tsx` (working follow button), `src/app/recipes/[id]/page.tsx` (`StoryHtml` replaces the removed `SafeHTML`) and `src/app/pricing/page.tsx` (which Family features are built).
+
 ## What's left
 
 In priority order.
 
-1. **Deploy this branch** so the live demo matches the video and README. Owner-only. Migrate first, in this order: back up the database; `prisma migrate resolve --applied` for the first three migrations; `prisma migrate deploy`; confirm `prisma migrate diff --exit-code` returns 0; then deploy the code (Better Auth 1.7 will not start without the new `account` columns). See `docs/production.md`.
-2. **Email.** Set `RESEND_API_KEY` and an `EMAIL_FROM` on a verified domain, then `REQUIRE_EMAIL_VERIFICATION=true`. Until then password reset emails are not sent at all.
-3. **Photos are still data URLs in Postgres**, now shrunk and capped (1600 px, about 1.1 MB). Move them to object storage before real use.
-4. **Account deletion and data export** are by email request only, and the privacy page promises 30 days. Build self-serve buttons.
-5. **Story HTML** is sanitised with DOMPurify when shown, not when saved, and renders client-side only. Sanitise on the server so it can be server-rendered.
-6. **Family plan features** (private cookbooks, meal plan, shopping list, PDF) are not built. `MealPlanner.tsx`, `ShoppingList.tsx` and their APIs exist but are not mounted and are gated on the old subscription status.
-7. **Stripe**: before switching payments on, create the Family prices, add a subscription state machine and webhook tests.
-8. **Conversion coverage**: the density table and name list cover common baking and dinner staples; unknown dry goods in US cups fall back to millilitres. Cook Mode has no timers yet.
-9. **Rate limiting** is in memory per server instance. Use a shared store if the app runs on more than one instance.
-10. `npm audit`: 3 high findings remain, all in the prisma CLI's `deepmerge-ts`; the only offered fix is a prisma downgrade. It is a dev-time CLI dependency.
-11. `next start` warns because `output: 'standalone'` is set (the Dockerfile needs it). The Docker image build was not run in this pass.
-12. Minor: the `/share` and `/signup` routes and the profile's XP levels were left as they were.
+1. **Deploy this branch** so the live demo matches the video and README. Owner-only. Migrate first, in this order: back up the database; `prisma migrate resolve --applied` for the first three migrations; `prisma migrate deploy` (five migrations, three of them from the stories round, all additive); confirm `prisma migrate diff --exit-code` returns 0; then deploy the code (Better Auth 1.7 will not start without the new `account` columns). See `docs/production.md`.
+2. **Email.** Set `RESEND_API_KEY` and an `EMAIL_FROM` on a verified domain, then `REQUIRE_EMAIL_VERIFICATION=true`. Until then password reset emails are not sent at all. Cooks who cannot sign in can only delete their account by emailing.
+3. **Photos are still data URLs in Postgres**, shrunk and capped (1600 px, about 1.1 MB). Moving them to object storage needs a provider and credentials (owner decision). A local-disk driver was not built: it would not survive serverless deploys, so it would only add code to replace later.
+4. **Family plan, the rest.** The meal plan and shopping list are built (#5). Private family cookbooks and the print or PDF cookbook are not.
+5. **Stripe**: the webhook state handling is done and tested (#6). Before switching payments on, the owner needs to create the Family prices in Stripe, set the price ids and webhook secret, and run a real test-mode subscription through the Stripe CLI.
+6. **Privacy follow-ups.** Account deletion removes database rows straight away; Sentry error reports and database backups follow their own retention, which the privacy page should state once the hosting and Sentry plans are chosen (owner).
+7. **Conversion and aisle coverage**: the density table and name list cover common baking and dinner staples; unknown dry goods in US cups fall back to millilitres. Aisle grouping is keyword rules; unusual ingredients land in "Other".
+8. **Rate limiting behind other proxies.** Anonymous requests are counted by the last `x-forwarded-for` entry, which is right on Vercel and behind one appending proxy. Behind several proxy hops, set the header at the edge or key on a platform header.
+9. `next start` warns because `output: 'standalone'` is set (the Dockerfile needs it). The Docker image build was not run.
+10. Minor: the `/share` and `/signup` routes and the profile's XP levels were left as they were.
 
 ## Verification
+
+### Stories round (30 September 2026)
+
+Windows, Node 24, Postgres 16 in Docker (`rb-stories-db`, port 5532, removed afterwards), app on port 5500 with `next build` + `next start`, E2E on 5501 against a separate `rb_e2e_stories` database.
+
+| Check | Result |
+| --- | --- |
+| `npx jest` | 29 suites, 249 tests passed (was 14 suites, 98 tests) |
+| `npx tsc --noEmit` | 0 errors, no explicit `any` |
+| `npm run lint` | 0 errors, 0 warnings |
+| `npm run build` | Passes with no Stripe key |
+| `npm audit` | 0 vulnerabilities (was 3 high) |
+| Migrations | `migrate deploy` on an empty database, then `migrate diff --exit-code`: "No difference detected" |
+| E2E | 14 passed (the 13 existing tests plus the new plan, export and delete journey) |
+| Browser | Playwright at 1440x900 and 375x812 on home, a recipe, `/plan`, profile, pricing and privacy: 0 console errors, no horizontal overflow. Each story's own screens were also checked when it was closed (see the issue comments) |
+| Payments | `POST /api/stripe/webhook` on the production build answers 503 "Payments aren't switched on yet" |
+
+### Quality pass (29 September 2026)
 
 Windows, Node 24, Postgres 16 in Docker (`rbquality-db`, port 5532), app on port 5500, E2E on 5501 with a fresh database per run. All against `next build` + `next start` unless noted.
 
