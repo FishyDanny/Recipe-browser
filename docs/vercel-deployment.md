@@ -20,14 +20,19 @@ Set these in Project Settings -> Environment Variables:
 - `DIRECT_URL` (non-pooled URL for Prisma migrations)
 - `BETTER_AUTH_SECRET`
 - `BETTER_AUTH_URL` (set to your production URL, e.g. `https://your-app.vercel.app`)
-- `BETTER_AUTH_TRUSTED_ORIGINS` (include production URL and any preview domains you trust)
+- `BETTER_AUTH_TRUSTED_ORIGINS` (exact origins only; wildcards are ignored)
+- `NEXT_PUBLIC_SITE_URL` (the public address, used for canonical links)
 - `SENTRY_DSN` (optional)
 
 Recommended `BETTER_AUTH_TRUSTED_ORIGINS` value:
 
 ```txt
-https://your-app.vercel.app,https://*.vercel.app
+https://your-app.vercel.app
 ```
+
+Do not add `https://*.vercel.app`: every site deployed on Vercel would then pass
+the sign-in origin check. The current deployment's own `VERCEL_URL` is trusted
+automatically, so preview deployments still work.
 
 If you connected Vercel Postgres:
 

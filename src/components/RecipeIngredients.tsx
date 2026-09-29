@@ -89,14 +89,14 @@ function IngredientsPanel({ ingredients }: { ingredients: IngredientInput[] }) {
                     {shown.quantity && <span className="font-bold">{shown.quantity}</span>}
                     {shown.unit && <span className="font-semibold text-stone-700"> {shown.unit}</span>}
                     <span> {shown.name}</span>
+                    {shown.equivalent && <span className="text-stone-600"> ({shown.equivalent})</span>}
                   </p>
                   {changed && (
                     <p className="text-sm text-stone-600">
                       was {[original.quantity, original.unit, original.name].filter(Boolean).join(' ')}
-                      {shown.note ? `. ${shown.note}` : ''}
                     </p>
                   )}
-                  {!changed && shown.note && showingConversion && <p className="text-sm text-stone-600">{shown.note}</p>}
+                  {shown.note && showingConversion && <p className="text-sm text-stone-600">{shown.note}</p>}
                 </div>
               </li>
             );

@@ -28,7 +28,9 @@ export interface DisplayIngredient {
   /** Unit label, already pluralised, or ''. */
   unit: string;
   name: string;
-  /** Short helper text, such as the millilitre equivalent or a shopping tip. */
+  /** Metric equivalent shown beside a converted spoon measure, e.g. "30 ml". */
+  equivalent?: string;
+  /** Shopping or substitution tip, e.g. where to find buttermilk. */
   note?: string;
   /** True when the amount or unit changed from how it was written. */
   converted: boolean;
@@ -360,7 +362,7 @@ function spoonsFromMillilitres(ml: number, tbspMl: number): { quantity: string; 
 interface ConvertedMeasure {
   quantity: string;
   unit: string;
-  note?: string;
+  equivalent?: string;
 }
 
 function toAustralianMeasure(
@@ -397,7 +399,7 @@ function toAustralianMeasure(
         return formatMillilitres(ml);
       }
       const spoons = spoonsFromMillilitres(ml, ML_PER_TBSP.metric);
-      return { ...spoons, note: `${trimNumber(roundTo(ml, 5))} ml` };
+      return { ...spoons, equivalent: `${trimNumber(roundTo(ml, 5))} ml` };
     }
     default:
       return null;
@@ -487,7 +489,7 @@ export function convertIngredient(ingredient: IngredientInput, options: Conversi
       base.quantity = converted.quantity;
       base.unit = converted.unit;
       base.converted = true;
-      if (converted.note) base.note = converted.note;
+      if (converted.equivalent) base.equivalent = converted.equivalent;
     }
   }
 
@@ -496,7 +498,7 @@ export function convertIngredient(ingredient: IngredientInput, options: Conversi
     base.name = renamed.name;
     base.renamed = renamed.renamed;
     const tip = noteFor(ingredient.name);
-    if (tip) base.note = base.note ? `${base.note}. ${tip}` : tip;
+    if (tip) base.note = tip;
   }
 
   return base;
@@ -515,6 +517,7 @@ function celsiusToFahrenheit(celsius: number): number {
 const FAHRENHEIT_PATTERN = /(\d{2,3})\s*(?:°\s*F\b|º\s*F\b|degrees\s+F(?:ahrenheit)?\b|F\b(?=[\s.,;)]|$))/g;
 const CELSIUS_PATTERN = /(\d{2,3})\s*(?:°\s*C\b|º\s*C\b|degrees\s+C(?:elsius)?\b)/g;
 const INCH_PAIR_PATTERN = /(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)[\s-]*(?:inch(?:es)?|in\.|")/gi;
+const CUP_IN_STEP_PATTERN = /(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)\s+cups?\b/g;
 const INCH_PATTERN = /(\d+(?:\.\d+)?)[\s-]*(?:inch(?:es)?\b|")/gi;
 
 function inchesToCentimetres(inches: number): string {
@@ -538,6 +541,12 @@ export function convertStepText(text: string, options: Pick<ConversionOptions, '
       `${inchesToCentimetres(Number(a))} x ${inchesToCentimetres(Number(b))} cm`
     );
     result = result.replace(INCH_PATTERN, (_match, inches: string) => `${inchesToCentimetres(Number(inches))} cm`);
+    result = result.replace(CUP_IN_STEP_PATTERN, (_match, amount: string) => {
+      const cups = parseIngredientQuantity(amount);
+      if (cups === null) return _match;
+      const { quantity, unit } = formatMillilitres(cups * ML_PER_CUP.us);
+      return `${quantity} ${unit}`;
+    });
     result = applyDictionary(result, AUSTRALIAN_NAMES).text;
     result = applyDictionary(result, AUSTRALIAN_KITCHEN_WORDS).text;
     return result;

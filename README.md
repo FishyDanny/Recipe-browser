@@ -1,6 +1,6 @@
-# Recipe Browser
+# RecipeBrowser
 
-**A social recipe-sharing platform — pass a recipe by QR code, rescale it to any serving size, and cook it hands-free.**
+**Family recipes in one place, in Australian measures.** Convert a US recipe to Australian cups, spoons, grams and °C in one tap, scale it, cook from your phone, and see exactly what changed when someone in the family makes it their own.
 
 [![CI](https://github.com/FishyDanny/Recipe-browser/actions/workflows/ci.yml/badge.svg)](https://github.com/FishyDanny/Recipe-browser/actions/workflows/ci.yml)
 [![E2E (Playwright)](https://github.com/FishyDanny/Recipe-browser/actions/workflows/e2e-playwright.yml/badge.svg)](https://github.com/FishyDanny/Recipe-browser/actions/workflows/e2e-playwright.yml)
@@ -9,161 +9,127 @@
 ![Prisma](https://img.shields.io/badge/Prisma-PostgreSQL-2D3748?logo=prisma&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-**▶︎ Live demo — [recipe-browser-lime.vercel.app](https://recipe-browser-lime.vercel.app)**
+The live demo at [recipe-browser-lime.vercel.app](https://recipe-browser-lime.vercel.app) runs an older build and does not yet include the features below.
 
-![Explore recipes](docs/screenshots/explore.png)
+![A US pancake recipe converted to Australian measures](docs/screenshots/03-aussie-way-desktop.png)
 
 ---
 
-## Why I built it
+## Who it is for
 
-Recipe sharing between friends is still screenshots and pasted links. Recipe sites bury the actual
-method under a life story and three ad slots, and nothing survives the handoff — formatting breaks,
-the quantities are for four when you're cooking for two, and your phone locks halfway through step
-three.
+The person in the family who keeps the recipes: screenshots of US food blogs, a photo of Nan's handwritten card in the group chat, and the version your sister swears is better. RecipeBrowser keeps them in one place, fixes the measures, and remembers how each version came about.
 
-Recipe Browser is built around that handoff. Every recipe carries a short alphanumeric import code
-and a scannable QR code, so a recipe moves between people in one scan. Once it lands, ingredient
-quantities rescale to your serving count, units convert between metric and imperial, and Cook Mode
-holds the screen awake with large type while your hands are covered in flour. If you change the
-recipe, you remix it — the new version keeps a link back to its parent.
+## What it does
 
-## Features
+**Cook it the Aussie way**
 
-**Sharing & discovery**
+- Each recipe records whether it was written in Australian or US measures, because a cup is 250 ml here and about 237 ml in the US, and an Australian tablespoon is 20 ml against the US 15 ml.
+- One tap converts a US recipe: cups of flour and sugar become grams, liquids become millilitres, US tablespoons become Australian spoons, sticks of butter and pounds become grams, °F becomes °C with a fan-forced figure, inches become centimetres.
+- US names become the ones on Australian shelves: heavy cream to thickened cream, cilantro to coriander, scallions to spring onions, all-purpose flour to plain flour, baking soda to bicarbonate of soda, and more. Every converted line shows what it was.
+- Australian recipes can be shown in US cups and ounces for friends overseas.
 
-- **QR-code import** — every recipe has a unique import code; scan it or paste it to pull the recipe in
-- **Explore feed** with Recent / Popular / Trending sorting and tag filtering
-- **Search** across the catalogue, plus a "Surprise Me" random-recipe endpoint
-- **URL-persisted filter state** (`nuqs`) — a filtered view is itself a shareable link
+**Family recipe tree**
 
-**Cooking**
+- Remix any recipe with a note on what you are changing. Your version stays linked to the original.
+- Every recipe page shows the whole tree, from the original down through each remix.
+- A comparison page lines up ingredients (same, changed, added, removed), details and method steps between a remix and its parent.
 
-- **Serving-size rescaling** — ingredient quantities recompute with `mathjs`
-- **Metric ⇄ imperial unit conversion** (`convert-units`)
-- **Cook Mode** — step-by-step, large type, held awake via the Screen Wake Lock API
+**Cooking and sharing**
 
-**Social**
+- Scale servings; the ingredient list, method and Cook Mode stay in step.
+- Cook Mode: one step at a time in large type, an ingredient checklist, and the screen kept awake with the Wake Lock API.
+- Share by an 8-character code or a QR code; the other person types the code into Import or the search bar.
+- Likes, saves, ratings, comments and following other cooks.
 
-- Ratings, likes, favourites, threaded comments, and user following
-- Public profiles listing a user's published recipes
-- **Recipe remixing** — fork someone's recipe; the remix keeps a self-referential link to its parent
+**Pricing.** Everything above is free. A Family plan (a private cookbook shared by up to 6 people, a meal plan, a merged shopping list and a PDF cookbook) is planned at A$4.99 a month or A$39 a year, GST included. It is not built yet and payments are switched off. Plans and limits live in [`src/lib/plans.ts`](src/lib/plans.ts).
 
-**Authoring**
-
-- **Rich-text editor** (TipTap) for method and story, with image, colour, and underline extensions
-- **Image upload with client-side cropping** (`react-easy-crop`)
-- Structured ingredients, timings, difficulty, tags, and per-recipe FAQs
-- SEO-friendly slug URLs generated from recipe titles
-
-**Planning (Pro tier)**
-
-- **Meal planner** — assign recipes across a week
-- **Shopping list** — generated from planned recipes, with per-item checked state
-- **Nutrition breakdown** per recipe
-- Subscription billing through Stripe Checkout, with a customer portal and centralised feature gating
+**Limits.** Recipes are written by home cooks and conversions are kitchen estimates (a cup of flour is taken as 125 g). Nothing here is nutrition, allergy or food safety advice. During the beta every recipe is public.
 
 ## Architecture
 
 ```
 src/
-├── app/                    # Next.js App Router — 20 pages + 26 API route handlers
-│   ├── api/                #   recipes, comments, ratings, likes, favourites, follows,
-│   │                       #   tags, import/[code], meal-plans, shopping-list,
-│   │                       #   stripe/{checkout,portal,webhook,subscription-status},
-│   │                       #   auth, health
-│   ├── recipes/            #   list, detail, create, edit
-│   ├── explore/            #   discovery feed
-│   ├── import/[code]/      #   QR / import-code landing
-│   ├── pro/                #   subscription upgrade
-│   └── user/[id]/          #   public profiles
+├── app/                    # Next.js App Router pages and API route handlers
+│   ├── recipes/[id]/       #   recipe page, edit, compare (what changed)
+│   ├── pricing/            #   planned pricing
+│   └── api/                #   recipes, comments, ratings, likes, import codes, stripe (off)
 ├── components/             # UI, with colocated __tests__
-├── services/               # Data access + business logic (unit-tested in isolation)
-├── emails/                 # Transactional email templates (Resend)
-└── lib/                    # Auth, Prisma client, ingredient scaling, units, slugs,
-                            # moderation, HTML sanitisation, Stripe, feature gating
-prisma/schema.prisma        # 16 models: Recipe, Tag, Comment, Rating, Like, Favorite,
-                            # MealPlan, ShoppingList(+Item), Sponsor(+Impression),
-                            # User, Follows + Better Auth tables
+│   ├── kitchen/            #   shared measures and servings state, Aussie toggle, method
+│   └── recipe-form/        #   one form for create and edit
+├── lib/
+│   ├── measures.ts         #   Australian and US conversion and ingredient names
+│   ├── recipe-diff.ts      #   what changed between two versions
+│   ├── family-tree.ts      #   nesting the remix tree
+│   └── plans.ts            #   plans, prices and limits
+├── services/               # data access and business logic
+└── proxy.ts                # route protection, /admin role check
+prisma/                     # schema, migrations, fictional demo seed
 e2e/                        # Playwright specs
 ```
 
-**Design decisions worth calling out**
-
-| Decision                                                            | Reasoning                                                                                                                                                           |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Service layer kept separate from route handlers                     | Business logic is unit-testable without HTTP or a database — `recipe-service.test.ts` runs against a mocked Prisma client via `jest-mock-extended`                  |
-| `DOMPurify` on render, profanity filter on input                    | Rich-text authoring means storing user-authored HTML, so it is sanitised at the boundary (`SafeHTML.tsx`) and text is moderated on the way in (`lib/moderation.ts`) |
-| Server Components by default, client islands only where interactive | Recipe pages ship almost no JS; the editor, Cook Mode, and QR scanner are the only client components                                                                |
-| Random import codes rather than exposing IDs                        | Import codes are public — sequential IDs would let anyone enumerate the whole catalogue. Codes are also regenerable per recipe, so a leaked code can be revoked     |
-| Self-referential `parentRecipeId` for remixes                       | Modelling forks as a recipe→recipe relation means remix lineage is queryable without a separate join table                                                          |
-| Prisma `db push` in dev, `migrate deploy` in prod                   | Fast local iteration without migration churn, deterministic deploys                                                                                                 |
-| Entitlements resolved in one module (`lib/feature-gating.ts`)       | Free vs Pro access is a single typed `FeatureAccess` object rather than scattered `if (isPro)` checks, so adding a gated feature touches one file                   |
-| Stripe treated as the source of truth for subscription state        | Webhooks for `checkout.session.completed`, `subscription.updated/deleted`, and `invoice.payment_failed` reconcile local state instead of trusting the client        |
+| Decision | Reasoning |
+| --- | --- |
+| Measure system stored per recipe | "1 cup" is ambiguous between countries, so conversion starts from what the author used, not from the unit name |
+| Pure conversion and diff functions | The same code drives the recipe page, Cook Mode and the comparison page, and is unit tested without a browser |
+| Recursive CTE for the family tree | One query walks up to the original and one walks down through remixes, with depth caps |
+| Migrations are the source of truth | CI applies `prisma migrate deploy` to an empty database and fails if it differs from the schema |
+| Random import codes rather than ids | Codes are public and regenerable, so they cannot be used to enumerate the catalogue |
+| DOMPurify on render, zod and a profanity filter on input | Story HTML is sanitised where it is shown; every write is validated, including edits |
+| Payments off by default | Stripe only runs with `PAYMENTS_ENABLED=true` and a key; otherwise checkout returns 503 |
 
 ## Tech stack
 
-|               |                                                  |
-| ------------- | ------------------------------------------------ |
-| **Framework** | Next.js (App Router), React, TypeScript (strict) |
-| **Data**      | PostgreSQL, Prisma ORM                           |
-| **Auth**      | Better Auth — email/password with sessions       |
-| **UI**        | Tailwind CSS v4, TipTap, Lucide                  |
-| **State**     | TanStack React Query, `nuqs` URL state           |
-| **Testing**   | Jest + React Testing Library, Playwright         |
-| **Payments**  | Stripe Checkout, customer portal, webhooks       |
-| **Ops**       | Docker, GitHub Actions, Sentry, Resend           |
+| | |
+| --- | --- |
+| **Framework** | Next.js 16 (App Router), React 19, TypeScript (strict) |
+| **Data** | PostgreSQL, Prisma |
+| **Auth** | Better Auth (email and password) |
+| **UI** | Tailwind CSS v4, Fraunces and DM Sans, TipTap, Lucide |
+| **Testing** | Jest and React Testing Library, Playwright, axe-core |
+| **Ops** | Docker, GitHub Actions, Sentry (optional), Resend (optional) |
 
 ## Testing
 
 ```bash
-npm test                # Jest — service + component unit tests
-npx playwright test     # Playwright — end-to-end journeys
+npm test                 # Jest: conversion, diff, plans, API guards and components
+npx playwright test      # Playwright: accounts, cooking, sharing, family tree
 ```
 
-Unit tests cover the recipe service layer and six interactive components. Five Playwright specs cover
-authentication, the full recipe lifecycle, social interactions, and middleware route protection. Both
-suites run in GitHub Actions on every push.
+Playwright applies the migrations and reseeds its own database. Point `E2E_DATABASE_URL` at a scratch database.
 
 ## Running locally
 
-**Prerequisites** — Node.js 20+, npm, and PostgreSQL (or just use Docker)
+Prerequisites: Node.js 20 or later, npm, and PostgreSQL (or Docker).
 
 ```bash
 npm install
-cp .env.example .env     # set DATABASE_URL and BETTER_AUTH_SECRET
-npm run db:migrate:deploy  # apply the migrations
-npm run prisma:seed      # optional — seed sample recipes
+cp .env.example .env         # set DATABASE_URL and BETTER_AUTH_SECRET
+npm run db:migrate:deploy    # apply the migrations
+npm run prisma:seed          # optional: fictional family recipes and demo logins
 npm run dev
 ```
 
-Open <http://localhost:3000>.
+Open <http://localhost:3000>. The demo logins are listed in [`prisma/seed.ts`](prisma/seed.ts); every person and recipe in the seed is fictional.
 
-**With Docker** — hot reload, Postgres included:
+**With Docker** (hot reload, Postgres included): `npm run dev:docker`
 
-```bash
-npm run dev:docker
-```
-
-**Production-like** — Next.js standalone runtime + Postgres:
-
-```bash
-docker compose up --build -d
-```
+**Production-like** (standalone runtime and Postgres): `docker compose up --build -d`
 
 ## Screenshots
 
-| Landing                            | Explore                                  |
-| ---------------------------------- | ---------------------------------------- |
-| ![Home](docs/screenshots/home.png) | ![Explore](docs/screenshots/explore.png) |
+| Home | Family recipe tree |
+| --- | --- |
+| ![Home](docs/screenshots/01-home-desktop.png) | ![Family recipe tree](docs/screenshots/04-family-tree-desktop.png) |
+| **What changed** | **Cook Mode on a phone** |
+| ![What changed](docs/screenshots/05-what-changed-desktop.png) | ![Cook Mode](docs/screenshots/10-cook-mode-mobile.png) |
 
 ## Further reading
 
-- [`ARCHITECTURE.md`](ARCHITECTURE.md) — system design
-- [`docs/database-setup.md`](docs/database-setup.md) — managed Postgres setup
-- [`docs/vercel-deployment.md`](docs/vercel-deployment.md) — deployment walkthrough
-- [`docs/production.md`](docs/production.md) — production readiness checklist
+- [`docs/AUDIT.md`](docs/AUDIT.md): product audit, changes and what is left
+- [`docs/production.md`](docs/production.md): self-hosting and migrating an existing database
+- [`docs/database-setup.md`](docs/database-setup.md): managed Postgres setup
+- [`docs/vercel-deployment.md`](docs/vercel-deployment.md): deployment walkthrough
 
-## License
+## Licence
 
 [MIT](LICENSE) © Danny Li

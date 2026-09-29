@@ -67,6 +67,11 @@ body {
 }
 
 @layer base {
+  /* Keep headings clear of the fixed desktop header when jumping to them. */
+  html {
+    scroll-padding-top: 6rem;
+  }
+
   h1, h2, h3, .font-display {
     font-family: var(--font-serif);
     letter-spacing: -0.015em;

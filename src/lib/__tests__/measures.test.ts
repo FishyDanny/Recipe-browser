@@ -25,11 +25,11 @@ describe('convertIngredient, US recipe cooked the Aussie way', () => {
 
   it('never shows a US tablespoon as an Australian tablespoon', () => {
     const one = convertIngredient({ name: 'olive oil', quantity: 1, unit: 'tbsp' }, aussie);
-    expect(one).toMatchObject({ quantity: '3', unit: 'tsp', note: '15 ml' });
+    expect(one).toMatchObject({ quantity: '3', unit: 'tsp', equivalent: '15 ml' });
 
     const two = convertIngredient({ name: 'granulated sugar', quantity: 2, unit: 'tbsp' }, aussie);
     // 2 US tbsp = 29.6 ml = 1 1/2 Australian 20 ml tablespoons
-    expect(two).toMatchObject({ quantity: '1 1/2', unit: 'tbsp', name: 'white sugar', note: '30 ml' });
+    expect(two).toMatchObject({ quantity: '1 1/2', unit: 'tbsp', name: 'white sugar', equivalent: '30 ml' });
   });
 
   it('converts sticks of butter and pounds to grams', () => {
@@ -130,6 +130,7 @@ describe('convertStepText', () => {
       'Heat a non-stick frying pan and line a baking tray with baking paper.'
     );
     expect(convertStepText('Scatter over the cilantro.', aussie)).toBe('Scatter over the coriander.');
+    expect(convertStepText('Pour in 1/4 cup of batter per pancake.', aussie)).toBe('Pour in 60 ml of batter per pancake.');
   });
 
   it('converts Celsius to Fahrenheit for the US view of an Australian recipe', () => {

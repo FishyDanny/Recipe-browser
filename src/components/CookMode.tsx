@@ -257,7 +257,9 @@ function CookModeScreen({ recipe, onClose }: { recipe: CookModeRecipe; onClose: 
             {recipe.ingredients.map((ingredient, index) => {
               const shown = convertIngredient(ingredient, options);
               const done = checked.has(index);
-              const text = [shown.quantity, shown.unit, shown.name].filter(Boolean).join(' ');
+              const text =
+                [shown.quantity, shown.unit, shown.name].filter(Boolean).join(' ') +
+                (shown.equivalent ? ` (${shown.equivalent})` : '');
               return (
                 <li key={`${ingredient.name}-${index}`}>
                   <label
