@@ -1,23 +1,52 @@
 import Stripe from 'stripe';
+import { NextResponse } from 'next/server';
 
-export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+/**
+ * Payments are switched off until the Family plan is built and the owner
+ * turns them on. Both a secret key and PAYMENTS_ENABLED=true are required,
+ * so a stray key in the environment cannot start taking money.
+ */
+export function paymentsEnabled(): boolean {
+  return (
+    process.env.PAYMENTS_ENABLED === 'true' &&
+    Boolean(process.env.STRIPE_SECRET_KEY)
+  );
+}
+
+let cachedClient: Stripe | null = null;
+
+/**
+ * Creates the Stripe client on first use instead of at import time, so
+ * `next build` and CI work without a Stripe key. Returns null while
+ * payments are off.
+ */
+export function getStripe(): Stripe | null {
+  if (!paymentsEnabled()) {
+    return null;
+  }
+  if (!cachedClient) {
+    cachedClient = new Stripe(process.env.STRIPE_SECRET_KEY as string);
+  }
+  return cachedClient;
+}
+
+export const PAYMENTS_OFF_MESSAGE =
+  "Payments aren't switched on yet. The Family plan is planned pricing only.";
+
+export function paymentsOffResponse() {
+  return NextResponse.json({ error: PAYMENTS_OFF_MESSAGE }, { status: 503 });
+}
 
 export const STRIPE_PLANS = {
-  pro: {
-    name: 'Recipe Browser Pro',
-    monthlyPriceId: process.env.STRIPE_PRO_MONTHLY_PRICE_ID!,
-    yearlyPriceId: process.env.STRIPE_PRO_YEARLY_PRICE_ID!,
-    monthlyPrice: 6.99,
-    yearlyPrice: 59.99,
+  family: {
+    name: 'RecipeBrowser Family',
+    monthlyPriceId: process.env.STRIPE_FAMILY_MONTHLY_PRICE_ID ?? '',
+    yearlyPriceId: process.env.STRIPE_FAMILY_YEARLY_PRICE_ID ?? '',
   },
 } as const;
 
 export type PlanKey = keyof typeof STRIPE_PLANS;
 
-export function getPlanDetails(key: PlanKey) {
-  return STRIPE_PLANS[key];
-}
-
-export function isProSubscription(status: string | null | undefined): boolean {
+export function isPaidSubscription(status: string | null | undefined): boolean {
   return status === 'active';
 }

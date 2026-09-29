@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { stripe, STRIPE_PLANS, type PlanKey } from '@/lib/stripe';
+import { getStripe, paymentsOffResponse, STRIPE_PLANS, type PlanKey } from '@/lib/stripe';
 import { getSession } from '@/lib/auth-utils';
 import prisma from '@/lib/prisma';
 
 export async function POST(req: NextRequest) {
+  const stripe = getStripe();
+  if (!stripe) {
+    return paymentsOffResponse();
+  }
+
   try {
     const session = await getSession();
     if (!session?.user?.id) {
@@ -13,7 +18,9 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { planKey, billing } = body as { planKey: PlanKey; billing: 'monthly' | 'yearly' };
 
-    const plan = STRIPE_PLANS[planKey];
+    const plan = Object.prototype.hasOwnProperty.call(STRIPE_PLANS, planKey)
+      ? STRIPE_PLANS[planKey]
+      : undefined;
     if (!plan) {
       return NextResponse.json({ error: 'Invalid plan' }, { status: 400 });
     }
@@ -56,8 +63,8 @@ export async function POST(req: NextRequest) {
           quantity: 1,
         },
       ],
-      success_url: `${origin}/pro?success=true`,
-      cancel_url: `${origin}/pro?canceled=true`,
+      success_url: `${origin}/pricing?success=true`,
+      cancel_url: `${origin}/pricing?canceled=true`,
       metadata: {
         userId: session.user.id,
         planKey,
