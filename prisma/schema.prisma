@@ -19,6 +19,7 @@ model User {
   isPublicSaved Boolean   @default(true)
   xp            Int       @default(0)
   achievements  String?
+  role          UserRole  @default(user)
   stripeCustomerId String?  @unique
   subscriptionStatus SubscriptionStatus @default(free)
   subscriptionTier  String?   // "pro" etc.
@@ -40,6 +41,11 @@ model User {
   shoppingLists  ShoppingList[]
 
   @@map("user")
+}
+
+enum UserRole {
+  user
+  admin
 }
 
 enum SubscriptionStatus {
@@ -111,6 +117,13 @@ enum Difficulty {
   Hard
 }
 
+// Which measuring set the recipe was written in. A "cup" is 250 ml in
+// Australia and about 237 ml in the US, so the unit alone is ambiguous.
+enum MeasureSystem {
+  metric
+  us
+}
+
 // --- Domain Models ---
 
 model Recipe {
@@ -122,6 +135,7 @@ model Recipe {
   cookTime    Int?     // in minutes
   servings    Int      @default(4)
   difficulty  Difficulty?
+  measureSystem MeasureSystem @default(metric)
   ingredients String   // JSON stringified array of { name: string, quantity: string }
   instructions String  // JSON stringified array of strings
   photos      String?  // JSON stringified array of strings (URLs)
@@ -136,6 +150,7 @@ model Recipe {
 
   // Remix / Fork System
   parentRecipeId String?
+  remixNote      String?  // what the remixer says they changed
   parentRecipe   Recipe?  @relation("Remixes", fields: [parentRecipeId], references: [id])
   remixes        Recipe[] @relation("Remixes")
 
@@ -183,7 +198,7 @@ model Comment {
 
 model Rating {
   id        String   @id @default(cuid())
-  value     Int      // 1-5
+  value     Int      // 1-5, enforced by a CHECK constraint in the migrations
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   

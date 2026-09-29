@@ -132,7 +132,7 @@ suites run in GitHub Actions on every push.
 ```bash
 npm install
 cp .env.example .env     # set DATABASE_URL and BETTER_AUTH_SECRET
-npm run db:push          # apply the Prisma schema
+npm run db:migrate:deploy  # apply the migrations
 npm run prisma:seed      # optional — seed sample recipes
 npm run dev
 ```
