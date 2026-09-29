@@ -6,18 +6,8 @@ import { RecipeCard, RecipeWithDetails } from '@/components/RecipeCard';
 import { FamilyPlanCard } from '@/components/FamilyPlanCard';
 import { planForSubscription } from '@/lib/plans';
 import { ProfileHeader } from '@/components/ProfileHeader';
+import { getProfileHeaderData } from '@/lib/server/profile';
 import { SignOutButton } from '@/components/SignOutButton';
-
-async function getUserData(userId: string) {
-  return await prisma.user.findUnique({
-    where: { id: userId },
-    include: {
-      _count: {
-        select: { recipes: true, followedBy: true, following: true },
-      },
-    },
-  });
-}
 
 async function getUserRecipes(userId: string) {
   return await prisma.recipe.findMany({
@@ -66,13 +56,15 @@ export default async function ProfilePage({
   const { tab } = await searchParams;
   const activeTab = tab === 'saved' ? 'saved' : 'recipes';
 
-  const [userData, createdRecipes, savedRecipes] = await Promise.all([
-    getUserData(session.user.id),
+  const [profile, subscription, createdRecipes, savedRecipes] = await Promise.all([
+    getProfileHeaderData(session.user.id),
+    // Read on the server only; never passed to a client component.
+    prisma.user.findUnique({ where: { id: session.user.id }, select: { subscriptionStatus: true } }),
     getUserRecipes(session.user.id),
     getSavedRecipes(session.user.id),
   ]);
 
-  if (!userData) redirect('/');
+  if (!profile) redirect('/');
 
   const recipesToDisplay =
     activeTab === 'saved' ? savedRecipes : createdRecipes;
@@ -89,19 +81,11 @@ export default async function ProfilePage({
       </div>
 
       <ProfileHeader
-        user={{
-          ...userData,
-          xp: userData.xp, // Pass XP
-          _count: {
-            recipes: userData._count.recipes,
-            followers: userData._count.followedBy,
-            following: userData._count.following,
-          },
-        }}
+        user={profile.user}
         isCurrentUser={true}
       />
 
-      <FamilyPlanCard plan={planForSubscription(userData.subscriptionStatus)} familyMembers={0} />
+      <FamilyPlanCard plan={planForSubscription(subscription?.subscriptionStatus)} familyMembers={0} />
 
       {/* Tabs */}
       <div className="flex gap-8 border-b border-stone-200 mb-8">

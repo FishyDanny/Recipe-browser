@@ -4,33 +4,11 @@ import { getSession } from '@/lib/auth-utils';
 import { notFound, redirect } from 'next/navigation';
 import { RecipeCard, RecipeWithDetails } from '@/components/RecipeCard';
 import { ProfileHeader } from '@/components/ProfileHeader';
+import { getProfileHeaderData } from '@/lib/server/profile';
 
 interface PageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ tab?: string }>;
-}
-
-async function getUserData(userId: string, currentUserId?: string) {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    include: {
-      _count: {
-        select: { recipes: true, followedBy: true, following: true },
-      },
-      followedBy: currentUserId
-        ? {
-            where: { followerId: currentUserId },
-          }
-        : false,
-    },
-  });
-
-  if (!user) return null;
-
-  return {
-    ...user,
-    isFollowing: user.followedBy?.length > 0,
-  };
 }
 
 async function getUserRecipes(userId: string) {
@@ -82,8 +60,9 @@ export default async function PublicProfilePage({
     redirect('/profile');
   }
 
-  const userData = await getUserData(id, session?.user?.id);
-  if (!userData) notFound();
+  const profile = await getProfileHeaderData(id, session?.user?.id);
+  if (!profile) notFound();
+  const userData = profile.user;
 
   const activeTab = tab === 'saved' ? 'saved' : 'recipes';
 
@@ -106,16 +85,9 @@ export default async function PublicProfilePage({
   return (
     <div className="container mx-auto px-4 py-8">
       <ProfileHeader
-        user={{
-          ...userData,
-          _count: {
-            recipes: userData._count.recipes,
-            followers: userData._count.followedBy,
-            following: userData._count.following,
-          },
-        }}
+        user={userData}
         isCurrentUser={false}
-        isFollowing={userData.isFollowing}
+        isFollowing={profile.isFollowing}
       />
 
       {/* Tabs */}
