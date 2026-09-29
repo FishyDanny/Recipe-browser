@@ -4,6 +4,9 @@ import path from 'path';
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // Put page metadata (title, description) in the <head> for every client
+  // instead of streaming it into the body, so link previews and crawlers see it.
+  htmlLimitedBots: /.*/,
   distDir: process.env.TEST_DIST_DIR || '.next',
   turbopack: {
     root: path.resolve(__dirname),

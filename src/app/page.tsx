@@ -176,12 +176,12 @@ export default async function HomePage() {
 
       {!isAuthenticated && (
         <section aria-labelledby="tree-intro" className="container mx-auto px-4 py-16 grid md:grid-cols-2 gap-10 items-center">
-          <div className="order-2 md:order-1 rounded-3xl overflow-hidden border border-stone-200 shadow-sm bg-white">
+          <div className="order-2 md:order-1 rounded-3xl overflow-hidden shadow-sm">
             <Image
               src="/screenshots/family-tree.png"
               alt="The family recipe tree on Kate's slow-cooker lamb shanks: Nan's original, Kate's and Tom's versions, with a link to what changed."
-              width={1200}
-              height={760}
+              width={910}
+              height={427}
               sizes="(min-width: 768px) 50vw, 100vw"
               className="w-full h-auto"
             />

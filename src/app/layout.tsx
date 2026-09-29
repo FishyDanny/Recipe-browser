@@ -26,7 +26,18 @@ const displayFont = Fraunces({
 const SITE_DESCRIPTION =
   "Keep your family's recipes in one place, convert US recipes to Australian cups, spoons and °C, and see how each version has changed."
 
+/** The public address of the site, used for canonical and share links. */
+function siteUrl(): URL {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL || process.env.BETTER_AUTH_URL || 'http://localhost:3000';
+  try {
+    return new URL(raw.replace(/^["']|["']$/g, ''));
+  } catch {
+    return new URL('http://localhost:3000');
+  }
+}
+
 export const metadata: Metadata = {
+  metadataBase: siteUrl(),
   title: {
     default: 'RecipeBrowser: family recipes in Australian measures',
     template: '%s | RecipeBrowser',

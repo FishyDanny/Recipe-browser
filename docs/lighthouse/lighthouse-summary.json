@@ -1,0 +1,56 @@
+[
+  {
+    "url": "http://localhost:5500/",
+    "preset": "mobile",
+    "runs": 3,
+    "performance": 95,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100
+  },
+  {
+    "url": "http://localhost:5500/",
+    "preset": "desktop",
+    "runs": 3,
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100
+  },
+  {
+    "url": "http://localhost:5500/recipes/buttermilk-pancakes",
+    "preset": "mobile",
+    "runs": 3,
+    "performance": 94,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100
+  },
+  {
+    "url": "http://localhost:5500/recipes/buttermilk-pancakes",
+    "preset": "desktop",
+    "runs": 3,
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100
+  },
+  {
+    "url": "http://localhost:5500/pricing",
+    "preset": "mobile",
+    "runs": 3,
+    "performance": 95,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100
+  },
+  {
+    "url": "http://localhost:5500/pricing",
+    "preset": "desktop",
+    "runs": 3,
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100
+  }
+]

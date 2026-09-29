@@ -1,39 +1,60 @@
-import * as math from 'mathjs';
+const UNICODE_FRACTIONS: Record<string, string> = {
+  '¼': ' 1/4',
+  '½': ' 1/2',
+  '¾': ' 3/4',
+  '⅓': ' 1/3',
+  '⅔': ' 2/3',
+  '⅛': ' 1/8',
+};
 
+function parseFraction(text: string): number | null {
+  const match = /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(text);
+  if (!match) return null;
+  const denominator = Number(match[2]);
+  if (denominator === 0) return null;
+  return Number(match[1]) / denominator;
+}
+
+/**
+ * Reads amounts such as "2", "1.5", "1/2", "1 1/2" or "1½". Returns null for
+ * text like "to taste". A range such as "2-3" reads as its first number.
+ * Written by hand rather than with mathjs, which added a large library to
+ * every recipe page for this one job.
+ */
 export function parseIngredientQuantity(rawQuantity: string | number) {
   if (typeof rawQuantity === 'number') {
     return Number.isFinite(rawQuantity) ? rawQuantity : null;
   }
 
-  const quantity = rawQuantity.trim();
+  let quantity = rawQuantity.trim();
+  for (const [symbol, replacement] of Object.entries(UNICODE_FRACTIONS)) {
+    quantity = quantity.split(symbol).join(replacement);
+  }
+  quantity = quantity.trim();
   if (!quantity) {
     return null;
   }
 
-  try {
-    if (quantity.includes('/')) {
-      const parts = quantity.split(' ').filter(Boolean);
-
-      if (parts.length === 2) {
-        const whole = Number.parseFloat(parts[0]);
-        const fraction = math.number(math.fraction(parts[1]));
-
-        if (Number.isFinite(whole) && Number.isFinite(fraction)) {
-          return whole + fraction;
-        }
-      } else {
-        const fraction = math.number(math.fraction(quantity));
-        if (Number.isFinite(fraction)) {
-          return fraction;
-        }
+  if (quantity.includes('/')) {
+    const parts = quantity.split(/\s+/).filter(Boolean);
+    if (parts.length === 2) {
+      const whole = Number.parseFloat(parts[0]);
+      const fraction = parseFraction(parts[1]);
+      if (Number.isFinite(whole) && fraction !== null) {
+        return whole + fraction;
+      }
+    } else if (parts.length === 1) {
+      const fraction = parseFraction(parts[0]);
+      if (fraction !== null) {
+        return fraction;
       }
     }
-
-    const parsed = Number.parseFloat(quantity);
-    return Number.isFinite(parsed) ? parsed : null;
-  } catch {
+    // A slash we could not read (such as "1/0") is not a number.
     return null;
   }
+
+  const parsed = Number.parseFloat(quantity);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 export function formatIngredientQuantity(value: number) {
