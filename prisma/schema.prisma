@@ -305,7 +305,7 @@ enum ImpressionType {
   click
 }
 
-// --- Meal Planner (Pro Feature) ---
+// --- Meal plan (Family feature, open to everyone during the free beta) ---
 
 model MealPlan {
   id        String   @id @default(cuid())
@@ -329,7 +329,7 @@ enum MealType {
   snack
 }
 
-// --- Shopping List (Pro Feature) ---
+// --- Shopping list (Family feature, open to everyone during the free beta) ---
 
 model ShoppingList {
   id        String   @id @default(cuid())
@@ -353,6 +353,11 @@ model ShoppingListItem {
   quantity       String?
   isChecked      Boolean  @default(false)
   sourceRecipeId String?
+  // Supermarket aisle, guessed from the ingredient name (src/lib/shopping-list.ts).
+  aisle          String?
+  // Set on items added from the meal plan: name, unit and measuring system.
+  // Items added by hand have none.
+  mergeKey       String?
   createdAt      DateTime @default(now())
 
   @@index([shoppingListId])

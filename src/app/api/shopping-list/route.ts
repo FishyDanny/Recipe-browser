@@ -1,88 +1,67 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getSession } from '@/lib/auth-utils';
 import prisma from '@/lib/prisma';
+import { canUseFeature, familyPlanRequiredResponse } from '@/lib/server/family-access';
+import { aisleFor } from '@/lib/shopping-list';
+import { getOrCreateList, shoppingItemSelect } from '@/lib/server/shopping-list-store';
 
-async function getSubscriptionStatus(userId: string): Promise<string> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { subscriptionStatus: true },
-  });
-  return user?.subscriptionStatus ?? 'free';
-}
+const addSchema = z.object({
+  ingredientName: z.string().trim().min(1, 'Type what you need.').max(200),
+  quantity: z.string().trim().max(60).nullish(),
+});
 
+/** GET: the signed-in cook's shopping list items. */
 export async function GET() {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: 'Log in to see your shopping list.' }, { status: 401 });
+  if (!(await canUseFeature(session.user.id, 'mergedShoppingList'))) return familyPlanRequiredResponse();
+
   try {
-    const session = await getSession();
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
-    }
-
-    const subscriptionStatus = await getSubscriptionStatus(session.user.id);
-    if (subscriptionStatus !== 'active') {
-      return NextResponse.json({ error: 'Pro subscription required' }, { status: 403 });
-    }
-
-    const list = await prisma.shoppingList.findFirst({
-      where: { userId: session.user.id },
-      include: { items: { orderBy: { createdAt: 'asc' } } },
+    const list = await getOrCreateList(session.user.id);
+    const items = await prisma.shoppingListItem.findMany({
+      where: { shoppingListId: list.id },
+      select: shoppingItemSelect,
+      orderBy: { createdAt: 'asc' },
     });
-
-    if (!list) {
-      const newList = await prisma.shoppingList.create({
-        data: { userId: session.user.id },
-        include: { items: true },
-      });
-      return NextResponse.json(newList);
-    }
-
-    return NextResponse.json(list);
+    return NextResponse.json({ id: list.id, items });
   } catch (error) {
     console.error('Shopping list fetch error:', error);
-    return NextResponse.json({ error: 'Failed to fetch shopping list' }, { status: 500 });
+    return NextResponse.json({ error: "Couldn't load your shopping list. Try again." }, { status: 500 });
   }
 }
 
+/** POST { ingredientName, quantity? }: adds an item by hand. */
 export async function POST(req: NextRequest) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: 'Log in to use the shopping list.' }, { status: 401 });
+  if (!(await canUseFeature(session.user.id, 'mergedShoppingList'))) return familyPlanRequiredResponse();
+
+  let body: unknown;
   try {
-    const session = await getSession();
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
-    }
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Request body must be JSON.' }, { status: 400 });
+  }
+  const parsed = addSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Check the item and try again.' }, { status: 400 });
+  }
 
-    const subscriptionStatus = await getSubscriptionStatus(session.user.id);
-    if (subscriptionStatus !== 'active') {
-      return NextResponse.json({ error: 'Pro subscription required' }, { status: 403 });
-    }
-
-    const body = await req.json();
-    const { ingredientName, quantity, sourceRecipeId } = body as {
-      ingredientName: string;
-      quantity?: string;
-      sourceRecipeId?: string;
-    };
-
-    let list = await prisma.shoppingList.findFirst({
-      where: { userId: session.user.id },
-    });
-
-    if (!list) {
-      list = await prisma.shoppingList.create({
-        data: { userId: session.user.id },
-      });
-    }
-
+  try {
+    const list = await getOrCreateList(session.user.id);
     const item = await prisma.shoppingListItem.create({
       data: {
         shoppingListId: list.id,
-        ingredientName,
-        quantity: quantity ?? null,
-        sourceRecipeId: sourceRecipeId ?? null,
+        ingredientName: parsed.data.ingredientName,
+        quantity: parsed.data.quantity || null,
+        aisle: aisleFor(parsed.data.ingredientName),
       },
+      select: shoppingItemSelect,
     });
-
     return NextResponse.json(item, { status: 201 });
   } catch (error) {
     console.error('Shopping list add error:', error);
-    return NextResponse.json({ error: 'Failed to add item' }, { status: 500 });
+    return NextResponse.json({ error: "Couldn't add that item. Try again." }, { status: 500 });
   }
 }

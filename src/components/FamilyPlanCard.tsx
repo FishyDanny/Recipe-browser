@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Users } from 'lucide-react';
-import { checkLimit, LIMITS_ENFORCED, PLANS, formatAud, type PlanId } from '@/lib/plans';
+import { canUseFamilyFeature, checkLimit, LIMITS_ENFORCED, PLANS, formatAud, type PlanId } from '@/lib/plans';
 
 interface FamilyPlanCardProps {
   plan: PlanId;
@@ -9,13 +9,14 @@ interface FamilyPlanCardProps {
 }
 
 /**
- * Shows where a cook stands against the Family plan's limit and what the
- * planned plan would add. Display only during the free beta.
+ * Shows where a cook stands against the Family plan's limit, what the
+ * planned plan would add, and a way into the Family features that are built.
  */
 export function FamilyPlanCard({ plan, familyMembers }: FamilyPlanCardProps) {
   const family = PLANS.family;
   const current = checkLimit(plan, 'familyMembers', familyMembers);
   const hasFamilyPlan = plan === 'family';
+  const canPlan = canUseFamilyFeature(plan, 'mealPlan');
 
   return (
     <section
@@ -40,18 +41,36 @@ export function FamilyPlanCard({ plan, familyMembers }: FamilyPlanCardProps) {
             </p>
           )}
           {!LIMITS_ENFORCED && (
-            <p className="text-sm text-stone-600 mt-1">Free beta: this is planned, not built yet, and nothing is charged.</p>
+            <p className="text-sm text-stone-600 mt-1">
+              Free beta: the private cookbook is planned, not built yet, and nothing is charged.
+            </p>
+          )}
+          {canPlan && (
+            <p className="text-stone-700 mt-2">
+              The weekly meal plan and shopping list from the Family plan are ready
+              {LIMITS_ENFORCED ? '.' : ', free while we are in beta.'}
+            </p>
           )}
         </div>
       </div>
-      {!hasFamilyPlan && (
-        <Link
-          href="/pricing"
-          className="shrink-0 inline-flex justify-center px-5 py-2.5 rounded-full border border-stone-300 bg-white text-stone-900 font-semibold hover:bg-stone-100"
-        >
-          See planned pricing
-        </Link>
-      )}
+      <div className="shrink-0 flex flex-col sm:flex-row md:flex-col gap-2">
+        {canPlan && (
+          <Link
+            href="/plan"
+            className="inline-flex justify-center px-5 py-2.5 rounded-full bg-emerald-700 text-white font-semibold hover:bg-emerald-800"
+          >
+            Plan this week
+          </Link>
+        )}
+        {!hasFamilyPlan && (
+          <Link
+            href="/pricing"
+            className="inline-flex justify-center px-5 py-2.5 rounded-full border border-stone-300 bg-white text-stone-900 font-semibold hover:bg-stone-100"
+          >
+            See planned pricing
+          </Link>
+        )}
+      </div>
     </section>
   );
 }

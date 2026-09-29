@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 
-const PROTECTED_ROUTES = ['/recipes/create', '/profile', '/share'];
+const PROTECTED_ROUTES = ['/recipes/create', '/profile', '/share', '/plan'];
 
 function hasSessionCookie(request: NextRequest): boolean {
   return Boolean(
@@ -45,5 +45,5 @@ export default async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/recipes/create/:path*', '/profile/:path*', '/share/:path*', '/admin', '/admin/:path*'],
+  matcher: ['/recipes/create/:path*', '/profile/:path*', '/share/:path*', '/plan', '/plan/:path*', '/admin', '/admin/:path*'],
 };

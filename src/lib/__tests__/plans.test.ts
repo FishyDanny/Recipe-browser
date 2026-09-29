@@ -1,8 +1,10 @@
 import {
   PLANS,
   LIMITS_ENFORCED,
+  canUseFamilyFeature,
   checkLimit,
   formatAud,
+  isFamilyFeatureBuilt,
   hasFeature,
   planForSubscription,
   yearlySavingPercent,
@@ -40,5 +42,27 @@ describe('plans', () => {
     expect(planForSubscription('active')).toBe('family');
     expect(planForSubscription('past_due')).toBe('free');
     expect(planForSubscription(null)).toBe('free');
+  });
+
+  it('opens built Family features to everyone while limits are not enforced', () => {
+    expect(canUseFamilyFeature('free', 'mealPlan')).toBe(true);
+    expect(canUseFamilyFeature('free', 'mergedShoppingList')).toBe(true);
+    expect(canUseFamilyFeature('family', 'mealPlan')).toBe(true);
+  });
+
+  it('keeps built Family features to the Family plan once limits are enforced', () => {
+    expect(canUseFamilyFeature('free', 'mealPlan', true)).toBe(false);
+    expect(canUseFamilyFeature('free', 'mergedShoppingList', true)).toBe(false);
+    expect(canUseFamilyFeature('family', 'mealPlan', true)).toBe(true);
+    expect(canUseFamilyFeature('family', 'mergedShoppingList', true)).toBe(true);
+  });
+
+  it('never opens a Family feature that is not built', () => {
+    expect(isFamilyFeatureBuilt('privateCookbook')).toBe(false);
+    expect(isFamilyFeatureBuilt('pdfExport')).toBe(false);
+    for (const enforced of [true, false]) {
+      expect(canUseFamilyFeature('family', 'privateCookbook', enforced)).toBe(false);
+      expect(canUseFamilyFeature('family', 'pdfExport', enforced)).toBe(false);
+    }
   });
 });

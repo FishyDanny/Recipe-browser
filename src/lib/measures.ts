@@ -142,7 +142,7 @@ export function normaliseUnit(unit: string | undefined): NormalisedUnit {
   return known ?? { kind: 'other', label: raw };
 }
 
-function pluralise(label: string, amount: number): string {
+export function pluralise(label: string, amount: number): string {
   if (!label || amount <= 1) return label;
   return PLURAL_LABELS[label] ?? label;
 }
@@ -330,7 +330,10 @@ export function formatGrams(grams: number): { quantity: string; unit: string } {
 }
 
 export function formatMillilitres(ml: number): { quantity: string; unit: string } {
-  if (ml >= 1000) return { quantity: trimNumber(roundTo(ml, 50) / 1000), unit: 'litres' };
+  if (ml >= 1000) {
+    const litres = trimNumber(roundTo(ml, 50) / 1000);
+    return { quantity: litres, unit: litres === '1' ? 'litre' : 'litres' };
+  }
   if (ml >= 500) return { quantity: trimNumber(roundTo(ml, 10)), unit: 'ml' };
   if (ml >= 20) return { quantity: trimNumber(roundTo(ml, 5)), unit: 'ml' };
   return { quantity: trimNumber(Math.max(1, Math.round(ml))), unit: 'ml' };

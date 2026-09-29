@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { User, LogOut, ChevronDown } from 'lucide-react';
+import { User, LogOut, ChevronDown, CalendarDays } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { signOut } from '@/lib/auth-client';
 
@@ -86,6 +86,13 @@ export function UserMenu({ user }: UserMenuProps) {
             onClick={() => setIsOpen(false)}
           >
             <User size={18} /> Your profile
+          </Link>
+          <Link
+            href="/plan"
+            className="flex items-center gap-3 px-4 py-2.5 text-sm text-stone-600 hover:bg-stone-50 hover:text-emerald-700 transition-colors"
+            onClick={() => setIsOpen(false)}
+          >
+            <CalendarDays size={18} /> Meal plan and shopping
           </Link>
 
           <div className="border-t border-stone-100 my-2 pt-2">

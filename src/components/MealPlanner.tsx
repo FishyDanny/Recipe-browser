@@ -1,247 +1,277 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { Calendar, Plus, X, Loader2 } from 'lucide-react';
-import type { MealType } from '@prisma/client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { Loader2, Plus, X } from 'lucide-react';
+import { Dialog } from './Dialog';
+import { MEAL_TYPES, addDays, formatDayLabel, weekDays, type MealTypeKey } from '@/lib/meal-plan';
 
-interface MealPlanEntry {
+export interface MealPlanEntry {
   id: string;
   date: string;
-  mealType: MealType;
-  recipe: { id: string; title: string; slug: string; photos: string | null };
+  mealType: MealTypeKey;
+  recipe: { id: string; title: string; slug: string; servings: number };
+}
+
+interface RecipeResult {
+  id: string;
+  title: string;
+  slug: string;
+}
+
+interface Slot {
+  date: string;
+  mealType: MealTypeKey;
+  label: string;
 }
 
 interface MealPlannerProps {
-  isPro: boolean;
+  /** Monday of the week shown, as YYYY-MM-DD. */
+  week: string;
+  /** Today in the cook's time zone, to mark the current day. */
+  today: string;
+  /** Called after the plan changes, so the shopping list can offer to update. */
+  onPlanChange?: () => void;
 }
 
-const MEAL_TYPES: { key: MealType; label: string }[] = [
-  { key: 'breakfast', label: 'Breakfast' },
-  { key: 'lunch', label: 'Lunch' },
-  { key: 'dinner', label: 'Dinner' },
-  { key: 'snack', label: 'Snack' },
-];
-
-function getWeekDays(): Date[] {
-  const today = new Date();
-  const startOfWeek = new Date(today);
-  startOfWeek.setDate(today.getDate() - today.getDay());
-  return Array.from({ length: 7 }, (_, i) => {
-    const day = new Date(startOfWeek);
-    day.setDate(startOfWeek.getDate() + i);
-    return day;
-  });
+interface ApiError {
+  error?: string;
 }
 
-function formatDate(date: Date): string {
-  return date.toISOString().split('T')[0];
-}
+const slotKey = (date: string, mealType: MealTypeKey) => `${date}|${mealType}`;
 
-function formatDayLabel(date: Date): string {
-  return date.toLocaleDateString('en-AU', { weekday: 'short', month: 'short', day: 'numeric' });
-}
-
-export function MealPlanner({ isPro }: MealPlannerProps) {
-  const [plans, setPlans] = useState<MealPlanEntry[]>([]);
+export function MealPlanner({ week, today, onPlanChange }: MealPlannerProps) {
+  const [entries, setEntries] = useState<MealPlanEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [adding, setAdding] = useState<string | null>(null); // key: "date-mealType"
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<{ id: string; title: string; slug: string }[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [slot, setSlot] = useState<Slot | null>(null);
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<RecipeResult[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [dialogError, setDialogError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const searchRequest = useRef(0);
 
-  const [weekDays] = useState(getWeekDays);
+  const days = weekDays(week);
 
-  const fetchWeekPlans = useCallback(async () => {
+  const loadWeek = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
     try {
-      const start = formatDate(weekDays[0]);
-      const end = formatDate(weekDays[6]);
-      const res = await fetch(`/api/meal-plans?start=${start}&end=${end}`);
-      if (res.ok) {
-        const data = await res.json();
-        setPlans(data);
-      }
+      const res = await fetch(`/api/meal-plans?start=${week}&end=${addDays(week, 6)}`);
+      if (!res.ok) throw new Error(String(res.status));
+      const data: MealPlanEntry[] = await res.json();
+      setEntries(data);
     } catch {
-      // ignore
+      setLoadError("Couldn't load your meal plan. Refresh the page to try again.");
     } finally {
       setLoading(false);
     }
-  }, [weekDays]);
+  }, [week]);
 
   useEffect(() => {
-    // Load this week's plan once on mount; state updates happen after the fetch resolves.
-    fetchWeekPlans().catch(() => undefined);
-  }, [fetchWeekPlans]);
+    // Loads the week shown; state is set once the request finishes.
+    loadWeek().catch(() => undefined);
+  }, [loadWeek]);
 
-  async function searchRecipes(query: string) {
-    if (!query.trim()) {
-      setSearchResults([]);
-      return;
-    }
-    try {
-      const res = await fetch(`/api/recipes?search=${encodeURIComponent(query)}&limit=5`);
-      if (res.ok) {
-        const data = await res.json();
-        setSearchResults(data);
+  useEffect(() => {
+    if (!slot) return;
+    const term = query.trim();
+    const request = ++searchRequest.current;
+    const timer = window.setTimeout(async () => {
+      setSearching(true);
+      try {
+        const params = new URLSearchParams({ limit: '8' });
+        if (term) params.set('search', term);
+        const res = await fetch(`/api/recipes?${params.toString()}`);
+        if (!res.ok) throw new Error(String(res.status));
+        const data: RecipeResult[] = await res.json();
+        if (request === searchRequest.current) setResults(data);
+      } catch {
+        if (request === searchRequest.current) setResults([]);
+      } finally {
+        if (request === searchRequest.current) setSearching(false);
       }
-    } catch {
-      // ignore
-    }
-  }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [query, slot]);
 
-  async function addPlan(date: string, mealType: MealType, recipeId: string) {
-    setAdding(`${date}-${mealType}`);
+  const openSlot = (date: string, mealType: MealTypeKey, label: string) => {
+    setSlot({ date, mealType, label });
+    setQuery('');
+    setResults([]);
+    setDialogError(null);
+  };
+
+  const closeSlot = () => {
+    if (saving) return;
+    setSlot(null);
+  };
+
+  const addRecipe = async (recipe: RecipeResult) => {
+    if (!slot || saving) return;
+    setSaving(true);
+    setDialogError(null);
     try {
       const res = await fetch('/api/meal-plans', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ date, mealType, recipeId }),
+        body: JSON.stringify({ date: slot.date, mealType: slot.mealType, recipeId: recipe.id }),
       });
-      if (res.ok) {
-        await fetchWeekPlans();
+      if (!res.ok) {
+        const data: ApiError = await res.json().catch(() => ({}));
+        setDialogError(data.error ?? "Couldn't add that meal. Try again.");
+        return;
       }
+      const entry: MealPlanEntry = await res.json();
+      setEntries((current) => [...current, entry]);
+      setSlot(null);
+      onPlanChange?.();
     } catch {
-      // ignore
+      setDialogError("Couldn't reach RecipeBrowser. Check your connection and try again.");
     } finally {
-      setAdding(null);
-      setSearchQuery('');
-      setSearchResults([]);
+      setSaving(false);
     }
-  }
+  };
 
-  async function removePlan(planId: string) {
+  const removeEntry = async (entry: MealPlanEntry) => {
+    setRemoveError(null);
+    const previous = entries;
+    setEntries((current) => current.filter((item) => item.id !== entry.id));
     try {
-      const res = await fetch(`/api/meal-plans/${planId}`, { method: 'DELETE' });
-      if (res.ok) {
-        setPlans((prev) => prev.filter((p) => p.id !== planId));
-      }
+      const res = await fetch(`/api/meal-plans/${entry.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(String(res.status));
+      onPlanChange?.();
     } catch {
-      // ignore
+      setEntries(previous);
+      setRemoveError(`Couldn't remove ${entry.recipe.title}. Try again.`);
     }
-  }
+  };
 
-  if (!isPro) {
-    return (
-      <div className="bg-stone-50 rounded-2xl border border-stone-200 p-8 text-center">
-        <Calendar size={32} className="text-stone-400 mx-auto mb-3" />
-        <h3 className="font-bold text-stone-800 mb-1">Meal Planner</h3>
-        <p className="text-stone-500 text-sm mb-4">
-          Plan your week with drag-and-drop recipe scheduling.
-        </p>
-        <a
-          href="/pro"
-          className="inline-block bg-emerald-600 text-white px-6 py-2 rounded-full font-bold text-sm hover:bg-emerald-700 transition-colors"
-        >
-          Upgrade to Pro
-        </a>
-      </div>
-    );
-  }
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center p-12">
-        <Loader2 className="animate-spin text-stone-400" />
-      </div>
-    );
-  }
+  const bySlot = new Map(entries.map((entry) => [slotKey(entry.date, entry.mealType), entry]));
 
   return (
-    <div className="bg-white rounded-2xl border border-stone-200 p-6">
-      <div className="flex items-center gap-2 mb-6">
-        <Calendar size={24} className="text-emerald-600" />
-        <h2 className="text-xl font-bold text-stone-800">Meal Planner</h2>
-      </div>
+    <section aria-labelledby="meal-plan-heading" aria-busy={loading}>
+      <h2 id="meal-plan-heading" className="text-2xl font-bold text-stone-900 mb-4">
+        Meal plan
+      </h2>
 
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr>
-              <th className="p-2 text-left text-xs font-semibold text-stone-500 uppercase w-24">Meal</th>
-              {weekDays.map((day) => (
-                <th key={formatDate(day)} className="p-2 text-center text-xs font-semibold text-stone-500">
-                  {formatDayLabel(day)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {MEAL_TYPES.map(({ key, label }) => (
-              <tr key={key} className="border-t border-stone-100">
-                <td className="p-2 text-sm font-medium text-stone-600 align-top">{label}</td>
-                {weekDays.map((day) => {
-                  const date = formatDate(day);
-                  const cellKey = `${date}-${key}`;
-                  const plan = plans.find((p) => p.date === date && p.mealType === key);
-                  const isAddingToCell = adding === cellKey;
+      {loadError && (
+        <p role="alert" className="mb-4 text-red-700">
+          {loadError}
+        </p>
+      )}
+      {removeError && (
+        <p role="alert" className="mb-4 text-red-700">
+          {removeError}
+        </p>
+      )}
 
+      <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {days.map((day) => {
+          const dayLabel = formatDayLabel(day);
+          const isToday = day === today;
+          return (
+            <li
+              key={day}
+              className={`rounded-2xl border bg-white p-4 ${isToday ? 'border-tomato-400 ring-1 ring-tomato-300' : 'border-stone-200'}`}
+            >
+              <h3 className="font-bold text-stone-900 flex items-baseline justify-between gap-2">
+                {dayLabel}
+                {isToday && <span className="text-xs font-semibold uppercase tracking-wide text-tomato-800">Today</span>}
+              </h3>
+              <dl className="mt-3 space-y-2">
+                {MEAL_TYPES.map(({ key, label }) => {
+                  const entry = bySlot.get(slotKey(day, key));
+                  const slotName = `${dayLabel} ${label.toLowerCase()}`;
                   return (
-                    <td key={cellKey} className="p-1 align-top min-w-[120px]">
-                      {plan ? (
-                        <div className="bg-emerald-50 rounded-lg p-2 text-xs">
-                          <div className="font-medium text-emerald-800 truncate">{plan.recipe.title}</div>
-                          <button
-                            onClick={() => removePlan(plan.id)}
-                            className="mt-1 text-stone-400 hover:text-red-500 transition-colors"
-                          >
-                            <X size={12} />
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="relative">
-                          {isAddingToCell ? (
-                            <div className="bg-stone-50 rounded-lg p-2">
-                              <input
-                                type="text"
-                                value={searchQuery}
-                                onChange={(e) => {
-                                  setSearchQuery(e.target.value);
-                                  searchRecipes(e.target.value);
-                                }}
-                                placeholder="Search recipes..."
-                                className="w-full text-xs border border-stone-200 rounded px-2 py-1 mb-1"
-                                autoFocus
-                              />
-                              {searchResults.length > 0 && (
-                                <div className="absolute z-10 left-0 right-0 bg-white border border-stone-200 rounded-lg shadow-lg mt-1">
-                                  {searchResults.map((recipe) => (
-                                    <button
-                                      key={recipe.id}
-                                      onClick={() => addPlan(date, key, recipe.id)}
-                                      className="w-full text-left px-3 py-2 text-xs hover:bg-emerald-50 transition-colors truncate"
-                                    >
-                                      {recipe.title}
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
-                              <button
-                                onClick={() => {
-                                  setAdding(null);
-                                  setSearchQuery('');
-                                  setSearchResults([]);
-                                }}
-                                className="text-xs text-stone-400 hover:text-stone-600"
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              onClick={() => setAdding(cellKey)}
-                              className="w-full h-12 flex items-center justify-center text-stone-300 hover:text-emerald-500 hover:bg-emerald-50 rounded-lg transition-colors"
+                    <div key={key} className="flex items-start gap-2 min-h-9">
+                      <dt className="w-20 shrink-0 pt-1.5 text-sm text-stone-600">{label}</dt>
+                      <dd className="flex-1 min-w-0">
+                        {entry ? (
+                          <div className="flex items-start gap-1 rounded-lg bg-emerald-50 border border-emerald-100 px-2 py-1.5">
+                            <Link
+                              href={`/recipes/${entry.recipe.slug}`}
+                              className="flex-1 min-w-0 text-sm font-medium text-emerald-900 hover:underline break-words"
                             >
-                              <Plus size={16} />
+                              {entry.recipe.title}
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => removeEntry(entry)}
+                              aria-label={`Remove ${entry.recipe.title} from ${slotName}`}
+                              className="shrink-0 rounded p-0.5 text-stone-600 hover:text-red-700 hover:bg-white"
+                            >
+                              <X size={16} aria-hidden="true" />
                             </button>
-                          )}
-                        </div>
-                      )}
-                    </td>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => openSlot(day, key, slotName)}
+                            disabled={loading}
+                            aria-label={`Add a recipe for ${slotName}`}
+                            className="w-full inline-flex items-center gap-1 rounded-lg border border-dashed border-stone-300 px-2 py-1.5 text-sm text-stone-600 hover:border-emerald-500 hover:text-emerald-800 disabled:opacity-50"
+                          >
+                            <Plus size={14} aria-hidden="true" /> Add
+                          </button>
+                        )}
+                      </dd>
+                    </div>
                   );
                 })}
-              </tr>
+              </dl>
+            </li>
+          );
+        })}
+      </ol>
+
+      {slot && (
+        <Dialog title={`Add a recipe for ${slot.label}`} onClose={closeSlot} className="max-w-md">
+          <label htmlFor="meal-plan-search" className="block text-sm font-semibold text-stone-800 mb-1">
+            Search recipes
+          </label>
+          <input
+            id="meal-plan-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Lamb shanks, pancakes..."
+            className="w-full rounded-xl border border-stone-300 px-3 py-2.5 focus:ring-2 focus:ring-tomato-600 focus:border-transparent bg-white"
+          />
+          <p className="sr-only" role="status">
+            {searching ? 'Searching' : `${results.length} recipes found`}
+          </p>
+          {dialogError && (
+            <p role="alert" className="mt-3 text-sm text-red-700">
+              {dialogError}
+            </p>
+          )}
+          <ul className="mt-3 max-h-72 overflow-y-auto divide-y divide-stone-100">
+            {results.map((recipe) => (
+              <li key={recipe.id}>
+                <button
+                  type="button"
+                  onClick={() => addRecipe(recipe)}
+                  disabled={saving}
+                  className="w-full text-left px-2 py-2.5 text-stone-900 hover:bg-emerald-50 rounded-lg disabled:opacity-60"
+                >
+                  {recipe.title}
+                </button>
+              </li>
             ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          </ul>
+          {!searching && results.length === 0 && (
+            <p className="mt-3 text-sm text-stone-600">No recipes match. Try another word.</p>
+          )}
+          {(searching || saving) && (
+            <p className="mt-3 text-sm text-stone-600 inline-flex items-center gap-2">
+              <Loader2 size={16} className="animate-spin" aria-hidden="true" /> {saving ? 'Adding' : 'Searching'}
+            </p>
+          )}
+        </Dialog>
+      )}
+    </section>
   );
 }

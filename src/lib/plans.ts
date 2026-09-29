@@ -3,9 +3,11 @@
  *
  * RecipeBrowser is in a free beta. Everything social (saving, creating,
  * remixing, sharing, cook mode, scaling and the Aussie conversion) is free and
- * has no caps. The Family plan is planned pricing only: payments are off and
- * the Family features below are not built yet, so these limits are shown in
- * the UI but not enforced (LIMITS_ENFORCED is false).
+ * has no caps. The Family plan is planned pricing only and payments are off.
+ * Of its features, the weekly meal plan and the merged shopping list are
+ * built and open to every signed-in cook during the beta; the private family
+ * cookbook and the PDF cookbook are not built yet. Limits are shown in the UI
+ * but not enforced (LIMITS_ENFORCED is false).
  */
 
 export type PlanId = 'free' | 'family';
@@ -62,6 +64,13 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
   },
 };
 
+/** Family features that exist today. The rest are planned only. */
+export const BUILT_FAMILY_FEATURES: readonly FamilyFeature[] = ['mealPlan', 'mergedShoppingList'];
+
+export function isFamilyFeatureBuilt(feature: FamilyFeature): boolean {
+  return BUILT_FAMILY_FEATURES.includes(feature);
+}
+
 export const FAMILY_FEATURE_COPY: Record<FamilyFeature, { title: string; detail: string }> = {
   privateCookbook: {
     title: 'Private family cookbook',
@@ -69,11 +78,11 @@ export const FAMILY_FEATURE_COPY: Record<FamilyFeature, { title: string; detail:
   },
   mealPlan: {
     title: 'Weekly meal plan',
-    detail: 'Plan the week from the family cookbook.',
+    detail: 'Plan breakfast, lunch, dinner and snacks for the week.',
   },
   mergedShoppingList: {
     title: 'One shopping list for the week',
-    detail: 'Ingredients merged across the plan and grouped by supermarket aisle.',
+    detail: "Ingredients merged across the week's plan and grouped by supermarket aisle.",
   },
   pdfExport: {
     title: 'Print or PDF cookbook',
@@ -123,6 +132,21 @@ export function checkLimit(
 
 export function hasFeature(plan: PlanId, feature: FamilyFeature): boolean {
   return PLANS[plan].limits.features[feature];
+}
+
+/**
+ * The one gate for Family features. While limits are not enforced (the free
+ * beta), every built feature is open to every plan; once they are, only
+ * plans that include the feature get it. Features that are not built are
+ * never available.
+ */
+export function canUseFamilyFeature(
+  plan: PlanId,
+  feature: FamilyFeature,
+  enforced: boolean = LIMITS_ENFORCED
+): boolean {
+  if (!isFamilyFeatureBuilt(feature)) return false;
+  return enforced ? hasFeature(plan, feature) : true;
 }
 
 export function planForSubscription(status: string | null | undefined): PlanId {

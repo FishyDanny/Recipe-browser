@@ -6,6 +6,7 @@ import {
   LIMITS_ENFORCED,
   PLANS,
   formatAud,
+  isFamilyFeatureBuilt,
   yearlySavingPercent,
   type FamilyFeature,
 } from '@/lib/plans';
@@ -105,6 +106,14 @@ export default function PricingPage() {
                 <span>
                   <span className="font-semibold">{FAMILY_FEATURE_COPY[feature].title}.</span>{' '}
                   {FAMILY_FEATURE_COPY[feature].detail}
+                  {isFamilyFeatureBuilt(feature) && (
+                    <>
+                      {' '}
+                      <Link href="/plan" className="text-sm font-semibold text-emerald-800 underline hover:no-underline">
+                        Free to try in the beta
+                      </Link>
+                    </>
+                  )}
                 </span>
               </li>
             ))}
@@ -112,8 +121,9 @@ export default function PricingPage() {
           <div className="mt-8 rounded-2xl bg-white border border-tomato-200 p-4">
             <p className="font-semibold text-stone-900">Payments aren&apos;t switched on yet</p>
             <p className="text-sm text-stone-700 mt-1">
-              These features are not built yet. Tell us you are interested and we will email you when the Family plan
-              is ready. We won&apos;t charge anything without asking first.
+              The meal plan and shopping list are built and free for every signed-in cook during the beta. The private
+              cookbook and the PDF cookbook are not built yet. Tell us you are interested and we will email you when the
+              Family plan is ready. We won&apos;t charge anything without asking first.
             </p>
             <a
               href={REGISTER_INTEREST_HREF}
