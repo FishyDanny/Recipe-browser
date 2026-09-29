@@ -1,14 +1,11 @@
 import prisma from '@/lib/prisma';
 import { sanitizeImageSrc } from '@/lib/recipeDataSafety';
 import { CreateRecipeInput } from '@/schemas/recipe';
-import { customAlphabet } from 'nanoid';
+import { generateImportCode } from '@/lib/import-code';
 import { generateUniqueSlug } from '@/lib/slug';
 import type { Prisma } from '@prisma/client';
 
-const IMPORT_CODE_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const IMPORT_CODE_LENGTH = 8;
 const MAX_IMPORT_CODE_ATTEMPTS = 5;
-const generateImportCode = customAlphabet(IMPORT_CODE_ALPHABET, IMPORT_CODE_LENGTH);
 
 const recipeCardSelect = {
   id: true,

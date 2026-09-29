@@ -88,7 +88,11 @@ model Account {
   providerId   String
   accessToken  String?
   refreshToken String?
+  idToken      String?
   expiresAt    DateTime?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope        String?
   password     String?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
