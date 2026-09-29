@@ -63,15 +63,15 @@ function normalizeTags(tags?: string[]) {
 }
 
 function prepareRecipeMedia(data: CreateRecipeInput) {
-  const sanitizedPhotos = (data.photos ?? [])
+  const sanitisedPhotos = (data.photos ?? [])
     .map((photo) => sanitizeImageSrc(photo))
     .filter((photo): photo is string => photo !== null);
-  const sanitizedImageUrl = sanitizeImageSrc(data.imageUrl);
+  const sanitisedImageUrl = sanitizeImageSrc(data.imageUrl);
   const photos =
-    sanitizedPhotos.length > 0
-      ? JSON.stringify(sanitizedPhotos)
-      : sanitizedImageUrl
-        ? JSON.stringify([sanitizedImageUrl])
+    sanitisedPhotos.length > 0
+      ? JSON.stringify(sanitisedPhotos)
+      : sanitisedImageUrl
+        ? JSON.stringify([sanitisedImageUrl])
         : null;
   const instructions = data.instructions.map((instruction) => {
     const image = sanitizeImageSrc(instruction.image);
