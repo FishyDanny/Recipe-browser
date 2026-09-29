@@ -1,12 +1,16 @@
 import prisma from '@/lib/prisma';
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { getAdminUser } from '@/lib/auth-utils';
 import { BarChart3, Eye, MousePointerClick, Building2 } from 'lucide-react';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Admin Dashboard - Recipe Browser',
-  description: 'Sponsored recipe analytics and management dashboard.',
+  title: 'Admin',
+  robots: { index: false, follow: false },
 };
+
+export const dynamic = 'force-dynamic';
 
 async function getSponsorStats() {
   const [totalImpressions, totalClicks, activeSponsors, sponsoredRecipes] =
@@ -44,6 +48,10 @@ async function getSponsorStats() {
 }
 
 export default async function AdminDashboardPage() {
+  // Anyone who is not an admin gets a plain 404, so the page's existence is not revealed.
+  const admin = await getAdminUser();
+  if (!admin) notFound();
+
   const stats = await getSponsorStats();
   const ctr = stats.totalImpressions > 0
     ? ((stats.totalClicks / stats.totalImpressions) * 100).toFixed(2)

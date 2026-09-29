@@ -2,10 +2,14 @@ import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { prisma } from '@/lib/prisma';
 import { Resend } from 'resend';
-import { getResetPasswordEmailHtml } from '@/emails/reset-password';
+import { escapeHtml, getResetPasswordEmailHtml } from '@/emails/reset-password';
 
 // Only initialize Resend if the API key is present (prevents build errors in GitHub Actions)
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
+
+// Resend's shared onboarding@resend.dev sender only delivers to the Resend
+// account owner, so real mail needs a verified domain set in EMAIL_FROM.
+const EMAIL_FROM = process.env.EMAIL_FROM || 'RecipeBrowser <onboarding@resend.dev>';
 
 function normalizeOrigin(value: string | undefined) {
   if (!value) {
@@ -39,31 +43,14 @@ function extractOrigin(url: string | undefined) {
   }
 }
 
-function getRequestHostOrigin(request?: Request) {
-  if (!request) {
-    return undefined;
-  }
-
-  const forwardedHost = request.headers.get('x-forwarded-host');
-  const host = forwardedHost || request.headers.get('host');
-  if (!host) {
-    return undefined;
-  }
-
-  const forwardedProto = request.headers.get('x-forwarded-proto');
-  const protocol =
-    forwardedProto ||
-    (host.includes('localhost') || host.startsWith('127.0.0.1') ? 'http' : 'https');
-
-  return `${protocol}://${host}`;
-}
-
 function collectStaticTrustedOrigins() {
-  const originSet = new Set<string>([
-    'http://localhost:3000',
-    'http://127.0.0.1:3000',
-    'https://*.vercel.app',
-  ]);
+  // Only exact origins. A wildcard such as https://*.vercel.app would let any
+  // site deployed on that platform pass the CSRF origin check.
+  const originSet = new Set<string>();
+  if (process.env.NODE_ENV !== 'production') {
+    originSet.add('http://localhost:3000');
+    originSet.add('http://127.0.0.1:3000');
+  }
 
   const betterAuthUrlOrigin = extractOrigin(process.env.BETTER_AUTH_URL);
   if (betterAuthUrlOrigin) {
@@ -89,7 +76,7 @@ function collectStaticTrustedOrigins() {
   const extraOrigins = process.env.BETTER_AUTH_TRUSTED_ORIGINS
     ?.split(',')
     .map((origin) => normalizeOrigin(origin))
-    .filter((origin): origin is string => Boolean(origin));
+    .filter((origin): origin is string => typeof origin === 'string' && origin.length > 0 && !origin.includes('*'));
 
   extraOrigins?.forEach((origin) => originSet.add(origin));
 
@@ -102,20 +89,24 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
-    sendResetPassword: async ({ user, url, token }) => {
+    minPasswordLength: 8,
+    // Turn on once a verified email sender is configured, so paying users can always get back in.
+    requireEmailVerification: process.env.REQUIRE_EMAIL_VERIFICATION === 'true',
+    sendResetPassword: async ({ user, url }) => {
       if (!resend) {
-        console.warn(`[Mail Dev] No Resend API key found. Reset token: ${token}`);
+        // Never log the token or link: anyone reading the logs could take over the account.
+        console.warn('[mail] RESEND_API_KEY is not set, so the password reset email was not sent.');
         return;
       }
       try {
         const resetHtml = getResetPasswordEmailHtml({
-          userName: user.name || 'Chef',
+          userName: user.name || 'there',
           resetUrl: url,
         });
         await resend.emails.send({
-          from: 'Recipe Browser <onboarding@resend.dev>',
+          from: EMAIL_FROM,
           to: user.email,
-          subject: 'Reset your Recipe Browser password',
+          subject: 'Reset your RecipeBrowser password',
           html: resetHtml,
         });
       } catch (error) {
@@ -128,20 +119,20 @@ export const auth = betterAuth({
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
       if (!resend) {
-        console.warn(`[Mail Dev] No Resend API key found. Verif url: ${url}`);
+        console.warn('[mail] RESEND_API_KEY is not set, so the verification email was not sent.');
         return;
       }
       try {
         await resend.emails.send({
-          from: 'Recipe Browser <onboarding@resend.dev>',
+          from: EMAIL_FROM,
           to: user.email,
-          subject: 'Verify your Recipe Browser email address',
+          subject: 'Confirm your RecipeBrowser email address',
           html: `
             <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-              <h2>Welcome to Recipe Browser!</h2>
-              <p>Hi ${user.name || 'Chef'},</p>
+              <h2>Welcome to RecipeBrowser</h2>
+              <p>Hi ${escapeHtml(user.name || 'there')},</p>
               <p>Please verify your email address by clicking the button below:</p>
-              <a href="${url}" style="display: inline-block; padding: 12px 24px; background-color: #059669; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; margin-top: 16px;">
+              <a href="${escapeHtml(url)}" style="display: inline-block; padding: 12px 24px; background-color: #b8472b; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; margin-top: 16px;">
                 Verify Email
               </a>
               <p style="margin-top: 24px; color: #666; font-size: 14px;">
@@ -155,14 +146,7 @@ export const auth = betterAuth({
       }
     },
   },
-  trustedOrigins: async (request) => {
-    const originSet = new Set(collectStaticTrustedOrigins());
-    const requestOrigin = getRequestHostOrigin(request);
-
-    if (requestOrigin) {
-      originSet.add(requestOrigin);
-    }
-
-    return Array.from(originSet);
-  },
+  // Built once from configuration. The request's own Host or X-Forwarded-Host
+  // header is not trusted, because a client can set it.
+  trustedOrigins: collectStaticTrustedOrigins(),
 });

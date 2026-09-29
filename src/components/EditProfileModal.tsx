@@ -3,6 +3,9 @@
 import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import NextImage from 'next/image'
+import { MAX_SOURCE_FILE_BYTES } from '@/lib/image-limits'
+
+const AVATAR_SIZE = 256
 import { X, Loader2, Save, Upload } from 'lucide-react'
 import Cropper from 'react-easy-crop'
 
@@ -28,6 +31,7 @@ export function EditProfileModal({ initialBio, initialIsPublicSaved, initialImag
   const [zoom, setZoom] = useState(1)
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null)
   const [isCropping, setIsCropping] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   const onCropComplete = useCallback((croppedArea: Area, croppedAreaPixels: Area) => {
     setCroppedAreaPixels(croppedAreaPixels)
@@ -35,6 +39,10 @@ export function EditProfileModal({ initialBio, initialIsPublicSaved, initialImag
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
+      if (e.target.files[0].size > MAX_SOURCE_FILE_BYTES) {
+        setSaveError('That photo is too large. Try a smaller one.')
+        return
+      }
       const reader = new FileReader()
       reader.addEventListener('load', () => {
         setImageSrc(reader.result as string)
@@ -60,8 +68,10 @@ export function EditProfileModal({ initialBio, initialIsPublicSaved, initialImag
 
     if (!ctx) return ''
 
-    canvas.width = pixelCrop.width
-    canvas.height = pixelCrop.height
+    // Avatars show at 24 to 128 px, so a 256 px square is plenty and keeps
+    // the data URL small enough to sit in every page that shows the cook.
+    canvas.width = AVATAR_SIZE
+    canvas.height = AVATAR_SIZE
 
     ctx.drawImage(
       image,
@@ -71,11 +81,11 @@ export function EditProfileModal({ initialBio, initialIsPublicSaved, initialImag
       pixelCrop.height,
       0,
       0,
-      pixelCrop.width,
-      pixelCrop.height
+      AVATAR_SIZE,
+      AVATAR_SIZE
     )
 
-    return canvas.toDataURL('image/jpeg')
+    return canvas.toDataURL('image/jpeg', 0.85)
   }
 
   const handleSaveCrop = async () => {
@@ -105,6 +115,9 @@ export function EditProfileModal({ initialBio, initialIsPublicSaved, initialImag
       if (res.ok) {
         router.refresh()
         onClose()
+      } else {
+        const body: { error?: string } = await res.json().catch(() => ({}))
+        setSaveError(body.error ?? "Couldn't save your profile. Try again.")
       }
     } finally {
       setLoading(false)
@@ -115,13 +128,18 @@ export function EditProfileModal({ initialBio, initialIsPublicSaved, initialImag
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/50 backdrop-blur-sm">
       <div className="bg-white rounded-3xl w-full max-w-lg p-6 shadow-xl max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-center mb-6">
-          <h3 className="text-xl font-bold text-stone-800">Edit Profile</h3>
-          <button onClick={onClose} className="text-stone-400 hover:text-stone-600 p-2 hover:bg-stone-100 rounded-full transition-colors">
-            <X size={20} />
+          <h2 className="text-xl font-bold text-stone-900">Edit profile</h2>
+          <button onClick={onClose} aria-label="Close" className="text-stone-600 hover:text-stone-900 p-2 hover:bg-stone-100 rounded-full transition-colors">
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          {saveError && (
+            <p role="alert" className="text-sm text-red-700">
+              {saveError}
+            </p>
+          )}
           {/* Profile Picture Section */}
           <div className="space-y-4">
             <label className="block text-sm font-medium text-stone-600">Profile Picture</label>
