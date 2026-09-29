@@ -60,6 +60,13 @@ test.describe('Cooking a recipe', () => {
     await friend.close();
   });
 
+  test('an unknown recipe is a real 404', async ({ page }) => {
+    const res = await page.goto('/recipes/no-such-recipe');
+    expect(res?.status()).toBe(404);
+    const compare = await page.goto('/recipes/no-such-recipe/compare');
+    expect(compare?.status()).toBe(404);
+  });
+
   test('seeded share codes open their recipes', async ({ page }) => {
     const res = await page.request.get('/api/import/PANCAKE5');
     expect(res.status()).toBe(200);

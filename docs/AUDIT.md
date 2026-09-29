@@ -392,6 +392,7 @@ Implemented on `quality-pass` on 29 September 2026. Commits after the audit, old
 | `d5e8df8` | Removed mathjs (and the unused convert-units) from the client; removed the root loading skeleton; metadata in the head; `metadataBase` for canonical links; a real screenshot on the home page. |
 | `76316fa` | README rewritten to match the app; new screenshots; the Vercel guide no longer recommends `*.vercel.app`; millilitre equivalents beside converted spoons; cups inside method steps converted. |
 | `f984406`, `3976aec` | Demo driver in `scripts/demo/`; E2E stability. |
+| (last commit) | Unknown recipes return a real 404 status (the recipe loading skeletons, which made Next stream a 200 before the page could call `notFound()`, are removed); the cover route no longer redirects to stored web addresses; the Vercel guide gives the safe migration order for a database made with `db push`. |
 
 ### Signature features
 
@@ -415,13 +416,13 @@ The redesign in the original checkout touches the same files as this branch. Exp
 - `src/components/StarRating.tsx`: rewritten labels and `aria-pressed`; add the redesign's `readOnly` mode on top.
 - `src/app/recipes/page.tsx`: small copy and search fixes; the redesign's Load More pagination should merge on top.
 - `src/app/page.tsx`: fully replaced. Do not bring back "Live Now / 342 viewing", "Trending Chefs" with invented follower counts, or the emoji section icons.
-- `src/app/loading.tsx` was removed because it delayed the largest paint.
+- `src/app/loading.tsx`, `src/app/recipes/loading.tsx` and `src/app/recipes/[id]/loading.tsx` were removed: they delayed the largest paint and turned 404s into streamed 200s.
 
 ## What's left
 
 In priority order.
 
-1. **Deploy this branch** so the live demo matches the video and README. Owner-only.
+1. **Deploy this branch** so the live demo matches the video and README. Owner-only. Migrate first, in this order: back up the database; `prisma migrate resolve --applied` for the first three migrations; `prisma migrate deploy`; confirm `prisma migrate diff --exit-code` returns 0; then deploy the code (Better Auth 1.7 will not start without the new `account` columns). See `docs/production.md`.
 2. **Email.** Set `RESEND_API_KEY` and an `EMAIL_FROM` on a verified domain, then `REQUIRE_EMAIL_VERIFICATION=true`. Until then password reset emails are not sent at all.
 3. **Photos are still data URLs in Postgres**, now shrunk and capped (1600 px, about 1.1 MB). Move them to object storage before real use.
 4. **Account deletion and data export** are by email request only, and the privacy page promises 30 days. Build self-serve buttons.
@@ -445,18 +446,18 @@ Windows, Node 24, Postgres 16 in Docker (`rbquality-db`, port 5532), app on port
 | Lint | `npm run lint` | 0 errors, 0 warnings |
 | Build | `npm run build` with no Stripe key | Passes |
 | Migrations | fresh database, `prisma migrate deploy`, then `prisma migrate diff --from-url <db> --to-schema-datamodel prisma/schema.prisma --exit-code` | "No difference detected", exit 0. Also replayed the history over a baseline database holding a legacy recipe and a 1 to 10 rating: slug backfilled (`nan-s-lamb-shanks-123456`), rating 8 became 4 |
-| E2E | repo Playwright config with `E2E_PORT=5501`, a fresh `rb_e2e_*` database, migrate deploy and seed | 12 passed, twice in a row, on the final build |
+| E2E | repo Playwright config with `E2E_PORT=5501`, a fresh `rb_e2e_*` database, migrate deploy and seed | 13 passed on the final build (the earlier 12 passed twice in a row) |
 | Seed login | `sam@example.com` through `/api/auth/sign-in/email` | 200 |
 | npm audit | `npm audit` | 3 high (was 40, including 2 critical) |
 | Browser click-through | Playwright script at 1440x900 and 375x812: home, explore, US recipe, Aussie view, pricing, family tree, what changed, share dialog, create form, profile, then home, recipe and Cook Mode on mobile | 0 console errors (the deliberate `/admin` 404 excluded). No horizontal overflow at 375 on the 7 pages checked; desktop logo absent from the mobile bar |
 | axe-core (WCAG 2.0, 2.1 and 2.2 A and AA tags) | same script, 13 screens | 0 violations on every screen |
-| Lighthouse 12 | kit `lh.mjs`, 3 runs per preset, medians | below; summary in `docs/lighthouse/lighthouse-summary.json` |
+| Lighthouse 12 | kit `lh.mjs`, 3 runs per preset, medians, on the final build | below; summary in `docs/lighthouse/lighthouse-summary.json` |
 
 Lighthouse medians (performance / accessibility / best practices / SEO):
 
 | Page | Mobile | Desktop |
 | --- | --- | --- |
-| `/` | 95 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| `/` | 93 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
 | `/recipes/buttermilk-pancakes` | 94 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
 | `/pricing` | 95 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
 

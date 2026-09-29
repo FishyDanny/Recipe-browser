@@ -41,6 +41,15 @@ If you connected Vercel Postgres:
 
 ## 4. Run Migrations
 
+**Existing database made with `prisma db push`?** Do not run `migrate deploy` on it
+straight away: the corrective migration would fail on columns that already exist,
+and the old rating migration would halve ratings. Back it up, then follow
+"Existing databases created with `db push`" in [`production.md`](production.md)
+(mark the first three migrations applied, deploy the rest, check that
+`migrate diff --exit-code` returns 0). Migrate before deploying this code: Better
+Auth 1.7 will not start without the new `account` columns, and the app reads
+`user.role` and `Recipe.measureSystem`.
+
 Before first production launch, apply migrations to the production DB:
 
 ```bash

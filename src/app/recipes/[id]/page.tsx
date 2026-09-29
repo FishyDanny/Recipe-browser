@@ -43,9 +43,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { id } = await params;
   const recipe = await loadRecipe(id);
 
-  if (!recipe) {
-    return { title: 'Recipe not found' };
-  }
+  // Metadata renders before the page streams, so calling notFound() here
+  // gives unknown recipes a real 404 status rather than a 200 with a 404 page.
+  if (!recipe) notFound();
 
   const description = recipe.description?.slice(0, 200) || `${recipe.title} on RecipeBrowser`;
   const cover = coverImageFor(recipe.id, recipe.photos);

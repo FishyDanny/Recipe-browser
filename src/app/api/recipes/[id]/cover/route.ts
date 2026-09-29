@@ -18,9 +18,11 @@ export async function GET(_req: Request, { params }: Params) {
   const cover = recipe ? parseRecipePhotos(recipe.photos)[0] : undefined;
   if (!recipe || !cover) return new NextResponse('No cover photo', { status: 404 });
 
+  // Only uploaded photos are served here. Web-address covers are linked
+  // directly by the pages, and redirecting to them would be an open redirect.
   const match = DATA_URL.exec(cover);
   if (!match) {
-    return NextResponse.redirect(cover, 302);
+    return new NextResponse('No uploaded cover photo', { status: 404 });
   }
 
   const bytes = Buffer.from(match[2], 'base64');

@@ -11,10 +11,12 @@ interface PageProps {
   searchParams: Promise<{ with?: string }>;
 }
 
-export const metadata: Metadata = {
-  title: 'What changed',
-  robots: { index: false },
-};
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { id } = await params;
+  // Checked here so an unknown recipe gets a real 404 status before streaming starts.
+  if (!(await resolveRecipeId(id))) notFound();
+  return { title: 'What changed', robots: { index: false } };
+}
 
 const KIND_STYLES: Record<ChangeKind, { row: string; label: string; icon: React.ReactNode }> = {
   same: { row: '', label: 'Same', icon: <Equal size={14} aria-hidden="true" /> },
