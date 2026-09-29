@@ -1,7 +1,7 @@
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth-utils';
 import { isProfane } from '@/lib/moderation';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit, rateLimitedResponse, rateLimitSubject } from '@/lib/rate-limit';
 import { commentSchema } from '@/schemas/recipe';
 import { revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
@@ -14,9 +14,8 @@ export async function POST(req: Request, { params }: Params) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'Log in to comment.' }, { status: 401 });
 
-  const ip = req.headers.get('x-forwarded-for') || '127.0.0.1';
-  const { success } = rateLimit(`comment:${ip}`, 30, 60000); // 30 comments per min
-  if (!success) return NextResponse.json({ error: 'Slow down a little and try again.' }, { status: 429 });
+  const limit = await rateLimit(`comment:${rateLimitSubject(req, session.user.id)}`, 30, 60_000); // 30 comments per min
+  if (!limit.success) return rateLimitedResponse(limit, 'Slow down a little and try again.');
 
   const { id } = await params;
   let body: unknown;

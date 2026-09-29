@@ -149,4 +149,11 @@ export const auth = betterAuth({
   // Built once from configuration. The request's own Host or X-Forwarded-Host
   // header is not trusted, because a client can set it.
   trustedOrigins: collectStaticTrustedOrigins(),
+  // Better Auth limits sign-in, sign-up and password reset attempts (on in
+  // production by default). Counting in the database keeps those limits
+  // across server instances and restarts instead of per process.
+  rateLimit: {
+    storage: 'database',
+    modelName: 'rateLimit',
+  },
 });

@@ -4,7 +4,7 @@ import { coverImageFor, parsePositiveIntegerParam } from '@/lib/recipeDataSafety
 import { createRecipeSchema } from '@/schemas/recipe';
 import { RecipeService } from '@/services/recipe-service';
 import { isProfane } from '@/lib/moderation';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit, rateLimitedResponse, rateLimitSubject } from '@/lib/rate-limit';
 import { revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
 
@@ -15,9 +15,8 @@ const MAX_PAGE = 10_000;
 
 export async function GET(req: Request) {
   try {
-    const ip = req.headers.get('x-forwarded-for') || '127.0.0.1';
-    const { success } = rateLimit(`recipes-list:${ip}`, 60, 60000); // 60 GETs per min
-    if (!success) return new NextResponse('Rate limit exceeded', { status: 429 });
+    const rate = await rateLimit(`recipes-list:${rateLimitSubject(req)}`, 60, 60_000); // 60 GETs per min
+    if (!rate.success) return rateLimitedResponse(rate, 'Too many requests. Wait a minute and try again.');
 
     const { searchParams } = new URL(req.url);
     const limit = parsePositiveIntegerParam(
@@ -94,9 +93,8 @@ export async function POST(req: Request) {
     const body: unknown = await req.json();
     const parsed = createRecipeSchema.safeParse(body);
 
-    const ip = req.headers.get('x-forwarded-for') || '127.0.0.1';
-    const { success } = rateLimit(`recipes-create:${ip}`, 10, 60000); // 10 creations per min
-    if (!success) return new NextResponse('Rate limit exceeded', { status: 429 });
+    const limit = await rateLimit(`recipes-create:${rateLimitSubject(req, session.user.id)}`, 10, 60_000); // 10 creations per min
+    if (!limit.success) return rateLimitedResponse(limit, 'Too many new recipes. Wait a minute and try again.');
 
     if (!parsed.success) {
       return NextResponse.json(

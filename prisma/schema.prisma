@@ -102,6 +102,27 @@ model Account {
   @@map("account")
 }
 
+// Better Auth's own limiter (sign-in, sign-up, password reset), kept in the
+// database so the limits hold across server instances and restarts.
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rate_limit")
+}
+
+// Fixed-window counters for the app's own API limits (src/lib/rate-limit.ts).
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+  @@map("rate_limit_bucket")
+}
+
 model Verification {
   id         String    @id @default(cuid())
   identifier String

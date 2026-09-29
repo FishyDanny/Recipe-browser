@@ -1,7 +1,7 @@
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth-utils';
 import { isProfane } from '@/lib/moderation';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit, rateLimitedResponse, rateLimitSubject } from '@/lib/rate-limit';
 import { updateRecipeSchema } from '@/schemas/recipe';
 import { RecipeService } from '@/services/recipe-service';
 import { revalidateTag } from 'next/cache';
@@ -48,11 +48,8 @@ export async function PUT(req: Request, { params }: Params) {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: 'Log in to edit recipes.' }, { status: 401 });
 
-    const ip = req.headers.get('x-forwarded-for') || '127.0.0.1';
-    const { success } = rateLimit(`recipe-edit:${ip}`, 30, 60000);
-    if (!success) {
-      return NextResponse.json({ error: 'Too many edits. Wait a minute and try again.' }, { status: 429 });
-    }
+    const limit = await rateLimit(`recipe-edit:${rateLimitSubject(req, session.user.id)}`, 30, 60_000);
+    if (!limit.success) return rateLimitedResponse(limit, 'Too many edits. Wait a minute and try again.');
 
     const { id } = await params;
     const existingRecipe = await prisma.recipe.findUnique({

@@ -1,7 +1,7 @@
 import { auth } from '@/lib/auth';
 import { getSession } from '@/lib/auth-utils';
 import { deleteAccount } from '@/lib/server/account';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit, rateLimitedResponse } from '@/lib/rate-limit';
 import { revalidateTag } from 'next/cache';
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
@@ -24,10 +24,8 @@ export async function POST(req: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'Log in to delete your account.' }, { status: 401 });
 
-  const { success } = rateLimit(`account-delete:${session.user.id}`, 5, 15 * 60_000);
-  if (!success) {
-    return NextResponse.json({ error: 'Too many attempts. Wait 15 minutes and try again.' }, { status: 429 });
-  }
+  const limit = await rateLimit(`account-delete:user:${session.user.id}`, 5, 15 * 60_000);
+  if (!limit.success) return rateLimitedResponse(limit, 'Too many attempts. Wait 15 minutes and try again.');
 
   let body: unknown;
   try {

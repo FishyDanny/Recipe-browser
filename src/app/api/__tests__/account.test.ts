@@ -22,6 +22,20 @@ jest.mock('next/cache', () => ({
   revalidateTag: jest.fn(),
 }));
 
+// The rate limiter's database upsert, emulated with a counter per key.
+jest.mock('@/lib/prisma', () => {
+  const counts = new Map<string, number>();
+  const prismaMock = {
+    $queryRaw: jest.fn(async (_sql: TemplateStringsArray, key: string) => {
+      const count = (counts.get(key) ?? 0) + 1;
+      counts.set(key, count);
+      return [{ count, resetAt: new Date(Date.now() + 60_000) }];
+    }),
+    rateLimitBucket: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+  };
+  return { __esModule: true, default: prismaMock, prisma: prismaMock };
+});
+
 jest.mock('@/lib/server/account', () => ({
   deleteAccount: (userId: string, email: string) => mockDeleteAccount(userId, email),
   buildAccountExport: (userId: string) => mockBuildExport(userId),
@@ -81,7 +95,9 @@ describe('POST /api/account/delete', () => {
     for (let i = 0; i < 5; i += 1) {
       expect((await deleteRoute(post({ password: 'guess' }))).status).toBe(403);
     }
-    expect((await deleteRoute(post({ password: 'guess' }))).status).toBe(429);
+    const limited = await deleteRoute(post({ password: 'guess' }));
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get('Retry-After')).toBeTruthy();
   });
 });
 

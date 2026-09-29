@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth-utils';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit, rateLimitedResponse, rateLimitSubject } from '@/lib/rate-limit';
 
 const impressionSchema = z.object({
   recipeId: z.string().min(1).max(64),
@@ -16,11 +16,8 @@ const impressionSchema = z.object({
  * that sponsor, and each IP is rate limited so counts cannot be inflated.
  */
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
-  const { success } = rateLimit(`sponsor-impression:${ip}`, 30, 60_000);
-  if (!success) {
-    return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
-  }
+  const limit = await rateLimit(`sponsor-impression:${rateLimitSubject(req)}`, 30, 60_000);
+  if (!limit.success) return rateLimitedResponse(limit, 'Too many requests');
 
   let body: unknown;
   try {

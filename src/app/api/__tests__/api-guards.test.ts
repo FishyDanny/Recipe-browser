@@ -32,6 +32,9 @@ jest.mock('@/lib/prisma', () => {
     comment: { create: jest.fn() },
     sponsorImpression: { create: jest.fn() },
     user: { findUnique: jest.fn() },
+    // The rate limiter's upsert: always the first request in its window.
+    $queryRaw: jest.fn(async () => [{ count: 1, resetAt: new Date(Date.now() + 60_000) }]),
+    rateLimitBucket: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
   };
   return { __esModule: true, default: prismaMock, prisma: prismaMock };
 });
