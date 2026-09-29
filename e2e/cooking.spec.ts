@@ -4,7 +4,7 @@ import { logIn, registerNewCook } from './helpers';
 test.describe('Cooking a recipe', () => {
   test('a US recipe converts the Aussie way, scales, and Cook Mode follows along', async ({ page }) => {
     await page.goto('/recipes/buttermilk-pancakes');
-    const ingredients = page.getByTestId('ingredient-list');
+    const ingredients = page.getByRole('region', { name: 'Ingredients' }).getByTestId('ingredient-list');
     await expect(ingredients).toContainText('2 cups all-purpose flour');
 
     await page.getByRole('button', { name: 'Cook it the Aussie way' }).first().click();
@@ -70,9 +70,16 @@ test.describe('Cooking a recipe', () => {
     await logIn(page, 'tom@example.com');
     await page.goto('/recipes/one-bowl-banana-bread');
 
-    await page.getByRole('button', { name: /^Like this recipe/ }).click();
+    // Wait for each write to finish, so the reload below cannot cancel one in flight.
+    await Promise.all([
+      page.waitForResponse((res) => res.url().endsWith('/like') && res.ok()),
+      page.getByRole('button', { name: /^Like this recipe/ }).click(),
+    ]);
     await expect(page.getByRole('button', { name: /^Unlike this recipe/ })).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('button', { name: 'Save to your cookbook' }).click();
+    await Promise.all([
+      page.waitForResponse((res) => res.url().endsWith('/favorite') && res.ok()),
+      page.getByRole('button', { name: 'Save to your cookbook' }).click(),
+    ]);
     await expect(page.getByRole('button', { name: /Saved to your cookbook/ })).toBeVisible();
     await page.getByRole('button', { name: '4 out of 5' }).click();
     await expect(page.getByText('Saved: 4 out of 5')).toBeVisible();
