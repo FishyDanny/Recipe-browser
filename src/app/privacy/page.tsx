@@ -9,7 +9,7 @@ export default function PrivacyPage() {
   return (
     <div className="container mx-auto px-4 py-10 md:py-16 max-w-3xl">
       <h1 className="text-4xl font-bold text-stone-900 mb-2">Privacy</h1>
-      <p className="text-stone-600 mb-8">Last updated 30 September 2026</p>
+      <p className="text-stone-600 mb-8">Last updated 1 October 2026</p>
 
       <div className="space-y-6 text-stone-800 leading-relaxed">
         <p>
@@ -26,7 +26,7 @@ export default function PrivacyPage() {
             <li>Sign-in session records, including IP address and browser, to keep your account secure.</li>
           </ul>
           <p className="mt-2">
-            During the beta, recipes, comments, profiles and photos you post are public. Please don&apos;t post photos
+            During early access, recipes, comments, profiles and photos you post are public. Please don&apos;t post photos
             of other people, especially children, without their permission.
           </p>
         </section>
@@ -37,7 +37,7 @@ export default function PrivacyPage() {
             <li>Our hosting and database provider stores the site and its data.</li>
             <li>Resend sends account emails such as password resets, when email is switched on.</li>
             <li>Sentry receives error reports, when error monitoring is switched on, to help us fix problems.</li>
-            <li>Stripe would process payments for the Family plan. Payments are not switched on, so no payment data is collected.</li>
+            <li>No payment provider is used. RecipeBrowser is a free early access build with no billing set up, so no payment data is collected.</li>
           </ul>
           <p className="mt-2">Some of these providers store data outside Australia. We don&apos;t sell personal information or use it for advertising.</p>
         </section>

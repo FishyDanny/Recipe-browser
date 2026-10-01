@@ -2,20 +2,20 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Terms',
-  description: 'The terms for using RecipeBrowser during its free beta.',
+  description: 'The terms for using RecipeBrowser during its free early access.',
 };
 
 export default function TermsPage() {
   return (
     <div className="container mx-auto px-4 py-10 md:py-16 max-w-3xl">
       <h1 className="text-4xl font-bold text-stone-900 mb-2">Terms</h1>
-      <p className="text-stone-600 mb-8">Last updated 29 September 2026</p>
+      <p className="text-stone-600 mb-8">Last updated 1 October 2026</p>
 
       <div className="space-y-6 text-stone-800 leading-relaxed">
         <section>
           <h2 className="text-2xl font-bold text-stone-900 mb-2">Using RecipeBrowser</h2>
           <p>
-            RecipeBrowser is in a free beta. By creating an account you agree to these terms. You need to be 16 or older
+            RecipeBrowser is a free early access build. By creating an account you agree to these terms. You need to be 16 or older
             to create an account.
           </p>
         </section>
@@ -24,8 +24,8 @@ export default function TermsPage() {
           <h2 className="text-2xl font-bold text-stone-900 mb-2">Your recipes</h2>
           <p>
             Recipes, photos and comments you post stay yours. By posting them you let us store and show them on
-            RecipeBrowser and let other cooks remix them, with a link back to your version. During the beta everything
-            you post is public. Only post photos you have the right to share, and ask before posting photos of other
+            RecipeBrowser and let other cooks remix them, with a link back to your version. During early access
+            everything you post is public. Only post photos you have the right to share, and ask before posting photos of other
             people.
           </p>
         </section>
@@ -42,8 +42,8 @@ export default function TermsPage() {
         <section>
           <h2 className="text-2xl font-bold text-stone-900 mb-2">Payments</h2>
           <p>
-            RecipeBrowser does not take payments. The Family plan on the pricing page is planned pricing only. If we
-            start charging, we will ask you to agree before anything is charged.
+            RecipeBrowser does not take payments. There&apos;s no billing set up, so there&apos;s nothing to pay and no
+            card to enter. Every feature is included during early access.
           </p>
         </section>
 
@@ -58,7 +58,7 @@ export default function TermsPage() {
         <section>
           <h2 className="text-2xl font-bold text-stone-900 mb-2">Your rights</h2>
           <p>
-            Nothing in these terms limits your rights under the Australian Consumer Law. As a beta, the service may
+            Nothing in these terms limits your rights under the Australian Consumer Law. As an early access build, the service may
             change or have outages, and we will tell registered cooks by email before any material change to these
             terms.
           </p>
