@@ -54,7 +54,7 @@ function RegisterForm() {
             Join RecipeBrowser
           </h1>
           <p className="text-stone-600 text-sm mt-2">
-            Free during the beta. Keep your family&apos;s recipes in one place.
+            Free early access. Keep your family&apos;s recipes in one place.
           </p>
         </div>
 

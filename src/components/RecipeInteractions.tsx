@@ -179,11 +179,11 @@ export function RecipeInteractions({
             className="w-full rounded-xl border border-stone-300 px-3 py-2 text-stone-900 focus:ring-2 focus:ring-tomato-600 focus:border-transparent"
           />
           <p className="text-xs text-stone-600 mt-2">
-            Remixes are public during the beta. Keeping a remix private to your family is part of the planned{' '}
+            Remixes are public during{' '}
             <Link href="/pricing" className="underline text-tomato-700">
-              Family plan
+              early access
             </Link>
-            .
+            , so anyone with the link can see yours.
           </p>
           {remixError && (
             <p role="alert" className="text-sm text-red-700 mt-3">

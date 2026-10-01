@@ -132,7 +132,7 @@ export default async function HomePage() {
                   Create a free account
                 </Link>
               </div>
-              <p className="mt-4 text-sm text-stone-600">Free during the beta. No card needed.</p>
+              <p className="mt-4 text-sm text-stone-600">Free early access. No billing set up, so no card needed.</p>
             </div>
             <ConversionSample />
           </div>

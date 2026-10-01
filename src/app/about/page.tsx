@@ -36,8 +36,8 @@ export default function AboutPage() {
         <h2 className="text-2xl font-bold text-stone-900 pt-2">What it is not</h2>
         <p>
           Recipes are written by home cooks. Conversions are kitchen estimates (a cup of flour is weighed at 125 g, for
-          example), and nothing here is nutrition, allergy or food safety advice. During the beta every recipe is
-          public, so don&apos;t post anything you want kept within the family yet.
+          example), and nothing here is nutrition, allergy or food safety advice. During early access every recipe
+          is public, so don&apos;t post anything you want kept within the family yet.
         </p>
 
         <h2 className="text-2xl font-bold text-stone-900 pt-2">Contact</h2>
@@ -46,8 +46,11 @@ export default function AboutPage() {
           <a href="mailto:hello.campsitestudio@gmail.com" className="text-tomato-700 underline font-semibold">
             hello.campsitestudio@gmail.com
           </a>
-          . See <Link href="/pricing" className="text-tomato-700 underline font-semibold">pricing</Link> for the
-          planned Family plan.
+          . RecipeBrowser is a free early access build with no billing set up; see{' '}
+          <Link href="/pricing" className="text-tomato-700 underline font-semibold">
+            early access
+          </Link>{' '}
+          for what&apos;s included.
         </p>
       </div>
     </div>

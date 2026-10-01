@@ -83,9 +83,9 @@ export function FamilyTree({ tree, currentId, parent, currentSlug }: FamilyTreeP
         )}
       </div>
       <p className="mt-4 text-xs text-stone-600">
-        Trees are public during the free beta. Private family trees are part of the planned{' '}
+        Trees are public during{' '}
         <Link href="/pricing" className="underline text-tomato-700">
-          Family plan
+          early access
         </Link>
         .
       </p>
