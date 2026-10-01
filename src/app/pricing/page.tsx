@@ -108,7 +108,7 @@ export default function EarlyAccessPage() {
         </h2>
         <p className="text-stone-700 mt-2">
           Tell us what&apos;s missing, what&apos;s confusing or which conversion looks wrong. Email{' '}
-          <a href={FEEDBACK_HREF} className="text-tomato-700 underline font-semibold break-all">
+          <a href={FEEDBACK_HREF} className="text-tomato-700 underline font-semibold break-words">
             hello.campsitestudio@gmail.com
           </a>
           .
