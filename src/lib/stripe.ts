@@ -2,8 +2,8 @@ import Stripe from 'stripe';
 import { NextResponse } from 'next/server';
 
 /**
- * Payments are switched off until the Family plan is built and the owner
- * turns them on. Both a secret key and PAYMENTS_ENABLED=true are required,
+ * Payments are switched off: RecipeBrowser is a free early access build with
+ * no billing set up, and no UI offers checkout. Both a secret key and PAYMENTS_ENABLED=true are required,
  * so a stray key in the environment cannot start taking money.
  */
 export function paymentsEnabled(): boolean {
@@ -31,7 +31,7 @@ export function getStripe(): Stripe | null {
 }
 
 export const PAYMENTS_OFF_MESSAGE =
-  "Payments aren't switched on yet. The Family plan is planned pricing only.";
+  "Payments aren't switched on. RecipeBrowser is a free early access build with no billing set up.";
 
 export function paymentsOffResponse() {
   return NextResponse.json({ error: PAYMENTS_OFF_MESSAGE }, { status: 503 });

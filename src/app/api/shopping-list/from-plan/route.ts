@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession } from '@/lib/auth-utils';
 import prisma from '@/lib/prisma';
-import { canUseFeature, familyPlanRequiredResponse } from '@/lib/server/family-access';
+import { canUseFeature, featureUnavailableResponse } from '@/lib/server/family-access';
 import { getOrCreateList, shoppingItemSelect } from '@/lib/server/shopping-list-store';
 import { dateKeyToUtcDate, isValidPlanRange } from '@/lib/meal-plan';
 import { parseRecipeIngredients } from '@/lib/recipeDataSafety';
@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'Log in to use the shopping list.' }, { status: 401 });
   const userId = session.user.id;
-  if (!(await canUseFeature(userId, 'mergedShoppingList'))) return familyPlanRequiredResponse();
+  if (!(await canUseFeature(userId, 'mergedShoppingList'))) return featureUnavailableResponse();
 
   let body: unknown;
   try {

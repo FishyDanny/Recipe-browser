@@ -78,7 +78,7 @@ describe('payments are off', () => {
     delete process.env.STRIPE_SECRET_KEY;
     const res = await checkout(jsonRequest('http://localhost/api/stripe/checkout', { planKey: 'family', billing: 'monthly' }));
     expect(res.status).toBe(503);
-    expect((await res.json()).error).toMatch(/Payments aren't switched on yet/);
+    expect((await res.json()).error).toMatch(/Payments aren't switched on/);
 
     const hook = await webhook(new NextRequest('http://localhost/api/stripe/webhook', { method: 'POST', body: '{}' }));
     expect(hook.status).toBe(503);

@@ -22,7 +22,7 @@ const GROUPS = [
     heading: 'RecipeBrowser',
     links: [
       { href: '/about', label: 'About' },
-      { href: '/pricing', label: 'Pricing' },
+      { href: '/pricing', label: 'Early access' },
       { href: '/privacy', label: 'Privacy' },
       { href: '/terms', label: 'Terms' },
     ],

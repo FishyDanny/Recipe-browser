@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession } from '@/lib/auth-utils';
 import prisma from '@/lib/prisma';
-import { canUseFeature, familyPlanRequiredResponse } from '@/lib/server/family-access';
+import { canUseFeature, featureUnavailableResponse } from '@/lib/server/family-access';
 import { aisleFor } from '@/lib/shopping-list';
 import { getOrCreateList, shoppingItemSelect } from '@/lib/server/shopping-list-store';
 
@@ -15,7 +15,7 @@ const addSchema = z.object({
 export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'Log in to see your shopping list.' }, { status: 401 });
-  if (!(await canUseFeature(session.user.id, 'mergedShoppingList'))) return familyPlanRequiredResponse();
+  if (!(await canUseFeature(session.user.id, 'mergedShoppingList'))) return featureUnavailableResponse();
 
   try {
     const list = await getOrCreateList(session.user.id);
@@ -35,7 +35,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'Log in to use the shopping list.' }, { status: 401 });
-  if (!(await canUseFeature(session.user.id, 'mergedShoppingList'))) return familyPlanRequiredResponse();
+  if (!(await canUseFeature(session.user.id, 'mergedShoppingList'))) return featureUnavailableResponse();
 
   let body: unknown;
   try {

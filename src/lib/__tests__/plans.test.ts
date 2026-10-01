@@ -1,21 +1,37 @@
 import {
   PLANS,
+  EARLY_ACCESS,
   LIMITS_ENFORCED,
   canUseFamilyFeature,
   checkLimit,
-  formatAud,
   isFamilyFeatureBuilt,
   hasFeature,
   planForSubscription,
-  yearlySavingPercent,
+  planLimitsEnforced,
 } from '../plans';
 
 describe('plans', () => {
-  it('prices the Family plan in AUD with GST included', () => {
-    expect(PLANS.family.price).toEqual({ monthlyAud: 4.99, yearlyAud: 39 });
-    expect(formatAud(4.99)).toBe('A$4.99');
-    expect(formatAud(39)).toBe('A$39');
-    expect(yearlySavingPercent({ monthlyAud: 4.99, yearlyAud: 39 })).toBe(34);
+  it('sets no price on any plan during early access', () => {
+    expect(EARLY_ACCESS).toBe(true);
+    expect(PLANS.free.price).toBeNull();
+    expect(PLANS.family.price).toBeNull();
+  });
+
+  it('lifts every payment-only limit while EARLY_ACCESS is on', () => {
+    expect(planLimitsEnforced(true)).toBe(false);
+    expect(LIMITS_ENFORCED).toBe(false);
+    // A free cook gets the built Family features and is never blocked by a plan cap.
+    expect(canUseFamilyFeature('free', 'mealPlan')).toBe(true);
+    expect(canUseFamilyFeature('free', 'mergedShoppingList')).toBe(true);
+    expect(checkLimit('free', 'familyMembers', 0).allowed).toBe(true);
+    expect(checkLimit('free', 'privateRecipes', 50).allowed).toBe(true);
+  });
+
+  it('brings the plan limits back when EARLY_ACCESS is switched off', () => {
+    const enforced = planLimitsEnforced(false);
+    expect(enforced).toBe(true);
+    expect(canUseFamilyFeature('free', 'mealPlan', enforced)).toBe(false);
+    expect(checkLimit('free', 'familyMembers', 0, enforced).allowed).toBe(false);
   });
 
   it('keeps every social feature free: the free plan has no family features and no caps on social use', () => {
@@ -32,8 +48,7 @@ describe('plans', () => {
     expect(six).toMatchObject({ allowed: false, remaining: 0, atLimit: true });
   });
 
-  it('only displays limits during the free beta', () => {
-    expect(LIMITS_ENFORCED).toBe(false);
+  it('reports what a limit would do without blocking during early access', () => {
     const check = checkLimit('free', 'familyMembers', 0);
     expect(check).toMatchObject({ allowed: true, wouldBlock: true, limit: 0 });
   });
@@ -44,7 +59,7 @@ describe('plans', () => {
     expect(planForSubscription(null)).toBe('free');
   });
 
-  it('opens built Family features to everyone while limits are not enforced', () => {
+  it('opens built Family features to everyone during early access', () => {
     expect(canUseFamilyFeature('free', 'mealPlan')).toBe(true);
     expect(canUseFamilyFeature('free', 'mergedShoppingList')).toBe(true);
     expect(canUseFamilyFeature('family', 'mealPlan')).toBe(true);

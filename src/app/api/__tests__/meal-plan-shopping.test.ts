@@ -15,7 +15,7 @@ jest.mock('@/lib/server/family-access', () => {
   const { NextResponse } = jest.requireActual<typeof import('next/server')>('next/server');
   return {
     canUseFeature: (userId: string, feature: string) => mockCanUseFeature(userId, feature),
-    familyPlanRequiredResponse: () => NextResponse.json({ error: 'Family plan' }, { status: 403 }),
+    featureUnavailableResponse: () => NextResponse.json({ error: 'Not available' }, { status: 403 }),
   };
 });
 

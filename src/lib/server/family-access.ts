@@ -9,6 +9,6 @@ export async function canUseFeature(userId: string, feature: FamilyFeature): Pro
   return canUseFamilyFeature(planForSubscription(user.subscriptionStatus), feature);
 }
 
-export function familyPlanRequiredResponse(): NextResponse {
-  return NextResponse.json({ error: 'The meal plan and shopping list are part of the Family plan.' }, { status: 403 });
+export function featureUnavailableResponse(): NextResponse {
+  return NextResponse.json({ error: "The meal plan and shopping list aren't available on this account." }, { status: 403 });
 }

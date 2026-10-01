@@ -3,7 +3,7 @@ import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth-utils';
 import { redirect } from 'next/navigation';
 import { RecipeCard, RecipeWithDetails } from '@/components/RecipeCard';
-import { FamilyPlanCard } from '@/components/FamilyPlanCard';
+import { MealPlanCard } from '@/components/MealPlanCard';
 import { planForSubscription } from '@/lib/plans';
 import { ProfileHeader } from '@/components/ProfileHeader';
 import { getProfileHeaderData } from '@/lib/server/profile';
@@ -86,7 +86,7 @@ export default async function ProfilePage({
         isCurrentUser={true}
       />
 
-      <FamilyPlanCard plan={planForSubscription(subscription?.subscriptionStatus)} familyMembers={0} />
+      <MealPlanCard plan={planForSubscription(subscription?.subscriptionStatus)} />
 
       {/* Tabs */}
       <div className="flex gap-8 border-b border-stone-200 mb-8">

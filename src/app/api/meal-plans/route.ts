@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { getSession } from '@/lib/auth-utils';
 import prisma from '@/lib/prisma';
-import { canUseFeature, familyPlanRequiredResponse } from '@/lib/server/family-access';
+import { canUseFeature, featureUnavailableResponse } from '@/lib/server/family-access';
 import { dateKeyToUtcDate, isDateKey, isValidPlanRange, utcDateToKey } from '@/lib/meal-plan';
 
 const entrySelect = {
@@ -30,7 +30,7 @@ const createSchema = z.object({
 export async function GET(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'Log in to see your meal plan.' }, { status: 401 });
-  if (!(await canUseFeature(session.user.id, 'mealPlan'))) return familyPlanRequiredResponse();
+  if (!(await canUseFeature(session.user.id, 'mealPlan'))) return featureUnavailableResponse();
 
   const start = req.nextUrl.searchParams.get('start') ?? '';
   const end = req.nextUrl.searchParams.get('end') ?? '';
@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'Log in to plan meals.' }, { status: 401 });
-  if (!(await canUseFeature(session.user.id, 'mealPlan'))) return familyPlanRequiredResponse();
+  if (!(await canUseFeature(session.user.id, 'mealPlan'))) return featureUnavailableResponse();
 
   let body: unknown;
   try {

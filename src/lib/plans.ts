@@ -1,13 +1,12 @@
 /**
  * Plans and their limits, in one place.
  *
- * RecipeBrowser is in a free beta. Everything social (saving, creating,
- * remixing, sharing, cook mode, scaling and the Aussie conversion) is free and
- * has no caps. The Family plan is planned pricing only and payments are off.
- * Of its features, the weekly meal plan and the merged shopping list are
- * built and open to every signed-in cook during the beta; the private family
- * cookbook and the PDF cookbook are not built yet. Limits are shown in the UI
- * but not enforced (LIMITS_ENFORCED is false).
+ * RecipeBrowser is a free early access build with no billing set up. While
+ * EARLY_ACCESS is true every built feature is open to every signed-in cook,
+ * including the weekly meal plan and the merged shopping list, and no
+ * plan limit is enforced or shown. The plan definitions stay here, typed, so
+ * limits can come back by switching EARLY_ACCESS off. The private family
+ * cookbook and the PDF cookbook are not built yet.
  */
 
 export type PlanId = 'free' | 'family';
@@ -36,8 +35,20 @@ export interface PlanDefinition {
   limits: PlanLimits;
 }
 
-/** Limits are displayed during the free beta, not enforced. */
-export const LIMITS_ENFORCED = false;
+/**
+ * The one switch for early access. While it is true there is no billing, so
+ * every limit that exists only because of a paid plan is lifted. Safety
+ * limits (rate limits, upload sizes) live elsewhere and are not affected.
+ */
+export const EARLY_ACCESS: boolean = true;
+
+/** Whether payment-only plan limits apply, given the early access switch. */
+export function planLimitsEnforced(earlyAccess: boolean = EARLY_ACCESS): boolean {
+  return !earlyAccess;
+}
+
+/** Payment-only plan limits are off for as long as EARLY_ACCESS is on. */
+export const LIMITS_ENFORCED: boolean = planLimitsEnforced();
 
 export const PLANS: Record<PlanId, PlanDefinition> = {
   free: {
@@ -55,7 +66,8 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     id: 'family',
     name: 'Family',
     summary: 'A private family cookbook for up to 6 people.',
-    price: { monthlyAud: 4.99, yearlyAud: 39 },
+    // No price is set: there is no billing during early access.
+    price: null,
     limits: {
       familyMembers: 6,
       privateRecipes: Number.POSITIVE_INFINITY,
@@ -90,16 +102,6 @@ export const FAMILY_FEATURE_COPY: Record<FamilyFeature, { title: string; detail:
   },
 };
 
-export function formatAud(amount: number): string {
-  return `A$${amount.toFixed(2).replace(/\.00$/, '')}`;
-}
-
-/** Percentage saved by paying yearly instead of 12 monthly payments, rounded down. */
-export function yearlySavingPercent(price: PlanPrice): number {
-  const monthlyTotal = price.monthlyAud * 12;
-  return Math.floor(((monthlyTotal - price.yearlyAud) / monthlyTotal) * 100);
-}
-
 export interface LimitCheck {
   allowed: boolean;
   limit: number;
@@ -110,7 +112,7 @@ export interface LimitCheck {
   wouldBlock: boolean;
 }
 
-/** Checks a numeric limit. While LIMITS_ENFORCED is false, `allowed` is always true. */
+/** Checks a numeric limit. While limits are not enforced (early access), `allowed` is always true. */
 export function checkLimit(
   plan: PlanId,
   limit: 'familyMembers' | 'privateRecipes',
@@ -135,8 +137,8 @@ export function hasFeature(plan: PlanId, feature: FamilyFeature): boolean {
 }
 
 /**
- * The one gate for Family features. While limits are not enforced (the free
- * beta), every built feature is open to every plan; once they are, only
+ * The one gate for Family features. While limits are not enforced (early
+ * access), every built feature is open to every plan; once they are, only
  * plans that include the feature get it. Features that are not built are
  * never available.
  */
