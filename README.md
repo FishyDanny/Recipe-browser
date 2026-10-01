@@ -49,9 +49,9 @@ The person in the family who keeps the recipes: screenshots of US food blogs, a 
 
 - Download everything you have added as JSON, or delete your account (confirmed with your password), from your profile page.
 
-**Pricing.** Everything above is free. A Family plan (a private cookbook shared by up to 6 people, a meal plan, a merged shopping list and a PDF cookbook) is planned at A$4.99 a month or A$39 a year, GST included. The meal plan and shopping list are built and free for every signed-in cook during the beta; the private cookbook and PDF cookbook are not built yet, and payments are switched off. Plans and limits live in [`src/lib/plans.ts`](src/lib/plans.ts).
+**Early access.** RecipeBrowser is a free early access build. There's no billing set up, so there's nothing to pay and no card to enter, and every feature above is included, the meal plan and shopping list too. It's still being worked on, so things may change; feedback goes to hello.campsitestudio@gmail.com. Private family cookbooks and a PDF cookbook are not built yet. Plans and limits stay typed in [`src/lib/plans.ts`](src/lib/plans.ts), and one flag, `EARLY_ACCESS = true`, switches off every limit that exists only because of a paid plan. Safety limits (rate limits, upload sizes) still apply, and Stripe stays off (checkout returns 503 unless `PAYMENTS_ENABLED=true`; no screen offers it).
 
-**Limits.** Recipes are written by home cooks and conversions are kitchen estimates (a cup of flour is taken as 125 g). Nothing here is nutrition, allergy or food safety advice. During the beta every recipe is public.
+**Limits.** Recipes are written by home cooks and conversions are kitchen estimates (a cup of flour is taken as 125 g). Nothing here is nutrition, allergy or food safety advice. During early access every recipe is public.
 
 ## Architecture
 
@@ -59,7 +59,7 @@ The person in the family who keeps the recipes: screenshots of US food blogs, a 
 src/
 ├── app/                    # Next.js App Router pages and API route handlers
 │   ├── recipes/[id]/       #   recipe page, edit, compare (what changed)
-│   ├── pricing/            #   planned pricing
+│   ├── pricing/            #   early access (no prices; the path stays /pricing)
 │   └── api/                #   recipes, comments, ratings, likes, import codes, stripe (off)
 ├── components/             # UI, with colocated __tests__
 │   ├── kitchen/            #   shared measures and servings state, Aussie toggle, method
@@ -68,7 +68,7 @@ src/
 │   ├── measures.ts         #   Australian and US conversion and ingredient names
 │   ├── recipe-diff.ts      #   what changed between two versions
 │   ├── family-tree.ts      #   nesting the remix tree
-│   └── plans.ts            #   plans, prices and limits
+│   └── plans.ts            #   plans, limits and the EARLY_ACCESS switch
 ├── services/               # data access and business logic
 └── proxy.ts                # route protection, /admin role check
 prisma/                     # schema, migrations, fictional demo seed

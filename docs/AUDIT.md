@@ -439,6 +439,10 @@ Three migrations were added in this round (`20260930010000`, `20260930020000` an
 
 **Merge notes for the owner's redesign.** Besides the files listed above, this round touched `src/components/UserMenu.tsx` (a "Meal plan and shopping" link), `src/app/profile/page.tsx` (explicit profile select, "Your data" section), `src/components/ProfileHeader.tsx` (working follow button), `src/app/recipes/[id]/page.tsx` (`StoryHtml` replaces the removed `SafeHTML`) and `src/app/pricing/page.tsx` (which Family features are built).
 
+### Free early access (1 October 2026)
+
+No billing is set up, so RecipeBrowser now says it is a free early access build. `/pricing` is an early access page (no prices, plan tiers or register-interest link; the footer calls it "Early access"). `EARLY_ACCESS = true` in `src/lib/plans.ts` switches off every payment-only limit and the Family plan price was removed from the code; the planned figures above are history, not current copy. The profile's Family plan card became a meal plan card, and the "planned Family plan" prompts on remixes and family trees are gone. Stripe code is unchanged and still returns 503.
+
 ## What's left
 
 In priority order.
