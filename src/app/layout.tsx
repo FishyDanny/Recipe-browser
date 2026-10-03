@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import Link from 'next/link'
-import { DM_Sans, Fraunces } from 'next/font/google'
-import { Home, Search as SearchIcon, PlusCircle, QrCode, Compass } from 'lucide-react'
+import { DM_Sans, DM_Serif_Display } from 'next/font/google'
+import { Home, PlusCircle, QrCode, Compass } from 'lucide-react'
 import { SearchBar } from '@/components/SearchBar'
 import { NavUserMenu } from '@/components/NavUserMenu'
 import { MobileMeLink } from '@/components/MobileMeLink'
@@ -17,7 +17,10 @@ const bodyFont = DM_Sans({
   display: 'swap',
 })
 
-const displayFont = Fraunces({
+// DM Serif Display ships one weight; the italic is loaded for the index-card covers.
+const displayFont = DM_Serif_Display({
+  weight: '400',
+  style: ['normal', 'italic'],
   subsets: ['latin'],
   variable: '--font-display',
   display: 'swap',
@@ -58,7 +61,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#faf6f0',
+  themeColor: '#fffcf8',
 }
 
 export default function RootLayout({
@@ -68,7 +71,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en-AU" className={`${bodyFont.variable} ${displayFont.variable}`}>
-      <body className="antialiased pb-20 md:pb-0 md:pt-20">
+      <body className="antialiased pb-20 md:pb-0 md:pt-24">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:bg-white focus:text-stone-900 focus:px-4 focus:py-2 focus:rounded-lg focus:shadow"
@@ -76,24 +79,27 @@ export default function RootLayout({
           Skip to content
         </a>
 
-        {/* Desktop top bar */}
-        <header className="hidden md:block fixed top-0 left-0 right-0 bg-stone-50/95 border-b border-stone-200 z-50">
-          <nav aria-label="Main" className="container mx-auto px-6 h-20 flex items-center justify-between gap-6">
-            <Link href="/" className="flex items-center gap-3 text-stone-900 hover:opacity-80 transition-opacity shrink-0">
-              <BrandMark size={38} />
-              <span className="font-display text-2xl font-semibold tracking-tight">RecipeBrowser</span>
+        {/* Desktop: floating pill nav */}
+        <header className="hidden md:block fixed top-4 inset-x-0 z-50 px-4">
+          <nav
+            aria-label="Main"
+            className="max-w-6xl mx-auto h-16 bg-white/95 rounded-full border border-terra/15 shadow-sm pl-3 pr-3 flex items-center justify-between gap-3 lg:gap-6"
+          >
+            <Link href="/" className="flex items-center gap-2.5 text-stone-900 hover:opacity-80 transition-opacity shrink-0 rounded-full">
+              <BrandMark size={36} />
+              <span className="sr-only lg:not-sr-only font-display text-2xl tracking-tight">RecipeBrowser</span>
             </Link>
 
-            <div className="flex-1 max-w-lg">
+            <div className="flex-1 min-w-0 max-w-sm">
               <SearchBar />
             </div>
 
-            <div className="flex items-center gap-6">
-              <div className="flex gap-5 items-center border-r border-stone-200 pr-6">
-                <NavLink href="/" icon={<Home size={18} aria-hidden="true" />} label="Home" />
-                <NavLink href="/recipes" icon={<SearchIcon size={18} aria-hidden="true" />} label="Explore" />
-                <NavLink href="/recipes/create" icon={<PlusCircle size={18} aria-hidden="true" />} label="Share" />
-                <NavLink href="/import" icon={<QrCode size={18} aria-hidden="true" />} label="Import" />
+            <div className="flex items-center gap-2 lg:gap-3 shrink-0">
+              <div className="flex items-center gap-0.5 lg:gap-1 border-r border-terra/15 pr-2 lg:pr-3">
+                <PillLink href="/" label="Home" />
+                <PillLink href="/recipes" label="Explore" />
+                <PillLink href="/recipes/create" label="Share" />
+                <PillLink href="/import" label="Import" />
               </div>
               <NavUserMenu />
             </div>
@@ -133,14 +139,32 @@ export default function RootLayout({
   )
 }
 
-function NavLink({ href, icon, label }: { href: string, icon: React.ReactNode, label: string }) {
+interface NavLinkProps {
+  href: string
+  label: string
+}
+
+/** A text link in the desktop pill nav. */
+function PillLink({ href, label }: NavLinkProps) {
   return (
     <Link
       href={href}
-      className="flex flex-col md:flex-row items-center gap-1 md:gap-2 text-stone-600 hover:text-tomato-700 transition-colors py-2 px-1 min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 justify-center rounded-lg"
+      className="px-3 lg:px-4 py-2 rounded-full text-sm font-medium text-stone-700 hover:bg-stone-100 hover:text-tomato-700 transition-colors"
+    >
+      {label}
+    </Link>
+  )
+}
+
+/** An icon and label tab in the mobile bottom bar. */
+function NavLink({ href, icon, label }: NavLinkProps & { icon: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="flex flex-col items-center gap-1 text-stone-600 hover:text-tomato-700 transition-colors py-2 px-1 min-h-[44px] min-w-[44px] justify-center rounded-lg"
     >
       {icon}
-      <span className="text-xs md:text-sm font-medium">{label}</span>
+      <span className="text-xs font-medium">{label}</span>
     </Link>
   )
 }

@@ -40,16 +40,16 @@ export function UserMenu({ user }: UserMenuProps) {
 
   if (!user) {
     return (
-      <div className="flex items-center gap-4 pl-2">
+      <div className="flex items-center gap-3 lg:gap-4 pl-1">
         <Link
           href="/login"
-          className="text-sm font-semibold text-stone-600 hover:text-emerald-700 transition-colors"
+          className="text-sm font-semibold text-stone-700 hover:text-tomato-700 transition-colors rounded-full"
         >
           Log in
         </Link>
         <Link
           href="/register"
-          className="bg-emerald-600 text-white px-5 py-2.5 rounded-full text-sm font-bold hover:bg-emerald-700 transition-all shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
+          className="bg-tomato-600 text-white px-4 lg:px-5 py-2.5 rounded-full text-sm font-bold whitespace-nowrap hover:bg-tomato-700 transition-colors shadow-sm"
         >
           Sign up
         </Link>

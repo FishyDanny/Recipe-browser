@@ -91,9 +91,9 @@ export function RecipeOwnerActions({
     const ctx = output.getContext('2d');
     if (!ctx) return;
 
-    ctx.fillStyle = '#faf6f0';
+    ctx.fillStyle = '#fffcf8';
     ctx.fillRect(0, 0, output.width, output.height);
-    ctx.fillStyle = '#2e2620';
+    ctx.fillStyle = '#264653';
     ctx.textAlign = 'center';
     ctx.font = 'bold 26px Georgia, serif';
     let title = recipeTitle;
@@ -107,7 +107,7 @@ export function RecipeOwnerActions({
     ctx.fillStyle = '#b8472b';
     ctx.font = 'bold 32px monospace';
     ctx.fillText(importCode, output.width / 2, output.height - footer + 36);
-    ctx.fillStyle = '#54483d';
+    ctx.fillStyle = '#3f5761';
     ctx.font = '15px sans-serif';
     ctx.fillText('Enter this code at RecipeBrowser > Import', output.width / 2, output.height - footer + 64);
 

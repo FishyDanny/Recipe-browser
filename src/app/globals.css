@@ -2,34 +2,49 @@
 
 @theme {
   /*
-   * Kitchen palette. The stone and emerald scales keep their Tailwind names so
-   * existing class names still work, but the values are remapped: stone is warm
-   * recipe-card paper and ink, emerald is a deep herb green. Stone 400 and up
-   * pass WCAG AA (4.5:1) as text on stone-50 and white.
+   * "Social Table" palette. The six base colours are available by name
+   * (bg-warm, text-ink, border-terra/10 ...). Terra and sage are fill and
+   * accent colours only: white on terra is 3.1:1 and on sage 3.3:1, below
+   * WCAG AA for text, so text and buttons use the darker scale steps below.
    */
-  --color-stone-50: #faf6f0;
-  --color-stone-100: #f3ede4;
-  --color-stone-200: #e6ddd1;
-  --color-stone-300: #cfc3b3;
-  --color-stone-400: #7a6c5d;
-  --color-stone-500: #685b4e;
-  --color-stone-600: #54483d;
-  --color-stone-700: #42382f;
-  --color-stone-800: #2e2620;
-  --color-stone-900: #1f1915;
+  --color-warm: #fffcf8;
+  --color-terra: #e76f51;
+  --color-sage: #2a9d8f;
+  --color-ink: #264653;
+  --color-sand: #f4a261;
+  --color-blush: #e9c46a;
 
-  --color-emerald-50: #eef5f1;
-  --color-emerald-100: #d6e9df;
-  --color-emerald-200: #afd3c1;
-  --color-emerald-300: #7fb79c;
-  --color-emerald-400: #4f9677;
-  --color-emerald-500: #2f7a5c;
-  --color-emerald-600: #23694d;
-  --color-emerald-700: #1c5740;
-  --color-emerald-800: #164533;
-  --color-emerald-900: #0f3325;
+  /*
+   * The stone and emerald scales keep their Tailwind names so existing class
+   * names still work, but the values are remapped: stone runs from warm paper
+   * (50-300) to ink (800 is the Social Table ink), emerald is a sage scale.
+   * Stone 400 and up pass AA (4.5:1) as text on white, stone-50 and stone-100;
+   * emerald 600 and up pass on white and their own 50 and 100 tints, and carry
+   * white text. Check with `node scripts/check-contrast.mjs`.
+   */
+  --color-stone-50: #fffcf8;
+  --color-stone-100: #faf3ea;
+  --color-stone-200: #efe4d7;
+  --color-stone-300: #d9cbbd;
+  --color-stone-400: #5a6e77;
+  --color-stone-500: #4c626b;
+  --color-stone-600: #3f5761;
+  --color-stone-700: #324e5a;
+  --color-stone-800: #264653;
+  --color-stone-900: #18313b;
 
-  /* Terracotta for the brand and the main cooking actions. 600+ carries white text. */
+  --color-emerald-50: #eef8f6;
+  --color-emerald-100: #d3eeea;
+  --color-emerald-200: #a8dcd4;
+  --color-emerald-300: #6fc2b7;
+  --color-emerald-400: #44ac9f;
+  --color-emerald-500: #2a9d8f;
+  --color-emerald-600: #1b7167;
+  --color-emerald-700: #19665d;
+  --color-emerald-800: #134f48;
+  --color-emerald-900: #0d3a35;
+
+  /* Terracotta for the brand and the main cooking actions. 400 is the Social Table terra; 600+ carries white text. */
   --color-tomato-50: #fdf3ef;
   --color-tomato-100: #fadfd5;
   --color-tomato-200: #f4bfac;
@@ -46,14 +61,15 @@
 }
 
 :root {
-  --background: #faf6f0; /* stone-50, recipe-card paper */
-  --foreground: #2e2620; /* stone-800, ink */
+  --background: #fffcf8; /* warm */
+  --foreground: #264653; /* ink */
+  /* Drives the focus outline, so it stays the AA-safe terracotta, not terra. */
   --primary: #b8472b; /* tomato-600 */
   --primary-foreground: #ffffff;
-  --secondary: #e6ddd1; /* stone-200 */
+  --secondary: #efe4d7; /* stone-200 */
 
-  --radius-lg: 1.25rem;
-  --radius-md: 0.75rem;
+  --radius-lg: 1.5rem;
+  --radius-md: 1rem;
   --radius-sm: 0.5rem;
 }
 
@@ -67,14 +83,20 @@ body {
 }
 
 @layer base {
-  /* Keep headings clear of the fixed desktop header when jumping to them. */
+  /* Keep headings clear of the floating desktop nav when jumping to them. */
   html {
-    scroll-padding-top: 6rem;
+    scroll-padding-top: 7rem;
   }
 
-  h1, h2, h3, .font-display {
+  /*
+   * DM Serif Display has a single 400 weight. Turning off weight synthesis
+   * keeps `font-bold` headings from being smeared into a fake bold.
+   */
+  h1, h2, h3, .font-display, .font-serif {
     font-family: var(--font-serif);
-    letter-spacing: -0.015em;
+    font-weight: 400;
+    font-synthesis-weight: none;
+    letter-spacing: -0.01em;
   }
 }
 
@@ -82,13 +104,13 @@ body {
 .organic-card {
   border-radius: var(--radius-lg);
   background: white;
-  box-shadow: 0 1px 2px rgb(46 38 32 / 0.06), 0 2px 8px -2px rgb(46 38 32 / 0.08);
+  box-shadow: 0 1px 2px rgb(38 70 83 / 0.05), 0 2px 8px -2px rgb(38 70 83 / 0.07);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .organic-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 2px 4px rgb(46 38 32 / 0.08), 0 8px 20px -6px rgb(46 38 32 / 0.16);
+  box-shadow: 0 2px 4px rgb(38 70 83 / 0.07), 0 10px 24px -8px rgb(38 70 83 / 0.16);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -133,11 +155,13 @@ body {
   scrollbar-width: none;
 }
 
-/* Accessible Focus States */
+/*
+ * Accessible focus states. The outline follows each element's own corners,
+ * so pill buttons and nav links keep their shape when focused.
+ */
 *:focus-visible {
   outline: 3px solid var(--primary);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 /* Micro-interactions */

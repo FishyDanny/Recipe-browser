@@ -16,9 +16,9 @@ export function BrandMark({ size = 36, className = '' }: BrandMarkProps) {
       focusable="false"
     >
       <rect width="32" height="32" rx="8" fill="#b8472b" />
-      <rect x="17.2" y="4.5" width="4.2" height="14" rx="2.1" transform="rotate(28 19.3 11.5)" fill="#faf6f0" />
-      <path d="M5.5 15.5h21a10.5 9 0 0 1-21 0z" fill="#faf6f0" />
-      <rect x="11" y="24.2" width="10" height="3" rx="1.5" fill="#faf6f0" />
+      <rect x="17.2" y="4.5" width="4.2" height="14" rx="2.1" transform="rotate(28 19.3 11.5)" fill="#fffcf8" />
+      <path d="M5.5 15.5h21a10.5 9 0 0 1-21 0z" fill="#fffcf8" />
+      <rect x="11" y="24.2" width="10" height="3" rx="1.5" fill="#fffcf8" />
     </svg>
   );
 }
