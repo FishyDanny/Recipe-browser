@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import { RecipeService } from '@/services/recipe-service';
 import { Globe, User, Plus, TrendingUp, Trophy } from 'lucide-react';
 import { SurpriseMeButton } from '@/components/SurpriseMeButton';
+import { LoadMoreButton } from '@/components/LoadMoreButton';
 import { RecipeCard, RecipeWithDetails } from '@/components/RecipeCard';
 import { FilterChips } from '@/components/FilterChips';
 import { getSession } from '@/lib/auth-utils';
@@ -23,6 +24,7 @@ interface SearchParams {
   filter?: 'community' | 'own' | 'saved';
   sort?: 'recent' | 'popular' | 'trending';
   tag?: string;
+  page?: string;
 }
 
 interface PageProps {
@@ -50,45 +52,51 @@ async function getAverageRatingMap(
   );
 }
 
+const PAGE_SIZE = 12;
+
 async function getRecipes(
   search?: string,
   filter?: string,
   sort?: string,
   userId?: string,
-  tag?: string
+  tag?: string,
+  page = 1
 ) {
+  const cumulativeTake = page * PAGE_SIZE + 1; // fetch one extra to determine hasMore
+
   if (sort === 'trending' && !tag) {
-    const trending = await RecipeService.getTrendingRecipes(50);
+    const trending = await RecipeService.getTrendingRecipes(Math.max(50, cumulativeTake));
     const ratingMap = await getAverageRatingMap(trending.map((r) => r.id));
+    let results = trending;
     if (search) {
       const lowerSearch = search.toLowerCase();
-      return trending
-        .filter(
-          (r) =>
-            r.title.toLowerCase().includes(lowerSearch) ||
-            r.description.toLowerCase().includes(lowerSearch)
-        )
-        .map((r) => ({
-          ...r,
-          avgRating: ratingMap.get(r.id) ?? null,
-        }));
+      results = trending.filter(
+        (r) =>
+          r.title.toLowerCase().includes(lowerSearch) ||
+          r.description.toLowerCase().includes(lowerSearch)
+      );
     }
-    return trending.map((r) => ({
+    const hydrated = results.map((r) => ({
       ...r,
       avgRating: ratingMap.get(r.id) ?? null,
     }));
+    const hasMore = hydrated.length > page * PAGE_SIZE;
+    const recipes = hydrated.slice(0, page * PAGE_SIZE);
+    return { recipes, hasMore };
   }
 
   if (sort === 'popular' && !tag) {
-    const popular = await RecipeService.getPopularRecipes(50);
+    const popular = await RecipeService.getPopularRecipes(Math.max(50, cumulativeTake));
     const ratingMap = await getAverageRatingMap(popular.map((r) => r.id));
-    return popular.map((r) => ({
+    const hydrated = popular.map((r) => ({
       ...r,
       avgRating: ratingMap.get(r.id) ?? null,
     }));
+    const hasMore = hydrated.length > page * PAGE_SIZE;
+    const recipes = hydrated.slice(0, page * PAGE_SIZE);
+    return { recipes, hasMore };
   }
 
-  // Existing logic...
   const where: Prisma.RecipeWhereInput = {};
 
   if (search) {
@@ -113,20 +121,23 @@ async function getRecipes(
     where.tags = { some: { name: tag } };
   }
 
-  // Handle other sort orders if needed, defaulting to recent
   const orderBy: Prisma.RecipeOrderByWithRelationInput = { createdAt: 'desc' };
   const recipes = await prisma.recipe.findMany({
     where,
     orderBy,
+    take: cumulativeTake,
     include: {
       author: { select: { name: true, image: true } },
       tags: true,
       ratings: { select: { value: true } },
-      _count: { select: { likes: true, favorites: true, comments: true } }, // Added comments count
+      _count: { select: { likes: true, favorites: true, comments: true } },
     },
   });
 
-  return recipes.map((r) => {
+  const hasMore = recipes.length > page * PAGE_SIZE;
+  const sliced = recipes.slice(0, page * PAGE_SIZE);
+
+  const hydrated = sliced.map((r) => {
     const ratings = r.ratings.map((c) => c.value);
     const avgRating =
       ratings.length > 0
@@ -134,12 +145,15 @@ async function getRecipes(
         : null;
     return { ...r, avgRating };
   });
+
+  return { recipes: hydrated, hasMore };
 }
 
 export default async function RecipesPage({ searchParams }: PageProps) {
-  const { search, filter, sort, tag } = await searchParams;
+  const { search, filter, sort, tag, page: pageStr } = await searchParams;
+  const page = Math.max(1, parseInt(pageStr ?? '1', 10) || 1);
   const session = await getSession();
-  const recipes = await getRecipes(search, filter, sort, session?.user?.id, tag);
+  const { recipes, hasMore } = await getRecipes(search, filter, sort, session?.user?.id, tag, page);
   const tags = await RecipeService.getTags();
   const currentFilter = filter || 'community';
   const currentSort = sort || 'recent';
@@ -246,6 +260,8 @@ export default async function RecipesPage({ searchParams }: PageProps) {
           </div>
         ))}
       </div>
+
+      {hasMore && <LoadMoreButton nextPage={page + 1} />}
 
       {recipes.length === 0 && (
         <div className="text-center py-20 bg-stone-50 rounded-3xl border border-stone-100">

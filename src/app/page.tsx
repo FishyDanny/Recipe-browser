@@ -2,12 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
-  Flame,
-  Clock,
   Trophy,
   ChefHat,
-  Share2,
-  Heart,
 } from 'lucide-react';
 
 import { RecipeCard, type RecipeWithDetails } from '@/components/RecipeCard';
@@ -33,54 +29,85 @@ export default async function HomePage() {
     <main className="min-h-screen bg-stone-50">
       {/* Landing Page State (Unauthenticated) */}
       {!isAuthenticated && (
-        <section className="bg-gradient-to-b from-emerald-900 to-stone-50 pt-24 pb-32 px-4 relative overflow-hidden">
-          <div className="absolute inset-0 opacity-20 pointer-events-none">
-            <div className="absolute -top-24 -right-24 w-96 h-96 bg-emerald-400 rounded-full blur-[128px]" />
-            <div className="absolute top-1/2 -left-24 w-64 h-64 bg-emerald-600 rounded-full blur-[96px]" />
-          </div>
-
-          <div className="container mx-auto max-w-5xl text-center relative z-10">
-            <h1 className="text-5xl md:text-7xl font-bold mb-8 tracking-tight leading-tight text-white drop-shadow-sm">
-              Cooking Made <br />
-              <span className="text-emerald-200">Simple & Social</span>
+        <section className="bg-[#FFFCF8] pt-16 pb-24 px-4 text-center">
+          <div className="container mx-auto max-w-6xl">
+            <h1 className="font-serif text-6xl md:text-7xl lg:text-8xl text-[#264653] leading-tight mb-6">
+              Cook, Share, <span className="text-[#E76F51]">Connect</span>
             </h1>
-            <p className="text-xl md:text-2xl text-emerald-100/90 mb-12 max-w-2xl mx-auto font-light leading-relaxed">
-              The hassle-free way to share recipes with your friends, family,
-              and community. No clutter, just good food.
+            <p className="text-xl text-[#264653]/70 max-w-2xl mx-auto mb-10">
+              A warm community of home cooks sharing recipes, stories, and kitchen wisdom. Your next favorite dish is one message away.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-24">
+            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16">
               <Link
                 href="/register"
-                className="bg-white text-emerald-900 px-8 py-4 rounded-full font-bold hover:bg-emerald-50 transition-all shadow-xl hover:shadow-2xl text-lg flex items-center justify-center gap-2"
+                className="bg-[#E76F51] text-white px-8 py-4 rounded-full font-bold text-lg hover:bg-[#E76F51]/90 transition-all shadow-xl shadow-[#E76F51]/20 flex items-center justify-center"
               >
-                Join the Community
+                Start Sharing
               </Link>
               <Link
                 href="/recipes"
-                className="bg-emerald-800/40 backdrop-blur-md text-white border border-white/20 px-8 py-4 rounded-full font-bold hover:bg-emerald-800/60 transition-all text-lg flex items-center justify-center gap-2"
+                className="bg-white border-2 border-[#E76F51]/20 text-[#264653] px-8 py-4 rounded-full font-bold text-lg hover:border-[#E76F51] transition-all flex items-center justify-center"
               >
                 Browse Recipes
               </Link>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto text-left">
-              <FeatureBox
-                icon={<Share2 />}
-                title="Easy Sharing"
-                desc="Import recipes via QR code or link instantly."
-              />
-              <FeatureBox
-                icon={<Heart />}
-                title="Save Favorites"
-                desc="Curate your personal cookbook with one tap."
-              />
-              <FeatureBox
-                icon={<ChefHat />}
-                title="Cook Together"
-                desc="Share your culinary stories and inspirations."
-              />
+            {/* Live Banner */}
+            <div className="max-w-4xl mx-auto bg-[#2A9D8F] rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between text-left shadow-lg mb-20 transform hover:-translate-y-1 transition duration-300">
+              <div className="flex items-center gap-4 mb-4 md:mb-0">
+                <div className="relative">
+                  <div className="w-16 h-16 rounded-full border-4 border-[#2A9D8F] bg-stone-300 flex items-center justify-center text-[#264653]">
+                    <ChefHat size={24} />
+                  </div>
+                  <span className="absolute bottom-0 right-0 w-4 h-4 rounded-full bg-red-500 border-2 border-[#2A9D8F] animate-pulse"></span>
+                </div>
+                <div className="text-white">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="bg-white/20 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">Live Now</span>
+                    <span className="text-sm opacity-90">342 viewing</span>
+                  </div>
+                  <h3 className="font-serif text-2xl">Sofia is making Souffle Pancakes</h3>
+                </div>
+              </div>
+              <Link href="/register" className="bg-white text-[#2A9D8F] px-6 py-3 rounded-full font-bold hover:bg-white/90 transition shrink-0 w-full md:w-auto text-center">
+                Join Kitchen &rarr;
+              </Link>
             </div>
+
+            {/* Chef Community Strip */}
+            <div className="text-left mb-20 max-w-6xl mx-auto">
+              <h2 className="font-serif text-3xl mb-8 flex items-center gap-3">
+                <span className="text-3xl">👨‍🍳</span> Trending Chefs
+              </h2>
+              <div className="flex gap-6 overflow-x-auto pb-8 snap-x snap-mandatory no-scrollbar">
+                {[
+                  { name: 'Emma Richardson', spec: 'Breakfast Specialist', recipes: 142, followers: '12.3k' },
+                  { name: 'Marcus Chen', spec: 'Asian Fusion & Seafood', recipes: 89, followers: '8.7k' },
+                  { name: 'Sofia Andersson', spec: 'Healthy & Plant-Based', recipes: 201, followers: '15.1k' },
+                  { name: 'David Park', spec: 'Baking & Desserts', recipes: 67, followers: '5.4k' }
+                ].map((chef) => (
+                  <div key={chef.name} className="snap-start shrink-0 w-64 bg-white rounded-3xl p-6 border border-[#E76F51]/10 shadow-sm text-center">
+                    <div className="w-24 h-24 rounded-full mx-auto bg-stone-200 mb-4 ring-4 ring-[#FFFCF8] flex items-center justify-center text-[#264653]">
+                      <ChefHat size={32} />
+                    </div>
+                    <h3 className="font-bold text-lg">{chef.name}</h3>
+                    <p className="text-[#264653]/60 text-sm mb-4">{chef.spec}</p>
+                    <div className="flex justify-center gap-4 border-t border-[#E76F51]/10 pt-4">
+                      <div>
+                        <div className="font-bold">{chef.recipes}</div>
+                        <div className="text-[10px] text-[#264653]/50 uppercase tracking-wider">Recipes</div>
+                      </div>
+                      <div>
+                        <div className="font-bold">{chef.followers}</div>
+                        <div className="text-[10px] text-[#264653]/50 uppercase tracking-wider">Followers</div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
           </div>
         </section>
       )}
@@ -148,7 +175,7 @@ export default async function HomePage() {
         {showTrending && (
           <Section
             title="Trending Now"
-            icon={<Flame className="text-orange-500" />}
+            icon={<span className="text-3xl">🔥</span>}
             link="/recipes?sort=trending"
           >
             {trending.map((recipe) => (
@@ -163,7 +190,7 @@ export default async function HomePage() {
         {/* Popular Section */}
         <Section
           title="Community Favorites"
-          icon={<Trophy className="text-amber-500" />}
+          icon={<span className="text-3xl">🌟</span>}
           link="/recipes?sort=popular"
         >
           {popular.map((recipe) => (
@@ -177,7 +204,7 @@ export default async function HomePage() {
         {/* Recent Section */}
         <Section
           title="Fresh from the Kitchen"
-          icon={<Clock className="text-emerald-500" />}
+          icon={<span className="text-3xl">💬</span>}
           link="/recipes?sort=recent"
         >
           {recent.map((recipe) => (
@@ -228,28 +255,23 @@ function Section({
 
   return (
     <div>
-      <div className="flex justify-between items-end mb-8 border-b border-stone-200 pb-6">
-        <h2 className="text-3xl font-bold text-stone-800 flex items-center gap-4">
-          <span className="p-3 bg-white shadow-sm border border-stone-100 rounded-2xl text-stone-600">
+      <div className="flex justify-between items-end mb-8">
+        <h2 className="font-serif text-3xl flex items-center gap-3">
+          <span className="text-3xl">
             {icon}
           </span>
           {title}
         </h2>
         <Link
           href={link}
-          className="text-emerald-700 font-bold text-base flex items-center gap-2 hover:text-emerald-800 btn-bounce bg-emerald-50 px-4 py-2 rounded-lg transition-colors"
+          className="text-[#E76F51] font-bold text-sm flex items-center gap-1 hover:text-[#E76F51]/80 transition-colors uppercase tracking-wider"
         >
-          View All <ArrowRight size={18} />
+          View All &rarr;
         </Link>
       </div>
 
-      {/* Horizontal Scroll Container */}
-      <div className="flex overflow-x-auto gap-6 pb-8 -mx-4 px-4 no-scrollbar snap-x snap-mandatory items-stretch">
-        {React.Children.map(children, (child) => (
-          <div className="min-w-[280px] md:min-w-[320px] snap-center h-full">
-            {child}
-          </div>
-        ))}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {children}
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sparkles } from 'lucide-react';
+import { Loader2, Sparkles } from 'lucide-react';
 
 export function SurpriseMeButton() {
   const router = useRouter();
@@ -40,7 +40,7 @@ export function SurpriseMeButton() {
         type="button"
       >
         {loading ? (
-          <Sparkles size={16} className="animate-spin" />
+          <Loader2 size={16} className="animate-spin" />
         ) : (
           <Sparkles size={16} />
         )}
