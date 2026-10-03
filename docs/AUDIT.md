@@ -443,6 +443,17 @@ Three migrations were added in this round (`20260930010000`, `20260930020000` an
 
 No billing is set up, so RecipeBrowser now says it is a free early access build. `/pricing` is an early access page (no prices, plan tiers or register-interest link; the footer calls it "Early access"). `EARLY_ACCESS = true` in `src/lib/plans.ts` switches off every payment-only limit and the Family plan price was removed from the code; the planned figures above are history, not current copy. The profile's Family plan card became a meal plan card, and the "planned Family plan" prompts on remixes and family trees are gone. Stripe code is unchanged and still returns 503.
 
+### Redesign port (4 October 2026)
+
+On branch `redesign-port` (from `quality-pass`), porting the kept parts of `redesign-wip` (`aa585d0`).
+
+- **Ported:** the Social Table palette as theme tokens (stone runs from warm paper to ink, emerald is sage, terra and sage stay fills), DM Sans with DM Serif Display, the floating pill nav (Import kept), the card layout (4:3 cover, serif title, sage difficulty eyebrow), `StarRating`'s `readOnly` mode, Load More on `/recipes` (12 a page, cumulative, capped at 20 pages), the `Loader2` spinner and the two `.gitignore` lines.
+- **Dropped:** the "Live Now / 342 viewing" banner, "Trending Chefs" with invented counts, emoji section icons, the floating heart with no handler, the summed likes-plus-favourites count, and the redesign's hero copy (the quality-pass home page stays). `mockup.html` stays on `redesign-wip`.
+- **Fixed on the way:** tag chips changed the URL but not the list (a shallow nuqs update); trending loaded the full author row and missed comment counts; the 768 px header cut off Log in and Sign up.
+- **Contrast:** `node scripts/check-contrast.mjs` checks 65 text pairings from the tokens; all pass AA.
+- **Build cache:** a Turbopack build cache from before the palette change produced the old CSS on a new build (reproduced twice; a build without `.next/cache/turbopack` was correct). If a deploy shows the old palette, redeploy without the build cache.
+- **Not changed:** `public/screenshots/family-tree.png` on the home page still shows the old palette.
+
 ## What's left
 
 In priority order.
@@ -459,6 +470,21 @@ In priority order.
 10. Minor: the `/share` and `/signup` routes and the profile's XP levels were left as they were.
 
 ## Verification
+
+### Redesign port (4 October 2026)
+
+Windows, Node 24, Postgres 16 in Docker (`rb-port-db`, port 5533, removed afterwards) with the seed plus 24 copied recipes so Load More has three pages. Before is `quality-pass` (`d20addf`), after is `redesign-port`, both `next build` + `next start`.
+
+| Check | Result |
+| --- | --- |
+| `npx jest` | 32 suites, 269 tests passed (new: pagination, StarRating, two RecipeCard cases) |
+| `npx tsc --noEmit` | 0 errors, no explicit `any` |
+| `npm run lint` | 0 errors, 0 warnings |
+| `npm run build` | Passes |
+| E2E | 14 passed against a scratch database |
+| Load More | 12, then 24 (`?page=2`), then 36 with the button gone; scroll position kept; `?page=999999` stops at the cap, `?page=abc` is page 1; a tag chip resets the page and refreshes the list |
+| axe-core (WCAG 2.0, 2.1, 2.2 A and AA) | 11 pages at 1440 and 375: 0 violations except one already on `quality-pass`: the what-changed ingredient table's scroll box is not focusable at 375 (`scrollable-region-focusable`) |
+| Browser | 0 console errors, no horizontal overflow at 375 |
 
 ### Stories round (30 September 2026)
 
