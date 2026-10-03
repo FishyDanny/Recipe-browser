@@ -56,4 +56,16 @@ describe('RecipeCard', () => {
     expect(screen.getByText('US cups')).toBeInTheDocument()
     expect(screen.getByText('Remix')).toBeInTheDocument()
   })
+
+  it('shows the average as read-only stars with one accessible name, and no buttons', () => {
+    render(<RecipeCard recipe={baseRecipe} />)
+    expect(screen.getByRole('img', { name: 'Rated 4.5 out of 5' })).toBeInTheDocument()
+    // The redesign's floating heart had no handler; the card has no controls besides its link.
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
+  })
+
+  it('leaves out the rating row when nobody has rated the recipe', () => {
+    render(<RecipeCard recipe={{ ...baseRecipe, avgRating: null }} />)
+    expect(screen.queryByRole('img', { name: /Rated/ })).not.toBeInTheDocument()
+  })
 })

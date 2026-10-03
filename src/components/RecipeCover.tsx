@@ -11,12 +11,14 @@ interface RecipeCoverProps {
   priority?: boolean;
 }
 
+// Social Table tints (terra, sage, sand, blush, ink). Each ink is at least
+// 6.5:1 on its paper, so the title and caption read as text.
 const CARD_TONES = [
-  { paper: '#fbf1e6', ink: '#742c1c', rule: 'rgba(184, 71, 43, 0.14)' },
-  { paper: '#eef5f1', ink: '#164533', rule: 'rgba(35, 105, 77, 0.14)' },
-  { paper: '#fbf4dc', ink: '#5c4413', rule: 'rgba(146, 110, 20, 0.16)' },
-  { paper: '#f6e7e3', ink: '#632a22', rule: 'rgba(150, 56, 35, 0.14)' },
-  { paper: '#f1ece4', ink: '#2e2620', rule: 'rgba(84, 72, 61, 0.14)' },
+  { paper: '#fdf0eb', ink: '#963823', rule: 'rgba(231, 111, 81, 0.16)' },
+  { paper: '#eef8f6', ink: '#134f48', rule: 'rgba(42, 157, 143, 0.16)' },
+  { paper: '#fdf1e4', ink: '#7a4314', rule: 'rgba(244, 162, 97, 0.24)' },
+  { paper: '#fcf5e1', ink: '#5f4a10', rule: 'rgba(233, 196, 106, 0.32)' },
+  { paper: '#eef3f4', ink: '#264653', rule: 'rgba(38, 70, 83, 0.12)' },
 ];
 
 function toneFor(title: string) {
@@ -30,7 +32,8 @@ function toneFor(title: string) {
  * in the display face, instead of a grey box or a stock photo.
  */
 export function RecipeCover({ title, src, caption, size, priority = false }: RecipeCoverProps) {
-  const heightClass = size === 'hero' ? 'h-56 md:h-72' : 'h-44';
+  // Cards use a 4:3 frame so photos and index cards line up across a row.
+  const heightClass = size === 'hero' ? 'h-56 md:h-72' : 'aspect-[4/3]';
 
   if (src) {
     return (
@@ -58,7 +61,7 @@ export function RecipeCover({ title, src, caption, size, priority = false }: Rec
         backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent 27px, ${tone.rule} 27px, ${tone.rule} 28px)`,
       }}
     >
-      <span className="absolute top-0 bottom-0 left-8 w-px" style={{ backgroundColor: 'rgba(184, 71, 43, 0.45)' }} />
+      <span className="absolute top-0 bottom-0 left-8 w-px" style={{ backgroundColor: 'rgba(231, 111, 81, 0.55)' }} />
       <div className="absolute inset-0 flex flex-col justify-center pl-12 pr-6">
         <span
           className={`font-display italic leading-tight ${size === 'hero' ? 'text-4xl md:text-5xl' : 'text-2xl'} line-clamp-3`}
@@ -67,7 +70,7 @@ export function RecipeCover({ title, src, caption, size, priority = false }: Rec
           {title}
         </span>
         {caption && (
-          <span className="mt-2 text-xs font-semibold uppercase tracking-wider" style={{ color: tone.ink, opacity: 0.8 }}>
+          <span className="mt-2 text-xs font-semibold uppercase tracking-wider" style={{ color: tone.ink }}>
             {caption}
           </span>
         )}
