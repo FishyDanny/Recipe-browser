@@ -1,3 +1,6 @@
+# Fixed project name so Docker keeps using the same volumes if the folder is renamed.
+name: recipe_browser
+
 services:
   app:
     build: .
