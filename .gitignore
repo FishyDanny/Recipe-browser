@@ -48,3 +48,7 @@ test-results/
 
 # Local Claude Code permissions (machine-specific)
 .claude/settings.local.json
+
+# Gemini CLI state and GitHub Actions credentials
+.gemini/
+gha-creds-*.json
