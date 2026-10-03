@@ -331,11 +331,7 @@ export class RecipeService {
         { likes: { _count: 'desc' } },
         { createdAt: 'desc' },
       ],
-      include: {
-        author: { select: { name: true, image: true } },
-        tags: true,
-        _count: { select: { likes: true, favorites: true } },
-      },
+      select: recipeCardSelect,
     });
 
     const scored = recipes.map((r) => ({
@@ -348,7 +344,7 @@ export class RecipeService {
       .slice(0, limit);
   }
 
-static async getTrendingRecipes(limit = 5, days = 7) {
+  static async getTrendingRecipes(limit = 5, days = 7) {
     const date = new Date();
     date.setDate(date.getDate() - days);
 
@@ -362,9 +358,10 @@ static async getTrendingRecipes(limit = 5, days = 7) {
 
     const recipeIds = topLikes.map((l) => l.recipeId);
 
+    // Only the card fields: the author's email and account details stay on the server.
     const recipes = await prisma.recipe.findMany({
       where: { id: { in: recipeIds } },
-      include: { author: true, _count: { select: { likes: true } } },
+      select: recipeCardSelect,
     });
 
     return recipeIds

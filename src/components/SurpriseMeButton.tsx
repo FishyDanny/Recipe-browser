@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sparkles } from 'lucide-react';
+import { Loader2, Sparkles } from 'lucide-react';
 
 export function SurpriseMeButton() {
   const router = useRouter();
@@ -35,14 +35,15 @@ export function SurpriseMeButton() {
       <button
         onClick={handleSurpriseMe}
         disabled={loading}
+        aria-busy={loading}
         className="flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-100 text-emerald-700 hover:bg-emerald-200 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
         title="Surprise Me!"
         type="button"
       >
         {loading ? (
-          <Sparkles size={16} className="animate-spin" />
+          <Loader2 size={16} className="animate-spin" aria-hidden="true" />
         ) : (
-          <Sparkles size={16} />
+          <Sparkles size={16} aria-hidden="true" />
         )}
         <span>Surprise Me</span>
       </button>

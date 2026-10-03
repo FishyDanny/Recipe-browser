@@ -5,9 +5,18 @@ import type { Metadata } from 'next';
 import { RecipeService } from '@/services/recipe-service';
 import { Globe, User, Plus, TrendingUp, Trophy } from 'lucide-react';
 import { SurpriseMeButton } from '@/components/SurpriseMeButton';
+import { LoadMoreButton } from '@/components/LoadMoreButton';
 import { RecipeCard, RecipeWithDetails } from '@/components/RecipeCard';
 import { FilterChips } from '@/components/FilterChips';
 import { getSession } from '@/lib/auth-utils';
+import {
+  MAX_RECIPE_PAGES,
+  RECIPES_PAGE_SIZE,
+  pageHref,
+  parsePageParam,
+  rowsToFetch,
+  takeCumulativePage,
+} from '@/lib/pagination';
 
 export const metadata: Metadata = {
   title: 'Explore recipes',
@@ -19,6 +28,12 @@ interface SearchParams {
   filter?: 'community' | 'own' | 'saved';
   sort?: 'recent' | 'popular' | 'trending';
   tag?: string;
+  page?: string;
+}
+
+interface RecipeListResult {
+  recipes: RecipeWithDetails[];
+  hasMore: boolean;
 }
 
 interface PageProps {
@@ -46,45 +61,47 @@ async function getAverageRatingMap(
   );
 }
 
+// Trending and popular are ranked in memory, so they read at least this many rows.
+const RANKED_MINIMUM = 50;
+
 async function getRecipes(
   search?: string,
   filter?: string,
   sort?: string,
   userId?: string,
-  tag?: string
-) {
+  tag?: string,
+  page = 1
+): Promise<RecipeListResult> {
+  const take = rowsToFetch(page);
+
   if (sort === 'trending' && !tag) {
-    const trending = await RecipeService.getTrendingRecipes(50);
-    const ratingMap = await getAverageRatingMap(trending.map((r) => r.id));
-    if (search) {
-      const lowerSearch = search.toLowerCase();
-      return trending
-        .filter(
+    const trending = await RecipeService.getTrendingRecipes(Math.max(RANKED_MINIMUM, take));
+    const lowerSearch = search?.toLowerCase();
+    const matching = lowerSearch
+      ? trending.filter(
           (r) =>
             r.title.toLowerCase().includes(lowerSearch) ||
             r.description.toLowerCase().includes(lowerSearch)
         )
-        .map((r) => ({
-          ...r,
-          avgRating: ratingMap.get(r.id) ?? null,
-        }));
-    }
-    return trending.map((r) => ({
-      ...r,
-      avgRating: ratingMap.get(r.id) ?? null,
-    }));
+      : trending;
+    const { items, hasMore } = takeCumulativePage(matching, page);
+    const ratingMap = await getAverageRatingMap(items.map((r) => r.id));
+    return {
+      recipes: items.map((r) => ({ ...r, avgRating: ratingMap.get(r.id) ?? null })),
+      hasMore,
+    };
   }
 
   if (sort === 'popular' && !tag) {
-    const popular = await RecipeService.getPopularRecipes(50);
-    const ratingMap = await getAverageRatingMap(popular.map((r) => r.id));
-    return popular.map((r) => ({
-      ...r,
-      avgRating: ratingMap.get(r.id) ?? null,
-    }));
+    const popular = await RecipeService.getPopularRecipes(Math.max(RANKED_MINIMUM, take));
+    const { items, hasMore } = takeCumulativePage(popular, page);
+    const ratingMap = await getAverageRatingMap(items.map((r) => r.id));
+    return {
+      recipes: items.map((r) => ({ ...r, avgRating: ratingMap.get(r.id) ?? null })),
+      hasMore,
+    };
   }
 
-  // Existing logic...
   const where: Prisma.RecipeWhereInput = {};
 
   if (search) {
@@ -109,33 +126,38 @@ async function getRecipes(
     where.tags = { some: { name: tag } };
   }
 
-  // Handle other sort orders if needed, defaulting to recent
-  const orderBy: Prisma.RecipeOrderByWithRelationInput = { createdAt: 'desc' };
-  const recipes = await prisma.recipe.findMany({
+  // Newest first; the id breaks ties so pages never skip or repeat a recipe.
+  const orderBy: Prisma.RecipeOrderByWithRelationInput[] = [{ createdAt: 'desc' }, { id: 'desc' }];
+  const rows = await prisma.recipe.findMany({
     where,
     orderBy,
+    take,
     include: {
       author: { select: { name: true, image: true } },
-      tags: true,
       ratings: { select: { value: true } },
-      _count: { select: { likes: true, favorites: true, comments: true } }, // Added comments count
+      _count: { select: { likes: true, favorites: true, comments: true } },
     },
   });
 
-  return recipes.map((r) => {
-    const ratings = r.ratings.map((c) => c.value);
+  const { items, hasMore } = takeCumulativePage(rows, page);
+  const recipes = items.map(({ ratings, ...r }) => {
+    const values = ratings.map((c) => c.value);
     const avgRating =
-      ratings.length > 0
-        ? (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1)
+      values.length > 0
+        ? (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1)
         : null;
     return { ...r, avgRating };
   });
+
+  return { recipes, hasMore };
 }
 
 export default async function RecipesPage({ searchParams }: PageProps) {
-  const { search, filter, sort, tag } = await searchParams;
+  const { search, filter, sort, tag, page: pageParam } = await searchParams;
+  const page = parsePageParam(pageParam);
   const session = await getSession();
-  const recipes = await getRecipes(search, filter, sort, session?.user?.id, tag);
+  const { recipes, hasMore } = await getRecipes(search, filter, sort, session?.user?.id, tag, page);
+  const canLoadMore = hasMore && page < MAX_RECIPE_PAGES;
   const tags = await RecipeService.getTags();
   const currentFilter = filter || 'community';
   const currentSort = sort || 'recent';
@@ -239,10 +261,27 @@ export default async function RecipesPage({ searchParams }: PageProps) {
       <div className="recipe-grid">
         {recipes.map((recipe, index) => (
           <div key={recipe.id} className="h-full">
-            <RecipeCard recipe={recipe as RecipeWithDetails} priority={index < 4} />
+            <RecipeCard recipe={recipe} priority={index < 4} />
           </div>
         ))}
       </div>
+
+      {recipes.length > 0 && (
+        <div className="mt-10 mb-4 flex flex-col items-center gap-3 text-center">
+          {/* Announced when Load More adds cards, since focus stays on the button. */}
+          <p className="text-sm text-stone-600" aria-live="polite">
+            Showing {recipes.length} {recipes.length === 1 ? 'recipe' : 'recipes'}
+          </p>
+          {canLoadMore && (
+            <LoadMoreButton href={pageHref('/recipes', { search, filter, sort, tag }, page + 1)} />
+          )}
+          {hasMore && !canLoadMore && (
+            <p className="text-sm text-stone-600 max-w-md">
+              That&apos;s the first {MAX_RECIPE_PAGES * RECIPES_PAGE_SIZE}. Search or pick a tag to find the rest.
+            </p>
+          )}
+        </div>
+      )}
 
       {recipes.length === 0 && (
         <div className="text-center py-20 bg-stone-50 rounded-3xl border border-stone-100">
