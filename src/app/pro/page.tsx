@@ -65,6 +65,10 @@ function ProPageContent() {
       const data = await res.json();
       if (data.url) {
         window.location.href = data.url;
+      } else {
+        // No checkout URL (for example payments are off and the route
+        // answered 503): release the button instead of spinning forever.
+        setLoading(null);
       }
     } catch {
       setLoading(null);
