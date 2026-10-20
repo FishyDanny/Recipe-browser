@@ -1,9 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { stripe } from '@/lib/stripe';
+import { getStripe, paymentsOffResponse } from '@/lib/stripe';
 import prisma from '@/lib/prisma';
 import type Stripe from 'stripe';
 
 export async function POST(req: NextRequest) {
+  // Without a key and a webhook secret there is nothing to verify against,
+  // so answer 503 rather than reporting every event as a bad signature.
+  const stripe = getStripe();
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!stripe || !webhookSecret) {
+    return paymentsOffResponse();
+  }
+
   const body = await req.text();
   const sig = req.headers.get('stripe-signature');
 
@@ -14,11 +22,7 @@ export async function POST(req: NextRequest) {
   let event: Stripe.Event;
 
   try {
-    event = stripe.webhooks.constructEvent(
-      body,
-      sig,
-      process.env.STRIPE_WEBHOOK_SECRET!
-    );
+    event = stripe.webhooks.constructEvent(body, sig, webhookSecret);
   } catch (err) {
     console.error('Webhook signature verification failed:', err);
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });

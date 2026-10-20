@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { stripe } from '@/lib/stripe';
+import { getStripe, paymentsOffResponse } from '@/lib/stripe';
 import { getSession } from '@/lib/auth-utils';
 import prisma from '@/lib/prisma';
 
 export async function POST(req: NextRequest) {
+  const stripe = getStripe();
+  if (!stripe) {
+    return paymentsOffResponse();
+  }
+
   try {
     const session = await getSession();
     if (!session?.user?.id) {
